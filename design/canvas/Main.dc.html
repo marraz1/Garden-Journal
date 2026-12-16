@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<title>Prisijungimas</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5bcaf86256e782ecbc7c2b2cafe2aeda">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+</style>
+</helmet>
+<div class="{{cls}}" style="width: 390px; height: 844px">
+<main class="col" style="height: 100%; justify-content: center; padding: 48px 24px">
+<div class="col" style="gap: 24px">
+<div class="col" style="align-items: center; gap: 16px; text-align: center">
+<span class="logo"><svg class="i s8" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg></span>
+<h1 class="h1">Prisijunkite prie sodo žurnalo</h1>
+<p class="muted">Planuokite lysves, sekite darbus ir fiksuokite derlių.</p>
+</div>
+<form class="col" style="gap: 16px">
+<div class="field"><label class="label">El. paštas</label><div class="input">vardenis@pastas.lt</div></div>
+<div class="field"><div class="row" style="justify-content: space-between"><label class="label">Slaptažodis</label><a href="auth-Forgot.dc.html" class="sm link">Pamiršote slaptažodį?</a></div><div class="input">••••••••<svg class="i s4 muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></div></div>
+<button class="btn w" style="margin-top: 8px">Prisijungti</button>
+</form>
+<div class="row" style="gap: 12px"><span class="sep" style="flex: 1"></span><span class="xs muted" style="text-transform: uppercase">arba</span><span class="sep" style="flex: 1"></span></div>
+<button class="btn out w"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>Prisijungti su Google</button>
+<div class="sm" style="text-align: center">Neturite paskyros? <a href="auth-SignUp.dc.html" class="link">Registruotis</a></div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { cls: this.props.dark ? 'gj dark' : 'gj' };
+}
+}
+</script>
+</body>
+</html>

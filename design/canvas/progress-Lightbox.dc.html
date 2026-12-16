@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<title>Nuotraukų peržiūra</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5bcaf86256e782ecbc7c2b2cafe2aeda">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+</style>
+</helmet>
+<div class="{{cls}}" style="width: 390px; height: 844px">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.95); display: flex; align-items: center; justify-content: center">
+<div class="photo" style="background: linear-gradient(160deg, oklch(0.78 0.09 150), oklch(0.55 0.1 170)); width: 390px; height: 292px; border-radius: 0"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%"><path d="M0 72 Q25 60 50 70 T100 66 V100 H0Z" fill="oklch(0.42 0.08 140 / .55)"/><circle cx="76" cy="26" r="9" fill="oklch(0.95 0.06 90 / .7)"/></svg></div>
+<a href="progress-Timeline.dc.html" aria-label="Uždaryti" style="position: absolute; top: 16px; right: 16px; width: 44px; height: 44px; border-radius: 99px; background: rgba(255,255,255,.15); color: #fff; display: flex; align-items: center; justify-content: center"><svg class="i s6" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></a>
+<button aria-label="Atgal" style="position: absolute; left: 8px; width: 44px; height: 44px; border: 0; border-radius: 99px; background: rgba(255,255,255,.15); color: #fff; display: flex; align-items: center; justify-content: center"><svg class="i s6" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+<button aria-label="Daugiau" style="position: absolute; right: 8px; width: 44px; height: 44px; border: 0; border-radius: 99px; background: rgba(255,255,255,.15); color: #fff; display: flex; align-items: center; justify-content: center"><svg class="i s6" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+<span style="position: absolute; bottom: 24px; padding: 4px 12px; border-radius: 99px; background: rgba(255,255,255,.15); color: #fff; font-size: 14px">1 / 2</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { cls: this.props.dark ? 'gj dark' : 'gj' };
+}
+}
+</script>
+</body>
+</html>

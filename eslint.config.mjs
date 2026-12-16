@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Design canvas snapshot and its generator scripts — not app code.
+    "design/**",
   ]),
 ]);
 

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<title>V2 · Būsena: vieta neleista, adresas nerastas</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5bcaf86256e782ecbc7c2b2cafe2aeda">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+</style>
+</helmet>
+<div class="{{cls}}" style="width: 390px; height: 844px">
+<div style="position: absolute; inset: 0; overflow: hidden; background: var(--muted)">
+<img src="/_blob/4541204cac687256e6ca58131b65f099" alt="" style="position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(14px) saturate(.8)"><span style="position: absolute; inset: 0; background: var(--bg); opacity: 0.35"></span>
+<div style="position: absolute; left: -125px; top: 150px; width: 560px; height: 400px">
+<img src="/_blob/4541204cac687256e6ca58131b65f099" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; ">
+<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%">
+
+
+
+</svg>
+
+
+
+
+
+
+
+
+</div>
+</div>
+<div class="row" style="position: absolute; left: 12px; right: 12px; top: 12px; gap: 8px; z-index: 4">
+<a href="garden-Empty.dc.html" aria-label="Atgal" style="width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--fg); background: color-mix(in oklab, var(--card) 86%, transparent); backdrop-filter: blur(12px); border: 1px solid color-mix(in oklab, var(--border) 70%, transparent)"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
+<div class="row" style="flex: 1; gap: 8px; height: 44px; padding: 0 12px; border-radius: 14px; background: color-mix(in oklab, var(--card) 86%, transparent); backdrop-filter: blur(12px); border: 1px solid color-mix(in oklab, var(--border) 70%, transparent)"><svg class="i s4 muted" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="trunc">Sodų g. 1200</span></div>
+</div>
+<div class="card col" style="position: absolute; left: 64px; right: 12px; top: 62px; z-index: 4; padding: 12px; gap: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.14); border-radius: 20px"><p class="sm fw5">Nieko nerasta</p><p class="sm muted">Pabandykite gyvenvietės pavadinimą arba pastumkite žemėlapį ranka.</p></div>
+<div class="card col" style="position: absolute; left: 12px; right: 12px; bottom: 16px; gap: 12px; padding: 16px; z-index: 4; box-shadow: 0 10px 30px rgba(0,0,0,.18)"><div class="row" style="gap: 10px; align-items: flex-start"><svg class="i prim" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3"/><path d="M19 12h3"/><path d="M12 2v3"/><path d="M12 19v3"/><circle cx="12" cy="12" r="7"/></svg><div class="col" style="gap: 2px"><p class="sm fw5">Vietos nustatymas išjungtas</p><p class="sm muted">Įjunkite jį naršyklės nustatymuose arba ieškokite adreso.</p></div></div>
+<button class="btn out w">Bandyti dar kartą</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { cls: this.props.dark ? 'gj dark' : 'gj' };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<title>Naujas įrašas su nuotraukomis</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5bcaf86256e782ecbc7c2b2cafe2aeda">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+</style>
+</helmet>
+<div class="{{cls}}" style="width: 390px; height: 1000px">
+<header class="top">
+<button class="switcher btn ghost" aria-label="Keisti sodą" style="padding: 0 8px"><svg class="i prim" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg><span class="trunc fw6">Sodyba Molėtuose</span><svg class="i s4 muted" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></button>
+<button class="btn icon" aria-label="Profilis"><span class="avatar">M</span></button>
+</header>
+<main class="main col" style="gap: 16px">
+<div class="row" style="justify-content: space-between; gap: 8px"><h1 class="h1">Progresas</h1><button class="btn"><svg class="i s4" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Naujas įrašas</button></div>
+</main>
+<nav class="bnav" aria-label="Pradžia">
+<a href="home-Dashboard.dc.html" class="tab"><svg class="i s6" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Pradžia</span></a><a href="plan-Plan.dc.html" class="tab"><svg class="i s6" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg><span>Planas</span></a>
+<a href="home-QuickAdd.dc.html" class="fab" aria-label="Pridėti"><svg class="i s6" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></a>
+<a href="tasks-List.dc.html" class="tab"><svg class="i s6" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg><span>Darbai</span></a><a href="progress-Timeline.dc.html" class="tab on"><svg class="i s6" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18"/><circle cx="12" cy="8" r="2"/><rect x="6" y="2" width="16" height="16" rx="2"/></svg><span>Progresas</span></a>
+</nav>
+<div class="scrim"></div>
+<div class="dialog" role="dialog" style="top: 24px">
+<h2 class="h2" style="font-size: 16px; line-height: 24px">Naujas įrašas</h2>
+<span class="close"><svg class="i s4" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
+<form class="col" style="gap: 16px">
+<div class="col" style="gap: 12px"><div class="row" style="gap: 8px; flex-wrap: wrap"><button class="btn out"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>Fotografuoti</button><button class="btn out"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg>Pasirinkti failus</button></div>
+<ul style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<li style="position: relative"><div class="photo" style="background: linear-gradient(160deg, oklch(0.78 0.09 150), oklch(0.55 0.1 170)); aspect-ratio: 1"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%"><path d="M0 72 Q25 60 50 70 T100 66 V100 H0Z" fill="oklch(0.42 0.08 140 / .55)"/><circle cx="76" cy="26" r="9" fill="oklch(0.95 0.06 90 / .7)"/></svg></div><span style="position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; display: flex; align-items: center; justify-content: center"><svg class="i s4" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></li>
+<li style="position: relative"><div class="photo" style="background: linear-gradient(160deg, oklch(0.78 0.09 110), oklch(0.55 0.1 130)); aspect-ratio: 1"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%"><path d="M0 72 Q25 60 50 70 T100 66 V100 H0Z" fill="oklch(0.42 0.08 140 / .55)"/><circle cx="76" cy="26" r="9" fill="oklch(0.95 0.06 90 / .7)"/></svg></div><div style="position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.6); padding: 4px 6px; border-radius: 0 0 20px 20px"><div style="height: 4px; border-radius: 9px; background: rgba(255,255,255,.3)"><div style="height: 4px; width: 62%; border-radius: 9px; background: var(--primary)"></div></div><span style="display: block; margin-top: 2px; font-size: 10.4px; color: #fff">Įkeliama 62%</span></div></li>
+<li style="position: relative"><div class="photo" style="background: linear-gradient(160deg, oklch(0.78 0.09 60), oklch(0.55 0.1 80)); aspect-ratio: 1"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%"><path d="M0 72 Q25 60 50 70 T100 66 V100 H0Z" fill="oklch(0.42 0.08 140 / .55)"/><circle cx="76" cy="26" r="9" fill="oklch(0.95 0.06 90 / .7)"/></svg></div><div style="position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.6); padding: 4px 6px; border-radius: 0 0 20px 20px"><span style="font-size: 10.4px; color: #fff">Optimizuojama…</span></div></li>
+</ul><p class="xs muted">Daugiau: 10</p></div>
+<div class="field"><label class="label">Pastaba</label><div class="textarea">Kaip sekasi augalams?</div></div>
+<span class="row sm fw5 muted" style="gap: 4px"><svg class="i s4" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Mažiau</span>
+<div class="field"><label class="label">Šiandien</label><div class="input">2026-12-16</div></div>
+<div class="field"><label class="label">Lysvė</label><div class="input">Šiltnamis<svg class="i s4 muted" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div></div>
+<div class="field"><label class="label">Augalas</label><div class="input">Pomidorai<svg class="i s4 muted" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div></div>
+<fieldset style="border: 0; margin: 0; padding: 0"><legend class="sm fw5" style="margin-bottom: 8px">Matavimai</legend><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px"><div class="field"><label class="label">Derlius (kg)</label><div class="input">1.2</div></div><div class="field"><label class="label">Aukštis (cm)</label><div class="input"></div></div></div></fieldset>
+<div class="row" style="justify-content: flex-end; margin: 0 -16px -16px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--muted); border-radius: 0 0 20px 20px"><button class="btn">Išsaugoti</button></div>
+</form>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+return { cls: this.props.dark ? 'gj dark' : 'gj' };
+}
+}
+</script>
+</body>
+</html>
