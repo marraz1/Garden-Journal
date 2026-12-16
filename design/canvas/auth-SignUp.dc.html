@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<title>Registracija</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/5bcaf86256e782ecbc7c2b2cafe2aeda">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+</style>
+</helmet>
+<div class="{{cls}}" style="width: 390px; height: 844px">
+<main class="col" style="height: 100%; justify-content: center; padding: 48px 24px">
+<div class="col" style="gap: 24px">
+<div class="col" style="align-items: center; gap: 16px; text-align: center">
+<span class="logo"><svg class="i s8" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg></span>
+<h1 class="h1">Sukurkite paskyrą</h1>
+<p class="muted">Nemokamai. Užtenka el. pašto adreso.</p>
+</div>
+<form class="col" style="gap: 16px">
+<div class="field"><label class="label">Vardas (neprivaloma)</label><div class="input">Vardenis</div></div>
+<div class="field"><label class="label">El. paštas</label><div class="input">vardenis@pastas.lt</div></div>
+<div class="field"><label class="label">Slaptažodis</label><div class="input">••••••••<svg class="i s4 muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></div><p class="xs muted">Bent 8 simbolių.</p></div>
+<button class="btn w" style="margin-top: 8px">Registruotis</button>
+</form>
+<div class="sm" style="text-align: center">Jau turite paskyrą? <a href="Main.dc.html" class="link">Prisijungti</a></div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { cls: this.props.dark ? 'gj dark' : 'gj' };
+}
+}
+</script>
+</body>
+</html>

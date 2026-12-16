@@ -1,0 +1,873 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-16T07:28:41Z"
+ },
+ "title": "Garden Journal — dabartiniai dizainai pagal flow",
+ "launch": {
+  "view": "canvas",
+  "page": "v2"
+ },
+ "pages": [
+  {
+   "id": "v1",
+   "name": "V1 — dabartinis"
+  },
+  {
+   "id": "v2",
+   "name": "V2 — žemėlapio planas"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "Prisijungimas",
+   "is_interactive": true
+  },
+  "auth-SignUp.dc.html": {
+   "x": 470,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "Registracija",
+   "is_interactive": true
+  },
+  "auth-SignInError.dc.html": {
+   "x": 940,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "Prisijungimas — klaida",
+   "is_interactive": true
+  },
+  "auth-Forgot.dc.html": {
+   "x": 1410,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "Slaptažodžio priminimas",
+   "is_interactive": true
+  },
+  "auth-ForgotSent.dc.html": {
+   "x": 1880,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "Nuoroda išsiųsta",
+   "is_interactive": true
+  },
+  "auth-Reset.dc.html": {
+   "x": 2350,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "Naujas slaptažodis",
+   "is_interactive": true
+  },
+  "auth-ResetDone.dc.html": {
+   "x": 2820,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "Slaptažodis pakeistas",
+   "is_interactive": true
+  },
+  "join-SignedOut.dc.html": {
+   "x": 0,
+   "y": 1564,
+   "w": 390,
+   "h": 844,
+   "title": "Kvietimas — neprisijungęs",
+   "is_interactive": true
+  },
+  "join-SignedIn.dc.html": {
+   "x": 470,
+   "y": 1564,
+   "w": 390,
+   "h": 844,
+   "title": "Kvietimas — prisijungęs",
+   "is_interactive": true
+  },
+  "join-Invalid.dc.html": {
+   "x": 940,
+   "y": 1564,
+   "w": 390,
+   "h": 844,
+   "title": "Kvietimas negalioja",
+   "is_interactive": true
+  },
+  "garden-Empty.dc.html": {
+   "x": 0,
+   "y": 2868,
+   "w": 390,
+   "h": 844,
+   "title": "Pradžia — dar nėra sodo",
+   "is_interactive": true
+  },
+  "garden-New.dc.html": {
+   "x": 470,
+   "y": 2868,
+   "w": 390,
+   "h": 844,
+   "title": "Naujas sodas",
+   "is_interactive": true
+  },
+  "garden-Switcher.dc.html": {
+   "x": 940,
+   "y": 2868,
+   "w": 390,
+   "h": 844,
+   "title": "Sodo perjungiklis",
+   "is_interactive": true
+  },
+  "garden-Profile.dc.html": {
+   "x": 1410,
+   "y": 2868,
+   "w": 390,
+   "h": 844,
+   "title": "Profilio meniu",
+   "is_interactive": true
+  },
+  "home-Dashboard.dc.html": {
+   "x": 0,
+   "y": 4172,
+   "w": 390,
+   "h": 844,
+   "title": "Pradžia",
+   "is_interactive": true
+  },
+  "home-Loading.dc.html": {
+   "x": 470,
+   "y": 4172,
+   "w": 390,
+   "h": 844,
+   "title": "Pradžia — kraunama",
+   "is_interactive": true
+  },
+  "home-QuickAdd.dc.html": {
+   "x": 940,
+   "y": 4172,
+   "w": 390,
+   "h": 844,
+   "title": "Greitas pridėjimas (FAB)",
+   "is_interactive": true
+  },
+  "home-Desktop.dc.html": {
+   "x": 1410,
+   "y": 4172,
+   "w": 1280,
+   "h": 800,
+   "title": "Pradžia — kompiuteryje",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "plan-Empty.dc.html": {
+   "x": 0,
+   "y": 5476,
+   "w": 390,
+   "h": 844,
+   "title": "Planas — tuščias",
+   "is_interactive": true
+  },
+  "plan-Plan.dc.html": {
+   "x": 470,
+   "y": 5476,
+   "w": 390,
+   "h": 844,
+   "title": "Planas (lysvių tinklelis)",
+   "is_interactive": true
+  },
+  "plan-BedSheet.dc.html": {
+   "x": 940,
+   "y": 5476,
+   "w": 390,
+   "h": 844,
+   "title": "Lysvės peržiūra (bottom sheet)",
+   "is_interactive": true
+  },
+  "plan-BedForm.dc.html": {
+   "x": 1410,
+   "y": 5476,
+   "w": 390,
+   "h": 844,
+   "title": "Nauja lysvė (dialogas)",
+   "is_interactive": true
+  },
+  "plan-AddPlant.dc.html": {
+   "x": 1880,
+   "y": 5476,
+   "w": 390,
+   "h": 844,
+   "title": "Pridėti augalą — iš katalogo",
+   "is_interactive": true
+  },
+  "plan-AddPlantFree.dc.html": {
+   "x": 2350,
+   "y": 5476,
+   "w": 390,
+   "h": 844,
+   "title": "Pridėti augalą — savas",
+   "is_interactive": true
+  },
+  "plan-BedDetail.dc.html": {
+   "x": 2820,
+   "y": 5476,
+   "w": 390,
+   "h": 1400,
+   "title": "Lysvės puslapis",
+   "is_interactive": true
+  },
+  "tasks-List.dc.html": {
+   "x": 0,
+   "y": 7336,
+   "w": 390,
+   "h": 920,
+   "title": "Darbai — sąrašas",
+   "is_interactive": true
+  },
+  "tasks-Calendar.dc.html": {
+   "x": 470,
+   "y": 7336,
+   "w": 390,
+   "h": 820,
+   "title": "Darbai — kalendorius",
+   "is_interactive": true
+  },
+  "tasks-Form.dc.html": {
+   "x": 940,
+   "y": 7336,
+   "w": 390,
+   "h": 844,
+   "title": "Naujas darbas (dialogas)",
+   "is_interactive": true
+  },
+  "tasks-FormMore.dc.html": {
+   "x": 1410,
+   "y": 7336,
+   "w": 390,
+   "h": 1040,
+   "title": "Naujas darbas — išplėstas",
+   "is_interactive": true
+  },
+  "progress-Timeline.dc.html": {
+   "x": 0,
+   "y": 8836,
+   "w": 390,
+   "h": 1000,
+   "title": "Progresas — laiko juosta",
+   "is_interactive": true
+  },
+  "progress-Empty.dc.html": {
+   "x": 470,
+   "y": 8836,
+   "w": 390,
+   "h": 844,
+   "title": "Progresas — tuščias",
+   "is_interactive": true
+  },
+  "progress-Form.dc.html": {
+   "x": 940,
+   "y": 8836,
+   "w": 390,
+   "h": 1000,
+   "title": "Naujas įrašas su nuotraukomis",
+   "is_interactive": true
+  },
+  "progress-Lightbox.dc.html": {
+   "x": 1410,
+   "y": 8836,
+   "w": 390,
+   "h": 844,
+   "title": "Nuotraukų peržiūra",
+   "is_interactive": true
+  },
+  "settings-Settings.dc.html": {
+   "x": 0,
+   "y": 10296,
+   "w": 390,
+   "h": 1500,
+   "title": "Sodo nustatymai",
+   "is_interactive": true
+  },
+  "settings-Delete.dc.html": {
+   "x": 470,
+   "y": 10296,
+   "w": 390,
+   "h": 844,
+   "title": "Ištrinti sodą (patvirtinimas)",
+   "is_interactive": true
+  },
+  "v2-new-Locate.dc.html": {
+   "x": 0,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Naujas sodas — 1. Pažymėkite sklypą",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-new-Adjust.dc.html": {
+   "x": 470,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Naujas sodas — kampo tikslinimas su lupa",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-new-Name.dc.html": {
+   "x": 940,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Naujas sodas — 2. Pavadinimas",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-new-SearchError.dc.html": {
+   "x": 1410,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Būsena: vieta neleista, adresas nerastas",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-new-BoundaryError.dc.html": {
+   "x": 1880,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Būsena: ribos kertasi",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-plan-FirstRun.dc.html": {
+   "x": 0,
+   "y": 1564,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Planas — pirmas apsilankymas",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-plan-Map.dc.html": {
+   "x": 470,
+   "y": 1564,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Planas per visą ekraną",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-plan-Add.dc.html": {
+   "x": 940,
+   "y": 1564,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Pridėti objektą (FAB plane)",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-plan-Mark.dc.html": {
+   "x": 1410,
+   "y": 1564,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Greitas žymėjimas (medžiai)",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-plan-DrawArea.dc.html": {
+   "x": 1880,
+   "y": 1564,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Brėžti plotą (šiltnamis)",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-plan-Filters.dc.html": {
+   "x": 2350,
+   "y": 1564,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Filtrai ir fono ryškumas",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-plan-List.dc.html": {
+   "x": 2820,
+   "y": 1564,
+   "w": 390,
+   "h": 1000,
+   "title": "V2 · Planas — sąrašo vaizdas",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-plan-Object.dc.html": {
+   "x": 3290,
+   "y": 1564,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Objekto peržiūra (pusė lapo)",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-object-Page.dc.html": {
+   "x": 0,
+   "y": 3024,
+   "w": 390,
+   "h": 1460,
+   "title": "V2 · Objekto puslapis (medis)",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-object-Edit.dc.html": {
+   "x": 470,
+   "y": 3024,
+   "w": 390,
+   "h": 900,
+   "title": "V2 · Redaguoti medį (rūšis iš katalogo)",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-home-Dashboard.dc.html": {
+   "x": 0,
+   "y": 4944,
+   "w": 390,
+   "h": 980,
+   "title": "V2 · Pradžia",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-home-QuickAdd.dc.html": {
+   "x": 470,
+   "y": 4944,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · „+“ meniu (ne plane)",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-tasks-List.dc.html": {
+   "x": 940,
+   "y": 4944,
+   "w": 390,
+   "h": 940,
+   "title": "V2 · Darbai (pataisyta antraštė, objektai)",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-tasks-Form.dc.html": {
+   "x": 1410,
+   "y": 4944,
+   "w": 390,
+   "h": 900,
+   "title": "V2 · Naujas darbas — susieti su objektu",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-progress-Form.dc.html": {
+   "x": 1880,
+   "y": 4944,
+   "w": 390,
+   "h": 900,
+   "title": "V2 · Naujas įrašas — objektas ir derlius",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-settings.dc.html": {
+   "x": 2350,
+   "y": 4944,
+   "w": 390,
+   "h": 1440,
+   "title": "V2 · Sodo nustatymai",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-home-Empty.dc.html": {
+   "x": 2820,
+   "y": 4944,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Pradžia — dar nėra sodo",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-plan-Viewer.dc.html": {
+   "x": 0,
+   "y": 6844,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Planas stebėtojui (tik peržiūra)",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-plan-NoMap.dc.html": {
+   "x": 470,
+   "y": 6844,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Būsena: žemėlapis neprieinamas",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-plan-Dark.dc.html": {
+   "x": 940,
+   "y": 6844,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Planas tamsioje temoje",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-plan-Desktop.dc.html": {
+   "x": 1410,
+   "y": 6844,
+   "w": 1280,
+   "h": 800,
+   "title": "V2 · Planas kompiuteryje",
+   "is_interactive": true,
+   "page": "v2",
+   "expand": "fill"
+  },
+  "v2-migrate-Banner.dc.html": {
+   "x": 0,
+   "y": 8148,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · V1 sodas — kvietimas susieti",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-migrate-Place.dc.html": {
+   "x": 470,
+   "y": 8148,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · V1 lysvių uždėjimas ant žemėlapio",
+   "is_interactive": true,
+   "page": "v2"
+  },
+  "v2-Catalog.dc.html": {
+   "x": 0,
+   "y": 9452,
+   "w": 1120,
+   "h": 1060,
+   "title": "V2 · Bendras objektų katalogas",
+   "is_interactive": true,
+   "page": "v2"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "auth-SignUp.dc.html",
+  "auth-SignInError.dc.html",
+  "auth-Forgot.dc.html",
+  "auth-ForgotSent.dc.html",
+  "auth-Reset.dc.html",
+  "auth-ResetDone.dc.html",
+  "join-SignedOut.dc.html",
+  "join-SignedIn.dc.html",
+  "join-Invalid.dc.html",
+  "garden-Empty.dc.html",
+  "garden-New.dc.html",
+  "garden-Switcher.dc.html",
+  "garden-Profile.dc.html",
+  "home-Dashboard.dc.html",
+  "home-Loading.dc.html",
+  "home-QuickAdd.dc.html",
+  "home-Desktop.dc.html",
+  "plan-Empty.dc.html",
+  "plan-Plan.dc.html",
+  "plan-BedSheet.dc.html",
+  "plan-BedForm.dc.html",
+  "plan-AddPlant.dc.html",
+  "plan-AddPlantFree.dc.html",
+  "plan-BedDetail.dc.html",
+  "tasks-List.dc.html",
+  "tasks-Calendar.dc.html",
+  "tasks-Form.dc.html",
+  "tasks-FormMore.dc.html",
+  "progress-Timeline.dc.html",
+  "progress-Empty.dc.html",
+  "progress-Form.dc.html",
+  "progress-Lightbox.dc.html",
+  "settings-Settings.dc.html",
+  "settings-Delete.dc.html",
+  "v2-new-Locate.dc.html",
+  "v2-new-Adjust.dc.html",
+  "v2-new-Name.dc.html",
+  "v2-new-SearchError.dc.html",
+  "v2-new-BoundaryError.dc.html",
+  "v2-plan-FirstRun.dc.html",
+  "v2-plan-Map.dc.html",
+  "v2-plan-Add.dc.html",
+  "v2-plan-Mark.dc.html",
+  "v2-plan-DrawArea.dc.html",
+  "v2-plan-Filters.dc.html",
+  "v2-plan-List.dc.html",
+  "v2-plan-Object.dc.html",
+  "v2-object-Page.dc.html",
+  "v2-object-Edit.dc.html",
+  "v2-home-Dashboard.dc.html",
+  "v2-home-QuickAdd.dc.html",
+  "v2-tasks-List.dc.html",
+  "v2-tasks-Form.dc.html",
+  "v2-progress-Form.dc.html",
+  "v2-settings.dc.html",
+  "v2-home-Empty.dc.html",
+  "v2-plan-Viewer.dc.html",
+  "v2-plan-NoMap.dc.html",
+  "v2-plan-Dark.dc.html",
+  "v2-plan-Desktop.dc.html",
+  "v2-migrate-Banner.dc.html",
+  "v2-migrate-Place.dc.html",
+  "v2-Catalog.dc.html"
+ ],
+ "notes": {
+  "t-auth": {
+   "x": 0,
+   "y": 0,
+   "text": "1 · Prisijungimas ir paskyra",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "s-auth": {
+   "x": -440,
+   "y": 260,
+   "text": "Maršrutai: /sign-in, /sign-up, /forgot-password, /reset-password/[token]. Komponentas: AuthShell (centruota kortelė be top bar).\n\nPastebėjimai:\n• Nėra app pavadinimo / brand — tik daigo ikona.\n• Laukimo būsena mygtukuose rodo „…“ vietoj teksto.\n• Google mygtukas rodomas tik kai sukonfigūruotas.",
+   "w": 360,
+   "fill": "green"
+  },
+  "t-join": {
+   "x": 0,
+   "y": 1304,
+   "text": "2 · Kvietimas į sodą",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "s-join": {
+   "x": -440,
+   "y": 1564,
+   "text": "Maršrutas: /join/[token]. Neprisijungęs → per prisijungimą/registraciją grįžta atgal.\n\nPastebėjimai:\n• Negaliojančio kvietimo antraštė bendra („Nerasta“).\n• Nerodoma, kas pakvietė ir kokia rolė suteikiama.",
+   "w": 360,
+   "fill": "teal"
+  },
+  "t-onb": {
+   "x": 0,
+   "y": 2608,
+   "text": "3 · Pirmas sodas ir viršutinė juosta",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "s-onb": {
+   "x": -440,
+   "y": 2868,
+   "text": "Maršrutai: / (be sodo), /gardens/new. Top bar: sodo perjungiklis + profilio meniu (tema, kalba, atsijungti).\n\nPastebėjimai:\n• „Plano tinklelis / Stulpeliai / Eilutės“ — techniniai terminai pradedančiajam.\n• Naujo sodo formoje bottom nav aktyvus be pažymėto skirtuko.",
+   "w": 360,
+   "fill": "blue"
+  },
+  "t-home": {
+   "x": 0,
+   "y": 3912,
+   "text": "4 · Pradžia (dashboard) ir greitas pridėjimas",
+   "kind": "title1",
+   "maxW": 2690
+  },
+  "s-home": {
+   "x": -440,
+   "y": 4172,
+   "text": "Maršrutas: /. Plytelių tinklelis 2 stulp. (mobile) / 4 stulp. (desktop). FAB atidaro bottom sheet su 3 veiksmais.\n\nPastebėjimai:\n• Tuščios plytelės rodo tik „—“.\n• Visos plytelės vienodo svorio — nėra aiškios hierarchijos.\n• Desktop: šoninis meniu + tas pats top bar.",
+   "w": 360,
+   "fill": "orange"
+  },
+  "t-plan": {
+   "x": 0,
+   "y": 5216,
+   "text": "5 · Planas, lysvės ir augalai",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "s-plan": {
+   "x": -440,
+   "y": 5476,
+   "text": "Maršrutai: /plan, /beds/[bedId]. CSS tinklelis + dnd-kit; lysvės spalva = augalų šeima.\n\nPastebėjimai:\n• Lysvės trynimas per naršyklės window.confirm.\n• Dydžio rankenėlė matoma tik hover — telefone jos nematyti.\n• Stebėtojui augalo statusas rodomas neišverstas („planted“).\n• Bottom sheet ir lysvės puslapis dubliuoja informaciją.",
+   "w": 360,
+   "fill": "purple"
+  },
+  "t-tasks": {
+   "x": 0,
+   "y": 7076,
+   "text": "6 · Darbai",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "s-tasks": {
+   "x": -440,
+   "y": 7336,
+   "text": "Maršrutas: /tasks. Sąrašas grupuojamas: Pavėluoti / Šiandien / Šią savaitę / Vėliau. Kalendorius — mėnuo su taškais.\n\nPastebėjimai:\n• Antraštės eilutė (segmentai + mygtukas) telefone vos telpa / lūžta.\n• Kalendoriaus rodyklių aria-label klaidingi („Sąrašas“/„Kalendorius“).\n• Tipas, lysvė ir kartojimas paslėpti po „Daugiau“.",
+   "w": 360,
+   "fill": "pink"
+  },
+  "t-prog": {
+   "x": 0,
+   "y": 8576,
+   "text": "7 · Progresas (žurnalas su nuotraukomis)",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "s-prog": {
+   "x": -440,
+   "y": 8836,
+   "text": "Maršrutas: /progress. Įrašai su nuotraukomis (glaudinamos naršyklėje → Vercel Blob), matavimais ir žymomis.\n\nPastebėjimai:\n• Datos laukas pavadintas „Šiandien“, ne „Data“.\n• Nuotraukų limitas rodomas kaip „Daugiau: 10“.\n• Lightbox rodyklės „Kitas“ aria-label = „Daugiau“.",
+   "w": 360,
+   "fill": "orange"
+  },
+  "t-set": {
+   "x": 0,
+   "y": 10036,
+   "text": "8 · Nustatymai ir nariai",
+   "kind": "title1",
+   "maxW": 1200
+  },
+  "s-set": {
+   "x": -440,
+   "y": 10296,
+   "text": "Maršrutas: /settings. Vienas ilgas puslapis: sodo forma, nariai, pakvietimo nuorodos, trynimas.\n\nPastebėjimai:\n• Redaguojant sodą rodomas pranešimas „Sodas sukurtas“.\n• Trynimo mygtukas be „pavojingos zonos“ konteksto.\n• Nėra paskyros nustatymų (vardas, slaptažodis).",
+   "w": 360,
+   "fill": "gray"
+  },
+  "intro": {
+   "x": -440,
+   "y": -320,
+   "text": "Garden Journal — dabartiniai dizainai\n\nKiekvienas ekranas atkurtas iš esamo kodo (src/app, src/components) su tikrais tekstais iš messages/lt.json ir spalvomis iš globals.css. Eilutės = funkcionalumo flow. Kairėje — maršrutai ir pastebėjimai taisymui. Tweaks → „dark“ įjungia tamsią temą.",
+   "w": 420,
+   "fill": "gray",
+   "size": "m"
+  },
+  "t-v2a": {
+   "x": 0,
+   "y": 0,
+   "text": "V2 · 1 — Naujas sodas: 2 žingsniai",
+   "kind": "title1",
+   "maxW": 2270,
+   "page": "v2"
+  },
+  "s-v2a": {
+   "x": -440,
+   "y": 260,
+   "text": "Paieška ir ribos viename žemėlapyje; pradžioje stačiakampis, „+“ kraštinėje prideda kampą, lupa tikslina tašką. Plotas — automatiškai.\n\n2 žingsnis: pavadinimas pasiūlomas iš adreso.\n\nObjektų žymėjimas iš vedlio išimtas — jis vyksta plane (viena sąsaja).\n\nBūsenos: vieta neleista, adresas nerastas, ribos kertasi.",
+   "w": 360,
+   "fill": "green",
+   "page": "v2"
+  },
+  "t-v2b": {
+   "x": 0,
+   "y": 1304,
+   "text": "V2 · 2 — Planas per visą ekraną",
+   "kind": "title1",
+   "maxW": 3680,
+   "page": "v2"
+  },
+  "s-v2b": {
+   "x": -440,
+   "y": 1564,
+   "text": "Žemėlapis per visą ekraną, valdikliai plaukia virš jo (stiklas).\n\n• Plano ekrane „+“ = pridėti objektą (dubliuojantis mygtukas pašalintas).\n• Greitas žymėjimas: įrankis lieka aktyvus — bakst, bakst, bakst; rūšis vėliau.\n• Vienas filtrų modelis: kelių pasirinkimų filtrai + mažas fono meniu.\n• Sąrašo vaizdas: paieška, prieinamumas.\n• Pusės lapo kortelė → pilnas objekto puslapis.",
+   "w": 360,
+   "fill": "teal",
+   "page": "v2"
+  },
+  "t-v2c": {
+   "x": 0,
+   "y": 2764,
+   "text": "V2 · 3 — Objekto puslapis",
+   "kind": "title1",
+   "maxW": 1200,
+   "page": "v2"
+  },
+  "s-v2c": {
+   "x": -440,
+   "y": 3024,
+   "text": "Bendras puslapis bet kuriam objektui (pakeičia /beds/[id]): mini žemėlapis, faktai, darbai, derlius pagal metus, įrašai.\n\nRūšis — iš katalogo; kataloge reikia vaismedžių (obelis, kriaušė, slyva, vyšnia…).",
+   "w": 360,
+   "fill": "blue",
+   "page": "v2"
+  },
+  "t-v2d": {
+   "x": 0,
+   "y": 4684,
+   "text": "V2 · 4 — Susiję ekranai",
+   "kind": "title1",
+   "maxW": 3210,
+   "page": "v2"
+  },
+  "s-v2d": {
+   "x": -440,
+   "y": 4944,
+   "text": "Ką V2 paliečia už plano ribų:\n• Pradžia: sodo apžvalga su mini žemėlapiu.\n• Darbai ir įrašai siejami su bet kuriuo objektu (medžiu, šiltnamiu), ne tik lysve.\n• Darbų antraštė pataisyta (V1 netilpo).\n• Nustatymai: sklypas + „Redaguoti ribas“, pavojinga zona.\n• Tuščia pradžia veda į žemėlapį.",
+   "w": 360,
+   "page": "v2"
+  },
+  "t-v2e": {
+   "x": 0,
+   "y": 6584,
+   "text": "V2 · 5 — Rolės, būsenos, kompiuteris",
+   "kind": "title1",
+   "maxW": 2690,
+   "page": "v2"
+  },
+  "s-v2e": {
+   "x": -440,
+   "y": 6844,
+   "text": "• Stebėtojas: be „+“, be rankenėlių.\n• Be žemėlapio: planas veikia ant neutralaus fono.\n• Tamsi tema: blankinimas silpnesnis (35 %).\n• Kompiuteryje: objekto informacija šoniniame skydelyje.",
+   "w": 360,
+   "page": "v2"
+  },
+  "t-v2f": {
+   "x": 0,
+   "y": 7888,
+   "text": "V2 · 6 — V1 sodų perkėlimas",
+   "kind": "title1",
+   "maxW": 1200,
+   "page": "v2"
+  },
+  "s-v2f": {
+   "x": -440,
+   "y": 8148,
+   "text": "Esami sodai veikia kaip anksčiau, kol savininkas nepaspaudžia „Susieti“. Tada senas tinklelis uždedamas ant žemėlapio: tempti, sukti, nustatyti langelio dydį.",
+   "w": 360,
+   "page": "v2"
+  },
+  "t-v2g": {
+   "x": 0,
+   "y": 9192,
+   "text": "V2 · 7 — Objektų katalogas",
+   "kind": "title1",
+   "maxW": 1200,
+   "page": "v2"
+  },
+  "s-v2g": {
+   "x": -440,
+   "y": 9452,
+   "text": "Reikalavimas 7. Detalūs reikalavimai kodui: app_requirements/sodo-app-v2-zemelapio-planas.md",
+   "w": 360,
+   "page": "v2"
+  },
+  "intro2": {
+   "x": -440,
+   "y": -340,
+   "text": "V2 — sodo planas ant žemėlapio (perdaryta)\n\nPavyzdžiui naudota jūsų pateikta palydovinė nuotrauka. Google žemėlapis naudojamas tik kaip fonas: sklypo ribas ir visus objektus žymi pats naudotojas. Kontūrai maketuose apytiksliai.",
+   "w": 420,
+   "fill": "gray",
+   "size": "m",
+   "page": "v2"
+  }
+ },
+ "designSystems": []
+}
