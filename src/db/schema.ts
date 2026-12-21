@@ -1,12 +1,16 @@
 import {
   boolean,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   primaryKey,
+  real,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -142,6 +146,17 @@ export const gardens = pgTable(
     name: text("name").notNull(),
     location: text("location"),
     sizeM2: integer("size_m2"),
+    // V2 map fields (app_requirements/sodo-app-v2-zemelapio-planas.md §5.1).
+    // `location`/`size_m2` are kept for V1 callers until they are migrated;
+    // the migration backfills `address`/`area_m2` from them. Nothing derived
+    // from Google imagery is ever stored here.
+    boundary: jsonb("boundary").$type<{ type: "Polygon"; coordinates: number[][][] }>(),
+    areaM2: numeric("area_m2"),
+    address: text("address"),
+    originLat: doublePrecision("origin_lat"),
+    originLng: doublePrecision("origin_lng"),
+    bearingDeg: real("bearing_deg").default(0),
+    mapVeil: smallint("map_veil").default(55),
     // Plan editor canvas size, in grid cells.
     gridCols: integer("grid_cols").notNull().default(12),
     gridRows: integer("grid_rows").notNull().default(12),
@@ -264,6 +279,47 @@ export const plants = pgTable(
 );
 
 /* -------------------------------------------------------------------------- */
+/* Map objects (V2)                                                           */
+/* -------------------------------------------------------------------------- */
+
+export const objectKind = pgEnum("object_kind", [
+  "bed",
+  "patch",
+  "tree",
+  "bush",
+  "plant",
+  "greenhouse",
+  "lawn",
+  "building",
+  "hedge",
+  "path",
+  "water",
+  "other",
+]);
+
+export const gardenObjects = pgTable(
+  "garden_object",
+  {
+    id: id(),
+    gardenId: text("garden_id")
+      .notNull()
+      .references(() => gardens.id, { onDelete: "cascade" }),
+    kind: objectKind("kind").notNull(),
+    name: text("name"),
+    // Tree, bush, plant.
+    catalogId: text("catalog_id").references(() => plantCatalog.id, { onDelete: "set null" }),
+    // Local-metre geometry relative to the garden origin; validated by Zod.
+    geometry: jsonb("geometry").notNull(),
+    // Per-kind fields (variety, planting year, ...); validated by Zod per kind.
+    attributes: jsonb("attributes").notNull().default({}),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("garden_object_garden_idx").on(t.gardenId, t.kind)],
+);
+
+/* -------------------------------------------------------------------------- */
 /* Tasks                                                                      */
 /* -------------------------------------------------------------------------- */
 
@@ -360,6 +416,8 @@ export type GardenInvite = typeof gardenInvites.$inferSelect;
 export type Bed = typeof beds.$inferSelect;
 export type PlantCatalogEntry = typeof plantCatalog.$inferSelect;
 export type Plant = typeof plants.$inferSelect;
+export type GardenObject = typeof gardenObjects.$inferSelect;
+export type ObjectKind = (typeof objectKind.enumValues)[number];
 export type Task = typeof tasks.$inferSelect;
 export type ProgressLog = typeof progressLogs.$inferSelect;
 export type ProgressPhoto = typeof progressPhotos.$inferSelect;

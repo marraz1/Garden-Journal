@@ -15,6 +15,13 @@
       "when": 1787292726723,
       "tag": "0001_add_password_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797854937417,
+      "tag": "0002_map_fields_garden_object",
+      "breakpoints": true
     }
   ]
 }
