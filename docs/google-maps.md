@@ -78,8 +78,9 @@ Then note the budget name in the V2-09 ticket.
 | Bad key, referrer denied, API not enabled | `window.gm_authFailure` (installed by `MapProvider`; the library does not report it) | notice; Google's own error overlay may still be visible under it |
 | Quota / billing exhausted (OverQuotaMapError) | **not verified**: not known to call `gm_authFailure` | possibly no notice; needs a real-key check |
 
-Retry policy: after a load failure or offline start, the first `online` event
-re-runs the loader once. After that, reload the page.
+There is no automatic retry. After a load failure (offline, blocked script, bad
+key) the library cannot recover within the session: **the user must reload the
+page to try again**. Coming back online does not re-load the map.
 
 ## Overlay contract (Google logo and attribution, R1.8)
 

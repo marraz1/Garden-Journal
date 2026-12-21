@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 // next-intl types require `children` in the provider props; createElement overloads cannot express that.
 /* eslint-disable react/no-children-prop */
-import { createElement, type ComponentProps } from "react";
+import { act, createElement, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { act } from "react-dom/test-utils";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
@@ -172,7 +171,7 @@ describe("gm_authFailure (bad key / referrer denied)", () => {
   });
 });
 
-describe("loader stability and bounded retry", () => {
+describe("loader stability, no automatic retry", () => {
   it("passes a stable libraries array across renders", async () => {
     await render({});
     await render({ zoom: 20 });
@@ -180,27 +179,22 @@ describe("loader stability and bounded retry", () => {
     expect(libs.size).toBe(1);
   });
 
-  it("retries once on 'online' after a failed load, then stops", async () => {
+  it("does not retry when the browser comes back online after a failure", async () => {
     h.apiStatus = "FAILED";
     await render({});
-    expect(container.textContent).toContain(en.map.unavailableNotice);
     const mountsBefore = h.mapMounts;
-    const identities = () => new Set(h.apiProps.map((p) => p.onLoad)).size;
-    expect(identities()).toBe(1);
+    const loaderInputs = () =>
+      new Set(h.apiProps.map((p) => [p.libraries, p.onLoad, p.onError].map(String).join("|"))).size;
+    const librariesSame = () => new Set(h.apiProps.map((p) => p.libraries)).size;
     await act(async () => void window.dispatchEvent(new Event("online")));
     await flush();
-    expect(identities()).toBe(2);
-    await act(async () => void window.dispatchEvent(new Event("online")));
-    await flush();
-    expect(identities()).toBe(2);
+    // Loader inputs unchanged => the library effect is not re-run => no second script.
+    expect(loaderInputs()).toBe(1);
+    expect(librariesSame()).toBe(1);
+    expect(h.apiProps.every((p) => p.onLoad === undefined)).toBe(true);
     expect(h.mapMounts).toBe(mountsBefore);
-  });
-
-  it("does not retry when nothing failed", async () => {
-    await render({});
-    await act(async () => void window.dispatchEvent(new Event("online")));
-    await flush();
-    expect(new Set(h.apiProps.map((p) => p.onLoad)).size).toBe(1);
+    expect(container.textContent).toContain(en.map.unavailableNotice);
+    expect(container.querySelector("[data-testid=objects]")).not.toBeNull();
   });
 });
 

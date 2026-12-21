@@ -1,7 +1,7 @@
 "use client";
 
 import { APIProvider, useApiLoadingStatus } from "@vis.gl/react-google-maps";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { resolveMapStatus, type MapStatusState } from "@/lib/maps/status";
 import { useOnline } from "./use-online";
 
@@ -15,9 +15,6 @@ declare global {
 // Module-level: a fresh array per render would re-run the loader effect and
 // silently re-attempt a failed load.
 const NO_EXTRA_LIBRARIES: string[] = [];
-
-/** A failed/offline load is retried once when the browser comes back online. */
-const MAX_RETRIES = 1;
 
 /**
  * Loads the Maps JavaScript API. This module imports @vis.gl/react-google-maps
@@ -33,10 +30,9 @@ const MAX_RETRIES = 1;
  * install `window.gm_authFailure` ourselves. Quota exhaustion
  * (OverQuotaMapError) is NOT known to invoke it and is therefore not detected.
  *
- * Retry: after a `load-failed` / `offline` status, the first `online` event
- * re-runs the loader once (the library's effect re-runs when `onLoad` changes
- * identity, which `attempt` drives). No further automatic retries; reload the
- * page to try again. Retrying never creates a Map by itself.
+ * There is deliberately no automatic retry: after a failure the library has
+ * already bootstrapped and cannot recover in-session, so the user reloads the
+ * page (see docs/google-maps.md).
  */
 export function MapProvider({
   apiKey,
@@ -48,21 +44,6 @@ export function MapProvider({
   children: ReactNode;
 }) {
   const [authFailed, setAuthFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const lastReason = useRef<MapStatusState["reason"]>(undefined);
-
-  // Changing identity per attempt is what makes the library re-run its loader.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const onLoad = useCallback(() => {}, [attempt]);
-
-  const report = useCallback(
-    (state: MapStatusState) => {
-      lastReason.current = state.reason;
-      onStatusChange(state);
-    },
-    [onStatusChange],
-  );
-
   // gm_authFailure: chain to any previous handler, restore on cleanup. Safe
   // under StrictMode (effect runs twice, each pair restores) and with several
   // providers (each chains to the one before it; a stale handler only forwards).
@@ -80,20 +61,9 @@ export function MapProvider({
     };
   }, []);
 
-  useEffect(() => {
-    if (attempt >= MAX_RETRIES) return;
-    const retry = () => {
-      if (lastReason.current === "load-failed" || lastReason.current === "offline") {
-        setAttempt((n) => (n < MAX_RETRIES ? n + 1 : n));
-      }
-    };
-    window.addEventListener("online", retry);
-    return () => window.removeEventListener("online", retry);
-  }, [attempt]);
-
   return (
-    <APIProvider apiKey={apiKey} libraries={NO_EXTRA_LIBRARIES} onLoad={onLoad}>
-      <StatusBridge authFailed={authFailed} onStatusChange={report} />
+    <APIProvider apiKey={apiKey} libraries={NO_EXTRA_LIBRARIES}>
+      <StatusBridge authFailed={authFailed} onStatusChange={onStatusChange} />
       {children}
     </APIProvider>
   );
