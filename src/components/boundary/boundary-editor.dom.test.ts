@@ -24,7 +24,7 @@ let latest: LngLat[] | null;
 let loupeCalls: LoupeRenderProps[];
 let captured: Element[];
 
-function Harness({ initial }: { initial: LngLat[] | null }) {
+function Harness({ initial, maxCorners }: { initial: LngLat[] | null; maxCorners?: number }) {
   const [ring, setRing] = useState<LngLat[] | null>(initial);
   useEffect(() => {
     latest = ring;
@@ -32,6 +32,7 @@ function Harness({ initial }: { initial: LngLat[] | null }) {
   return createElement(BoundaryEditor, {
     ring,
     onChange: setRing,
+    maxCorners,
     camera: { center: CENTER, zoom: ZOOM },
     renderLoupe: (p) => {
       loupeCalls.push(p);
@@ -40,13 +41,13 @@ function Harness({ initial }: { initial: LngLat[] | null }) {
   });
 }
 
-async function mount(initial: LngLat[] | null = defaultRectangle(CAM)) {
+async function mount(initial: LngLat[] | null = defaultRectangle(CAM), maxCorners?: number) {
   await act(async () => {
     root.render(
       createElement(NextIntlClientProvider, {
         locale: "en",
         messages: en,
-        children: createElement(Harness, { initial }),
+        children: createElement(Harness, { initial, maxCorners }),
       }),
     );
   });
@@ -313,6 +314,17 @@ describe("BoundaryEditor", () => {
       corner(1).dispatchEvent(ev);
     });
     expect(ev.defaultPrevented).toBe(true);
+  });
+
+  it("hides the + handles and refuses to add at the corner cap", async () => {
+    await mount(defaultRectangle(CAM), 4);
+    expect(plus(1, 2)).toBeNull();
+    expect(latest).toHaveLength(4);
+    await mount(defaultRectangle(CAM), 5);
+    expect(plus(1, 2)).not.toBeNull();
+    act(() => plus(1, 2).click());
+    expect(latest).toHaveLength(5);
+    expect(plus(1, 2)).toBeNull();
   });
 
   it("moves, adds and removes corners from the keyboard", async () => {

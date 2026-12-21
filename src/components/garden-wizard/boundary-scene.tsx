@@ -23,6 +23,7 @@ export default function BoundaryScene({
   onRingChange,
   onStatusChange,
   tone,
+  maxCorners,
 }: {
   config: MapsConfig;
   initialView: WizardView;
@@ -30,6 +31,7 @@ export default function BoundaryScene({
   onRingChange: (ring: LngLat[]) => void;
   onStatusChange: (state: MapStatusState) => void;
   tone?: "default" | "invalid";
+  maxCorners?: number;
 }) {
   const [camera, setCamera] = useState<WizardView>(initialView);
 
@@ -49,6 +51,7 @@ export default function BoundaryScene({
         onChange={onRingChange}
         camera={camera}
         tone={tone}
+        maxCorners={maxCorners}
         renderLoupe={(p) => <LoupeMap {...p} />}
       />
       <ZoomControls />

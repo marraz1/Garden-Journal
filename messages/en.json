@@ -325,7 +325,15 @@
     "removeCornerLabel": "Remove corner {n}",
     "minCorners": "A boundary needs at least 3 corners.",
     "cornerAdded": "Corner added. {count, plural, one {# corner} other {# corners}} now.",
-    "cornerRemoved": "Corner removed. {count, plural, one {# corner} other {# corners}} left."
+    "cornerRemoved": "Corner removed. {count, plural, one {# corner} other {# corners}} left.",
+    "maxCorners": "Corner limit reached ({max}). Remove a corner to add another."
+  },
+  "boundaryMetrics": {
+    "area": "Area ≈ {m2} m² · {ares} a",
+    "detail": "Perimeter {perimeter} m · {count, plural, one {# corner} other {# corners}}",
+    "pending": "Drag a corner to see the area.",
+    "cornerLimit": "Corner limit reached ({max}). Remove a corner to add another.",
+    "undo": "Undo"
   },
   "map": {
     "unavailableNotice": "The map background is unavailable right now. The plan works without it."

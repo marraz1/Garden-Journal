@@ -8,6 +8,7 @@
  */
 
 import type { LngLat } from "@/lib/geo";
+import { canContinue, MAX_CORNERS } from "./boundary-metrics";
 
 export interface LatLng {
   lat: number;
@@ -250,12 +251,15 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
     case "address":
       return { ...state, address: action.address };
     case "boundary":
+      // Beyond the server cap there is nothing valid to keep; the editor never produces it.
+      if (action.ring && action.ring.length > MAX_CORNERS) return state;
       return { ...state, boundary: action.ring };
     case "next":
       if (state.step === 2) return state;
       if (state.part === "locate") return { ...state, part: "boundary" };
-      // Leaving the boundary step needs a boundary (validity is a later story).
-      return state.boundary && state.boundary.length >= 3 ? { ...state, step: 2 } : state;
+      // Leaving the boundary step needs a valid boundary (R1.5), checked on the
+      // state itself so a stale or crossing ring can never reach step 2.
+      return canContinue(state.boundary) ? { ...state, step: 2 } : state;
     case "back":
       if (state.step === 2) return { ...state, step: 1, part: "boundary" };
       return state.part === "boundary" ? { ...state, part: "locate" } : state;
