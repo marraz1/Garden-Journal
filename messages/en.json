@@ -298,6 +298,26 @@
   "map": {
     "unavailableNotice": "The map background is unavailable right now. The plan works without it."
   },
+  "planShell": {
+    "viewSwitch": "Plan view",
+    "viewMap": "Map",
+    "viewList": "List",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "myLocation": "My location",
+    "locateUnsupported": "Your device cannot share its location.",
+    "locateDenied": "Location access is blocked. Allow it in your browser settings.",
+    "locateUnavailable": "Could not find your location. Try again outdoors.",
+    "locateTimeout": "Finding your location took too long. Try again.",
+    "mapControls": "Map controls",
+    "backgroundMenu": "Map background",
+    "backgroundShow": "Show map background",
+    "veilLabel": "Veil strength",
+    "veilHint": "Fades the satellite image so the plan stands out.",
+    "veilValue": "{value} %",
+    "listEmpty": "The object list will appear here.",
+    "listTitle": "Garden objects"
+  },
   "errors": {
     "notFound": "Not found",
     "forbidden": "You do not have permission for this",

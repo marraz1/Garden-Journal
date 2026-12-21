@@ -298,6 +298,26 @@
   "map": {
     "unavailableNotice": "Žemėlapio fonas šiuo metu neprieinamas. Planas veikia ir be jo."
   },
+  "planShell": {
+    "viewSwitch": "Plano vaizdas",
+    "viewMap": "Žemėlapis",
+    "viewList": "Sąrašas",
+    "zoomIn": "Priartinti",
+    "zoomOut": "Nutolinti",
+    "myLocation": "Mano vieta",
+    "locateUnsupported": "Jūsų įrenginys negali pasidalyti vieta.",
+    "locateDenied": "Prieiga prie vietos užblokuota. Leiskite ją naršyklės nustatymuose.",
+    "locateUnavailable": "Nepavyko nustatyti jūsų vietos. Pabandykite lauke.",
+    "locateTimeout": "Vietos nustatymas užtruko per ilgai. Bandykite dar kartą.",
+    "mapControls": "Žemėlapio valdikliai",
+    "backgroundMenu": "Žemėlapio fonas",
+    "backgroundShow": "Rodyti žemėlapio foną",
+    "veilLabel": "Blankumas",
+    "veilHint": "Nublanksta palydovinis vaizdas, kad planas geriau matytųsi.",
+    "veilValue": "{value} %",
+    "listEmpty": "Čia bus objektų sąrašas.",
+    "listTitle": "Sodo objektai"
+  },
   "errors": {
     "notFound": "Nerasta",
     "forbidden": "Neturite teisių šiam veiksmui",

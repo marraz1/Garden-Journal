@@ -9,6 +9,8 @@ export interface GoogleMapBackgroundProps {
   /** Compass bearing in degrees, 0 = north up. */
   bearing?: number;
   mapId?: string;
+  /** Google's own scale bar. Drawn by Maps next to the attribution, so we never overlap it. */
+  scaleControl?: boolean;
 }
 
 /**
@@ -26,6 +28,7 @@ export function GoogleMapBackground({
   zoom,
   bearing = 0,
   mapId,
+  scaleControl = false,
 }: GoogleMapBackgroundProps) {
   return (
     <Map
@@ -37,6 +40,7 @@ export function GoogleMapBackground({
       defaultHeading={bearing}
       gestureHandling="greedy"
       disableDefaultUI
+      scaleControl={scaleControl}
       clickableIcons={false}
       style={{ width: "100%", height: "100%" }}
     />
