@@ -57,6 +57,20 @@
   --color-family-berry: var(--family-berry);
   --color-family-other: var(--family-other);
 
+  /* Map object kinds (V2 catalog, src/lib/garden-objects.ts). */
+  --color-object-bed: var(--object-bed);
+  --color-object-patch: var(--object-patch);
+  --color-object-tree: var(--object-tree);
+  --color-object-bush: var(--object-bush);
+  --color-object-plant: var(--object-plant);
+  --color-object-greenhouse: var(--object-greenhouse);
+  --color-object-lawn: var(--object-lawn);
+  --color-object-building: var(--object-building);
+  --color-object-hedge: var(--object-hedge);
+  --color-object-path: var(--object-path);
+  --color-object-water: var(--object-water);
+  --color-object-other: var(--object-other);
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -102,6 +116,19 @@
   --family-herb: oklch(0.6 0.07 240);
   --family-berry: oklch(0.55 0.13 350);
   --family-other: oklch(0.6 0.02 110);
+
+  --object-bed: oklch(0.6 0.1 55);
+  --object-patch: oklch(0.62 0.11 130);
+  --object-tree: oklch(0.5 0.1 150);
+  --object-bush: oklch(0.58 0.1 135);
+  --object-plant: oklch(0.6 0.12 145);
+  --object-greenhouse: oklch(0.6 0.07 200);
+  --object-lawn: oklch(0.6 0.1 130);
+  --object-building: oklch(0.5 0.025 60);
+  --object-hedge: oklch(0.45 0.08 160);
+  --object-path: oklch(0.64 0.04 75);
+  --object-water: oklch(0.6 0.1 235);
+  --object-other: oklch(0.58 0.03 110);
 
   --chart-1: var(--primary);
   --chart-2: var(--harvest);
@@ -156,6 +183,19 @@
   --family-herb: oklch(0.71 0.07 240);
   --family-berry: oklch(0.68 0.11 350);
   --family-other: oklch(0.7 0.02 110);
+
+  --object-bed: oklch(0.72 0.1 55);
+  --object-patch: oklch(0.74 0.11 130);
+  --object-tree: oklch(0.68 0.11 150);
+  --object-bush: oklch(0.72 0.1 135);
+  --object-plant: oklch(0.78 0.12 145);
+  --object-greenhouse: oklch(0.74 0.07 200);
+  --object-lawn: oklch(0.6 0.09 130);
+  --object-building: oklch(0.68 0.03 60);
+  --object-hedge: oklch(0.62 0.09 160);
+  --object-path: oklch(0.74 0.04 75);
+  --object-water: oklch(0.74 0.1 235);
+  --object-other: oklch(0.72 0.03 110);
 
   --chart-1: var(--primary);
   --chart-2: var(--harvest);

@@ -243,6 +243,20 @@
     "empty": "No entries yet. Photograph how the garden looks today.",
     "by": "By {name}"
   },
+  "objectKinds": {
+    "bed": "Bed",
+    "patch": "Vegetable patch",
+    "tree": "Tree",
+    "bush": "Bush",
+    "plant": "Plant",
+    "greenhouse": "Greenhouse",
+    "lawn": "Lawn",
+    "building": "Building",
+    "hedge": "Hedge / fence",
+    "path": "Path",
+    "water": "Pond",
+    "other": "Other"
+  },
   "errors": {
     "notFound": "Not found",
     "forbidden": "You do not have permission for this",
@@ -258,6 +272,7 @@
     "passwordTooShort": "Password is too short",
     "passwordTooLong": "Password is too long",
     "passwordTooWeak": "Password is too weak",
+    "objectInvalid": "Invalid object data",
     "resetLinkInvalid": "This link is invalid or has expired"
   }
 }
