@@ -4,7 +4,23 @@ import { resolveAddSheetMode } from "../add-sheet";
 
 describe("QA pending-add robustness", () => {
   it("rejects junk", () => {
-    for (const v of ["lawn", "BED", "Bed", " bed", "bed ", "bed,tree", "%62ed", "__proto__", "constructor", "toString", "hasOwnProperty", "", "x".repeat(100000), "bed\u0000", "bėd"]) {
+    for (const v of [
+      "lawn",
+      "BED",
+      "Bed",
+      " bed",
+      "bed ",
+      "bed,tree",
+      "%62ed",
+      "__proto__",
+      "constructor",
+      "toString",
+      "hasOwnProperty",
+      "",
+      "x".repeat(100000),
+      "bed\u0000",
+      "bėd",
+    ]) {
       expect(parsePendingAdd(v), v.slice(0, 20)).toBeNull();
     }
     expect(parsePendingAdd(null)).toBeNull();
@@ -12,7 +28,9 @@ describe("QA pending-add robustness", () => {
     expect(parsePendingAdd("bed")).toEqual({ kind: "bed" });
   });
   it("arrays via URLSearchParams.get take first", () => {
-    expect(parsePendingAdd(new URLSearchParams("add=tree&add=bed").get("add"))).toEqual({ kind: "tree" });
+    expect(parsePendingAdd(new URLSearchParams("add=tree&add=bed").get("add"))).toEqual({
+      kind: "tree",
+    });
     expect(parsePendingAdd(new URLSearchParams("add=lawn&add=bed").get("add"))).toBeNull();
   });
   it("href round trip", () => {
@@ -28,10 +46,30 @@ describe("QA pending-add robustness", () => {
   });
   it("mode matrix", () => {
     const roles = ["owner", "editor", "viewer", null] as const;
-    for (const role of roles) for (const hasMap of [true, false]) for (const p of ["/plan", "/plan/", "/plan/x", "/", "/tasks", "/progress", "/planx", "/en/plan", "/plans", ""]) {
-      const m = resolveAddSheetMode({ role, hasMap, pathname: p });
-      const exp = !role || role === "viewer" ? "hidden" : !hasMap ? "legacy" : /^\/plan(\/|$)/.test(p) ? "mark" : "add";
-      expect(m, `${role} ${hasMap} ${p}`).toBe(exp);
-    }
+    for (const role of roles)
+      for (const hasMap of [true, false])
+        for (const p of [
+          "/plan",
+          "/plan/",
+          "/plan/x",
+          "/",
+          "/tasks",
+          "/progress",
+          "/planx",
+          "/en/plan",
+          "/plans",
+          "",
+        ]) {
+          const m = resolveAddSheetMode({ role, hasMap, pathname: p });
+          const exp =
+            !role || role === "viewer"
+              ? "hidden"
+              : !hasMap
+                ? "legacy"
+                : /^\/plan(\/|$)/.test(p)
+                  ? "mark"
+                  : "add";
+          expect(m, `${role} ${hasMap} ${p}`).toBe(exp);
+        }
   });
 });
