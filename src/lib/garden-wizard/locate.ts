@@ -7,6 +7,8 @@
  * Nothing returned by Google is persisted.
  */
 
+import type { LngLat } from "@/lib/geo";
+
 export interface LatLng {
   lat: number;
   lng: number;
@@ -200,15 +202,27 @@ export interface WizardView {
 
 export interface WizardState {
   step: 1 | 2;
-  /** Latest camera of the step 1 map; the boundary step starts from it. */
+  /**
+   * Sub-step of step 1: 1a `locate` (find the plot), 1b `boundary` (outline
+   * it). Meaningless on step 2, where it stays `boundary` so Back lands there.
+   */
+  part: "locate" | "boundary";
+  /** Latest camera of the step 1a map; step 1b starts from it when there is no boundary yet. */
   view: WizardView;
   /** Address picked in search, used later to suggest a garden name. */
   address: string | null;
+  /**
+   * Outline of the plot, open ring of `[lng, lat]` (no repeated closing
+   * point). `null` until the boundary editor seeds its default rectangle;
+   * kept when the user steps Back so nothing drawn is lost.
+   */
+  boundary: LngLat[] | null;
 }
 
 export type WizardAction =
   | { type: "view"; view: WizardView }
   | { type: "address"; address: string | null }
+  | { type: "boundary"; ring: LngLat[] | null }
   | { type: "next" }
   | { type: "back" };
 
@@ -223,8 +237,10 @@ export function isDefaultView(view: WizardView): boolean {
 
 export const initialWizardState: WizardState = {
   step: 1,
+  part: "locate",
   view: { center: LITHUANIA_CENTER, zoom: LITHUANIA_ZOOM },
   address: null,
+  boundary: null,
 };
 
 export function wizardReducer(state: WizardState, action: WizardAction): WizardState {
@@ -233,9 +249,15 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
       return { ...state, view: action.view };
     case "address":
       return { ...state, address: action.address };
+    case "boundary":
+      return { ...state, boundary: action.ring };
     case "next":
-      return state.step === 1 ? { ...state, step: 2 } : state;
+      if (state.step === 2) return state;
+      if (state.part === "locate") return { ...state, part: "boundary" };
+      // Leaving the boundary step needs a boundary (validity is a later story).
+      return state.boundary && state.boundary.length >= 3 ? { ...state, step: 2 } : state;
     case "back":
-      return state.step === 2 ? { ...state, step: 1 } : state;
+      if (state.step === 2) return { ...state, step: 1, part: "boundary" };
+      return state.part === "boundary" ? { ...state, part: "locate" } : state;
   }
 }

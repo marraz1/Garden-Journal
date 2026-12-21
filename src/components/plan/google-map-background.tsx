@@ -11,6 +11,12 @@ export interface GoogleMapBackgroundProps {
   mapId?: string;
   /** Google's own scale bar. Drawn by Maps next to the attribution, so we never overlap it. */
   scaleControl?: boolean;
+  /**
+   * Pin the camera north-up and untilted and ignore rotate/tilt gestures (vector
+   * maps allow both). Needed by overlays that project lng/lat with a flat
+   * Mercator model, such as the boundary editor.
+   */
+  fixedOrientation?: boolean;
 }
 
 /**
@@ -29,6 +35,7 @@ export function GoogleMapBackground({
   bearing = 0,
   mapId,
   scaleControl = false,
+  fixedOrientation = false,
 }: GoogleMapBackgroundProps) {
   return (
     <Map
@@ -38,6 +45,13 @@ export function GoogleMapBackground({
       defaultCenter={center}
       defaultZoom={zoom}
       defaultHeading={bearing}
+      {...(fixedOrientation
+        ? {
+            defaultTilt: 0,
+            headingInteractionEnabled: false,
+            tiltInteractionEnabled: false,
+          }
+        : {})}
       gestureHandling="greedy"
       disableDefaultUI
       scaleControl={scaleControl}

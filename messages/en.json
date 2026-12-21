@@ -312,9 +312,20 @@
     "myLocation": "My location",
     "next": "Next",
     "back": "Back",
+    "boundaryHint": "Drag the corners to outline your plot. Tap + to add a corner, press and hold a corner to remove it.",
     "step2Title": "Review and name",
     "step2Pending": "This step is coming soon.",
     "resultCount": "{count, plural, one {# suggestion} other {# suggestions}}"
+  },
+  "boundaryEditor": {
+    "regionLabel": "Plot boundary",
+    "cornerLabel": "Corner {n} of {total}",
+    "cornerHint": "Drag to move it. Arrow keys move it, Delete removes it. Press and hold to remove it.",
+    "addCornerLabel": "Add a corner between corner {from} and corner {to}",
+    "removeCornerLabel": "Remove corner {n}",
+    "minCorners": "A boundary needs at least 3 corners.",
+    "cornerAdded": "Corner added. {count, plural, one {# corner} other {# corners}} now.",
+    "cornerRemoved": "Corner removed. {count, plural, one {# corner} other {# corners}} left."
   },
   "map": {
     "unavailableNotice": "The map background is unavailable right now. The plan works without it."

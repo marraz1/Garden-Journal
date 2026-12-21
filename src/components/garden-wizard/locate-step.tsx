@@ -31,7 +31,8 @@ import type { CameraTarget } from "./locate-scene";
 // The only reference to Maps code; not downloaded unless a key exists.
 const LocateScene = lazy(() => import("./locate-scene"));
 
-class SceneBoundary extends Component<
+/** Error boundary around a lazily loaded Maps scene; shared with the boundary step. */
+export class SceneBoundary extends Component<
   { onError: () => void; children: ReactNode },
   { failed: boolean }
 > {
