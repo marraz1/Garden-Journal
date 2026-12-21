@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ObjectKind } from "@/db/schema";
 
 /** Shared between the client forms (React Hook Form) and the server actions. */
 
@@ -158,3 +159,114 @@ export const inviteSchema = z.object({
   days: z.coerce.number().int().min(1).max(90).default(14),
   maxUses: z.coerce.number().int().min(1).max(50).default(10),
 });
+
+/* Map objects (V2) ------------------------------------------------------ */
+
+/** Coordinates are metres from the garden origin; the cap rejects garbage, not real plots. */
+const COORD_LIMIT_M = 10_000;
+const coord = z.number().finite().min(-COORD_LIMIT_M).max(COORD_LIMIT_M);
+/** Smallest accepted radius, width, side or line length: 1 cm. Rejects 1e-300-style degenerates. */
+export const MIN_SIZE_M = 0.01;
+/** Smallest accepted polygon area: 0.01 m2 (10 cm x 10 cm). */
+export const MIN_POLYGON_AREA_M2 = 0.01;
+const sizeMetres = z.number().finite().min(MIN_SIZE_M).max(COORD_LIMIT_M);
+const xyPoint = z.tuple([coord, coord]);
+
+export const MAX_GEOMETRY_POINTS = 500;
+
+type XY = readonly [number, number];
+
+/** Shoelace formula; the absolute value is the area whatever the winding. */
+export function polygonArea(points: readonly XY[]): number {
+  let sum = 0;
+  for (let i = 0; i < points.length; i++) {
+    const [x1, y1] = points[i];
+    const [x2, y2] = points[(i + 1) % points.length];
+    sum += x1 * y2 - x2 * y1;
+  }
+  return Math.abs(sum) / 2;
+}
+
+function lineLength(points: readonly XY[]): number {
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    total += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+  }
+  return total;
+}
+
+// Every variant is strict: a stray key (r on a rect, width on a polygon) is a
+// client bug, not something to store or silently drop. Self-intersection is
+// deliberately not checked here; the geometry helpers own that.
+export const pointGeometrySchema = z.strictObject({
+  type: z.literal("point"),
+  x: coord,
+  y: coord,
+  r: sizeMetres.optional(),
+});
+
+export const rectGeometrySchema = z.strictObject({
+  type: z.literal("rect"),
+  x: coord,
+  y: coord,
+  w: sizeMetres,
+  h: sizeMetres,
+  /** Degrees; the editor normalises, the server only requires a sane number. */
+  rot: z.number().finite().min(-360).max(360),
+});
+
+export const polygonGeometrySchema = z
+  .strictObject({
+    type: z.literal("polygon"),
+    points: z.array(xyPoint).min(3).max(MAX_GEOMETRY_POINTS),
+  })
+  .refine((g) => polygonArea(g.points) >= MIN_POLYGON_AREA_M2, {
+    message: "degenerate polygon",
+    path: ["points"],
+  });
+
+export const lineGeometrySchema = z
+  .strictObject({
+    type: z.literal("line"),
+    points: z.array(xyPoint).min(2).max(MAX_GEOMETRY_POINTS),
+    width: sizeMetres.optional(),
+  })
+  .refine((g) => lineLength(g.points) >= MIN_SIZE_M, {
+    message: "degenerate line",
+    path: ["points"],
+  });
+
+export const geometrySchema = z.discriminatedUnion("type", [
+  pointGeometrySchema,
+  rectGeometrySchema,
+  polygonGeometrySchema,
+  lineGeometrySchema,
+]);
+export type Geometry = z.infer<typeof geometrySchema>;
+export type GeometryType = Geometry["type"];
+
+/**
+ * Per-kind attributes. Strict so unknown keys are rejected instead of being
+ * silently stored in the jsonb column. Only fields named in the requirements
+ * (R5.5: variety, planting year) exist for now.
+ */
+const noAttributes = z.strictObject({});
+const plantedAttributes = z.strictObject({
+  variety: z.string().trim().min(1).max(80).optional(),
+  plantedYear: z.number().int().min(1800).max(2200).optional(),
+});
+
+export const attributeSchemas = {
+  bed: noAttributes,
+  patch: noAttributes,
+  tree: plantedAttributes,
+  bush: plantedAttributes,
+  plant: plantedAttributes,
+  greenhouse: noAttributes,
+  lawn: noAttributes,
+  building: noAttributes,
+  hedge: noAttributes,
+  path: noAttributes,
+  water: noAttributes,
+  other: noAttributes,
+} as const satisfies Record<ObjectKind, z.ZodType>;

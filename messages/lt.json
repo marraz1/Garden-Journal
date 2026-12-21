@@ -243,6 +243,20 @@
     "empty": "Įrašų dar nėra. Nufotografuokite, kaip atrodo sodas šiandien.",
     "by": "Įrašė {name}"
   },
+  "objectKinds": {
+    "bed": "Lysvė",
+    "patch": "Daržas",
+    "tree": "Medis",
+    "bush": "Krūmas",
+    "plant": "Augalas",
+    "greenhouse": "Šiltnamis",
+    "lawn": "Veja",
+    "building": "Pastatas",
+    "hedge": "Gyvatvorė / tvora",
+    "path": "Takas",
+    "water": "Tvenkinys",
+    "other": "Kita"
+  },
   "errors": {
     "notFound": "Nerasta",
     "forbidden": "Neturite teisių šiam veiksmui",
@@ -258,6 +272,7 @@
     "passwordTooShort": "Slaptažodis per trumpas",
     "passwordTooLong": "Slaptažodis per ilgas",
     "passwordTooWeak": "Slaptažodis per silpnas",
+    "objectInvalid": "Objekto duomenys neteisingi",
     "resetLinkInvalid": "Nuoroda negalioja arba baigėsi jos galiojimas"
   }
 }
