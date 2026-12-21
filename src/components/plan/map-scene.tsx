@@ -3,6 +3,7 @@
 import type { MapsConfig } from "@/lib/maps/config";
 import type { MapStatusState } from "@/lib/maps/status";
 import { GoogleMapBackground, type GoogleMapBackgroundProps } from "./google-map-background";
+import { MapBridge } from "./map-bridge";
 import { MapProvider } from "./map-provider";
 import { MapVeil } from "./map-veil";
 
@@ -12,6 +13,9 @@ export interface MapSceneProps extends Pick<
 > {
   config: MapsConfig;
   veilOpacity?: number;
+  scaleControl?: boolean;
+  /** Receives the live map (null on unmount) for the plan's own controls. */
+  onMapChange?: (map: google.maps.Map | null) => void;
   onStatusChange: (state: MapStatusState) => void;
 }
 
@@ -22,14 +26,23 @@ export default function MapScene({
   zoom,
   bearing,
   veilOpacity,
+  scaleControl,
+  onMapChange,
   onStatusChange,
 }: MapSceneProps) {
   return (
     <MapProvider apiKey={config.apiKey} onStatusChange={onStatusChange}>
       <div className="absolute inset-0 z-0">
-        <GoogleMapBackground center={center} zoom={zoom} bearing={bearing} mapId={config.mapId} />
+        <GoogleMapBackground
+          center={center}
+          zoom={zoom}
+          bearing={bearing}
+          mapId={config.mapId}
+          scaleControl={scaleControl}
+        />
       </div>
       <MapVeil opacity={veilOpacity} />
+      {onMapChange && <MapBridge onMapChange={onMapChange} />}
     </MapProvider>
   );
 }

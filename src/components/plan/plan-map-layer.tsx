@@ -40,6 +40,10 @@ export interface PlanMapLayerProps {
   backgroundHidden?: boolean;
   /** Space kept free at the bottom (px), e.g. bottom nav height, so the attribution strip is not covered. */
   insetBottom?: number;
+  /** Google's scale bar (R2.4). */
+  scaleControl?: boolean;
+  /** Receives the live map instance (null when it goes away) so callers can drive it from their own controls. */
+  onMapChange?: (map: google.maps.Map | null) => void;
   /** Position/offsets of the no-map notice inside the layer. */
   noticeClassName?: string;
   /** Override for tests/stories; defaults to the NEXT_PUBLIC_GOOGLE_MAPS_* env. */
@@ -61,6 +65,8 @@ export function PlanMapLayer({
   veilOpacity,
   backgroundHidden = false,
   insetBottom = 0,
+  scaleControl,
+  onMapChange,
   noticeClassName = "left-3 right-3 top-3",
   config: configProp,
   children,
@@ -93,6 +99,8 @@ export function PlanMapLayer({
                   zoom={zoom}
                   bearing={bearing}
                   veilOpacity={veilOpacity}
+                  scaleControl={scaleControl}
+                  onMapChange={onMapChange}
                   onStatusChange={onStatusChange}
                 />
               </Suspense>
