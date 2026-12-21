@@ -81,6 +81,8 @@
 }
 
 :root {
+  /* Map veil strength (R2.2): 55 % default. Keep in sync with src/lib/maps/veil.ts. */
+  --map-veil: 0.55;
   /* Warm off-white base — never pure white, easier on the eyes outdoors. */
   --background: oklch(0.977 0.008 92);
   --foreground: oklch(0.26 0.018 110);
@@ -149,6 +151,8 @@
 }
 
 .dark {
+  /* Map veil strength (R2.2): 35 % in dark. Keep in sync with src/lib/maps/veil.ts. */
+  --map-veil: 0.35;
   /* Warm dark, not pure black — matches the earthy palette. */
   --background: oklch(0.195 0.012 110);
   --foreground: oklch(0.955 0.008 92);

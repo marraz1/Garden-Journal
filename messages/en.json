@@ -257,6 +257,9 @@
     "water": "Pond",
     "other": "Other"
   },
+  "map": {
+    "unavailableNotice": "The map background is unavailable right now. The plan works without it."
+  },
   "errors": {
     "notFound": "Not found",
     "forbidden": "You do not have permission for this",
