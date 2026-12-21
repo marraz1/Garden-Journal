@@ -119,6 +119,16 @@ export const taskType = pgEnum("task_type", [
   "other",
 ]);
 export const taskStatus = pgEnum("task_status", ["open", "done", "skipped"]);
+/** Broad catalog grouping for pickers and filters; orthogonal to `family` (rotation). */
+export const plantCategory = pgEnum("plant_category", [
+  "vegetable",
+  "herb",
+  "berry",
+  "fruit_tree",
+  "shrub",
+  "ornamental",
+]);
+
 export const plantFamily = pgEnum("plant_family", [
   "leafy",
   "nightshade",
@@ -241,6 +251,7 @@ export const plantCatalog = pgTable(
     nameEn: text("name_en").notNull(),
     latinName: text("latin_name"),
     family: plantFamily("family").notNull().default("other"),
+    category: plantCategory("category").notNull(),
     spacingCm: integer("spacing_cm"),
     daysToMaturity: integer("days_to_maturity"),
     // Lithuanian climate windows, stored as month numbers 1-12.
@@ -248,11 +259,15 @@ export const plantCatalog = pgTable(
     sowToMonth: integer("sow_to_month"),
     harvestFromMonth: integer("harvest_from_month"),
     harvestToMonth: integer("harvest_to_month"),
+    // Main pruning window; set for trees and shrubs.
+    pruneFromMonth: integer("prune_from_month"),
+    pruneToMonth: integer("prune_to_month"),
     careNotesLt: text("care_notes_lt"),
     careNotesEn: text("care_notes_en"),
   },
   (t) => [
     index("plant_catalog_family_idx").on(t.family),
+    index("plant_catalog_category_idx").on(t.category),
     // Lets `npm run db:seed` upsert rather than duplicate on every run.
     uniqueIndex("plant_catalog_name_lt_idx").on(t.nameLt),
   ],
