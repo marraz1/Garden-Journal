@@ -1,7 +1,9 @@
 import {
   boolean,
+  check,
   date,
   doublePrecision,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -15,6 +17,7 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import type { AdapterAccountType } from "next-auth/adapters";
 
 const id = () =>
@@ -221,6 +224,21 @@ export const gardenInvites = pgTable(
 /* Beds, catalog, plants                                                      */
 /* -------------------------------------------------------------------------- */
 
+export const objectKind = pgEnum("object_kind", [
+  "bed",
+  "patch",
+  "tree",
+  "bush",
+  "plant",
+  "greenhouse",
+  "lawn",
+  "building",
+  "hedge",
+  "path",
+  "water",
+  "other",
+]);
+
 export const beds = pgTable(
   "bed",
   {
@@ -238,9 +256,33 @@ export const beds = pgTable(
     sunExposure: sunExposure("sun_exposure"),
     soilType: text("soil_type"),
     notes: text("notes"),
+    // V2: the map object this bed is the detail row of; null for V1 gardens.
+    objectId: text("object_id"),
+    // Always 'bed' when object_id is set. Exists only so the composite FK below
+    // can prove the linked garden_object has kind = 'bed' (a plain FK cannot).
+    objectKind: objectKind("object_kind"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("bed_garden_idx").on(t.gardenId)],
+  (t) => [
+    index("bed_garden_idx").on(t.gardenId),
+    // One bed detail row per object.
+    uniqueIndex("bed_object_idx").on(t.objectId),
+    // ON DELETE SET NULL (not CASCADE): bed -> plant/task are ON DELETE CASCADE,
+    // so cascading would silently wipe the bed's plants and tasks. Set null
+    // returns the bed to its V1 "unlinked" state; the delete action decides.
+    // MATCH SIMPLE: the FK is skipped while both columns are null (V1 beds).
+    foreignKey({
+      name: "bed_object_kind_fk",
+      columns: [t.objectId, t.objectKind],
+      foreignColumns: [gardenObjects.id, gardenObjects.kind],
+    }).onDelete("set null"),
+    // Both columns set together, and the kind is 'bed'. The explicit IS NOT NULL
+    // matters: a NULL kind would make the check UNKNOWN (= pass) and bypass the FK.
+    check(
+      "bed_object_kind_chk",
+      sql`(${t.objectId} IS NULL AND ${t.objectKind} IS NULL) OR (${t.objectId} IS NOT NULL AND ${t.objectKind} IS NOT NULL AND ${t.objectKind} = 'bed')`,
+    ),
+  ],
 );
 
 export const plantCatalog = pgTable(
@@ -277,9 +319,11 @@ export const plants = pgTable(
   "plant",
   {
     id: id(),
-    bedId: text("bed_id")
-      .notNull()
-      .references(() => beds.id, { onDelete: "cascade" }),
+    // V2: nullable - a plant can be a standalone map object or live in a greenhouse.
+    bedId: text("bed_id").references(() => beds.id, { onDelete: "cascade" }),
+    // CASCADE, not SET NULL: a standalone plant (bed_id null) would violate
+    // plant_location_chk if its object vanished, which would block the delete.
+    objectId: text("object_id").references(() => gardenObjects.id, { onDelete: "cascade" }),
     catalogId: text("catalog_id").references(() => plantCatalog.id, { onDelete: "set null" }),
     // Used when the plant is not in the catalog.
     freeformName: text("freeform_name"),
@@ -290,27 +334,17 @@ export const plants = pgTable(
     status: plantStatus("status").notNull().default("planned"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("plant_bed_idx").on(t.bedId), index("plant_harvest_idx").on(t.expectedHarvestDate)],
+  (t) => [
+    index("plant_bed_idx").on(t.bedId),
+    index("plant_object_idx").on(t.objectId),
+    index("plant_harvest_idx").on(t.expectedHarvestDate),
+    check("plant_location_chk", sql`${t.bedId} IS NOT NULL OR ${t.objectId} IS NOT NULL`),
+  ],
 );
 
 /* -------------------------------------------------------------------------- */
 /* Map objects (V2)                                                           */
 /* -------------------------------------------------------------------------- */
-
-export const objectKind = pgEnum("object_kind", [
-  "bed",
-  "patch",
-  "tree",
-  "bush",
-  "plant",
-  "greenhouse",
-  "lawn",
-  "building",
-  "hedge",
-  "path",
-  "water",
-  "other",
-]);
 
 export const gardenObjects = pgTable(
   "garden_object",
@@ -331,7 +365,11 @@ export const gardenObjects = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("garden_object_garden_idx").on(t.gardenId, t.kind)],
+  (t) => [
+    index("garden_object_garden_idx").on(t.gardenId, t.kind),
+    // Target of bed_object_kind_fk (a FK needs a unique key over id + kind).
+    uniqueIndex("garden_object_id_kind_idx").on(t.id, t.kind),
+  ],
 );
 
 /* -------------------------------------------------------------------------- */
@@ -347,6 +385,8 @@ export const tasks = pgTable(
       .references(() => gardens.id, { onDelete: "cascade" }),
     bedId: text("bed_id").references(() => beds.id, { onDelete: "cascade" }),
     plantId: text("plant_id").references(() => plants.id, { onDelete: "cascade" }),
+    // V2: the single "Object" the task is about; the task outlives the object.
+    objectId: text("object_id").references(() => gardenObjects.id, { onDelete: "set null" }),
     title: text("title").notNull(),
     notes: text("notes"),
     type: taskType("type").notNull().default("other"),
@@ -371,6 +411,7 @@ export const tasks = pgTable(
     index("task_status_idx").on(t.gardenId, t.status),
     index("task_bed_idx").on(t.bedId),
     index("task_plant_idx").on(t.plantId),
+    index("task_object_idx").on(t.objectId),
   ],
 );
 
@@ -387,6 +428,8 @@ export const progressLogs = pgTable(
       .references(() => gardens.id, { onDelete: "cascade" }),
     bedId: text("bed_id").references(() => beds.id, { onDelete: "set null" }),
     plantId: text("plant_id").references(() => plants.id, { onDelete: "set null" }),
+    // V2: the log outlives the object.
+    objectId: text("object_id").references(() => gardenObjects.id, { onDelete: "set null" }),
     authorId: text("author_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -400,6 +443,7 @@ export const progressLogs = pgTable(
     index("progress_log_garden_idx").on(t.gardenId, t.occurredAt),
     index("progress_log_bed_idx").on(t.bedId),
     index("progress_log_plant_idx").on(t.plantId),
+    index("progress_log_object_idx").on(t.objectId),
   ],
 );
 
