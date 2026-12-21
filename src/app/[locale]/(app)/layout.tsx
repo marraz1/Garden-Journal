@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { auth } from "@/lib/auth";
 import { getActiveGarden, listGardensForUser } from "@/lib/gardens";
+import { getGarden } from "@/lib/queries/members";
+import { resolvePlanCamera } from "@/lib/plan/camera";
 import { AppShell } from "@/components/shell/app-shell";
 import { localizedPath } from "@/i18n/paths";
 
@@ -23,11 +25,17 @@ export default async function AppLayout({
     getActiveGarden(),
   ]);
 
+  // V2 = a garden with a drawn boundary; the add sheet falls back to the legacy menu otherwise.
+  const garden = activeGarden ? await getGarden(activeGarden.id) : null;
+  const activeHasMap = garden ? resolvePlanCamera(garden) !== null : false;
+
   return (
     <AppShell
       user={{ name: session.user.name, email: session.user.email, image: session.user.image }}
       gardens={gardens}
       activeGardenId={activeGarden?.id ?? null}
+      activeRole={activeGarden?.role ?? null}
+      activeHasMap={activeHasMap}
     >
       {children}
     </AppShell>
