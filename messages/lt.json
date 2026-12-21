@@ -278,6 +278,7 @@
     "objectInvalid": "Objekto duomenys neteisingi",
     "boundaryInvalid": "Ribos kertasi. Pastumkite pažymėtą kampą arba atšaukite paskutinį veiksmą.",
     "boundaryTooSmall": "Sklypas per mažas planui",
+    "objectKindLocked": "Šio objekto tipo keisti negalima",
     "resetLinkInvalid": "Nuoroda negalioja arba baigėsi jos galiojimas"
   }
 }

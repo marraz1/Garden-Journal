@@ -18,6 +18,18 @@ export class ForbiddenError extends Error {
   }
 }
 
+/**
+ * The caller is not a member of the garden. A subclass of ForbiddenError so
+ * existing handlers keep working, but `withAction` reports it as `notFound`
+ * (never leak that the garden exists).
+ */
+export class GardenNotFoundError extends ForbiddenError {
+  constructor() {
+    super("Garden not found");
+    this.name = "GardenNotFoundError";
+  }
+}
+
 export interface SessionUser {
   id: string;
   name?: string | null;
@@ -50,7 +62,7 @@ export async function requireGardenAccess(
     .limit(1);
 
   // Non-members get "not found" semantics: never leak that the garden exists.
-  if (!membership) throw new ForbiddenError("Garden not found");
+  if (!membership) throw new GardenNotFoundError();
   if (!can(membership.role, action)) throw new ForbiddenError();
 
   return { user, role: membership.role };

@@ -68,6 +68,29 @@ const polygon = {
     [4, 3],
   ],
 };
+const multipolygon = {
+  type: "multipolygon",
+  polygons: [
+    {
+      outer: [
+        [0, 0],
+        [10, 0],
+        [10, 10],
+        [0, 10],
+        [0, 0],
+      ],
+      holes: [
+        [
+          [2, 2],
+          [4, 2],
+          [4, 4],
+          [2, 4],
+          [2, 2],
+        ],
+      ],
+    },
+  ],
+};
 const line = {
   type: "line",
   points: [
@@ -174,6 +197,7 @@ describe("geometrySchema", () => {
       rect,
       polygon,
       line,
+      multipolygon,
       { type: "point", x: 0, y: 0 },
       {
         type: "line",
@@ -271,6 +295,52 @@ describe("geometrySchema", () => {
   });
 });
 
+describe("multipolygon geometry", () => {
+  it.each([
+    ["no polygons", { type: "multipolygon", polygons: [] }],
+    [
+      "open-ring too short",
+      {
+        type: "multipolygon",
+        polygons: [
+          {
+            outer: [
+              [0, 0],
+              [1, 0],
+              [1, 1],
+            ],
+            holes: [],
+          },
+        ],
+      },
+    ],
+    [
+      "missing holes",
+      { type: "multipolygon", polygons: [{ outer: multipolygon.polygons[0].outer }] },
+    ],
+    ["stray key", { ...multipolygon, extra: 1 }],
+    [
+      "NaN coordinate",
+      {
+        type: "multipolygon",
+        polygons: [
+          {
+            outer: [
+              [0, 0],
+              [1, 0],
+              [Number.NaN, 1],
+              [0, 0],
+            ],
+            holes: [],
+          },
+        ],
+      },
+    ],
+  ])("rejects %s", (_n, g) => {
+    expect(geometrySchema.safeParse(g).success).toBe(false);
+  });
+});
+
 describe("validateObjectInput", () => {
   it("accepts geometry matching the kind", () => {
     expect(validateObjectInput("tree", point).success).toBe(true);
@@ -304,8 +374,18 @@ describe("validateObjectInput", () => {
   });
 
   it("never lets a user create a lawn, but allows a system write", () => {
-    expect(validateObjectInput("lawn", polygon).success).toBe(false);
-    expect(validateObjectInput("lawn", polygon, {}, "system").success).toBe(true);
+    expect(validateObjectInput("lawn", multipolygon).success).toBe(false);
+    expect(validateObjectInput("lawn", multipolygon, {}, "system").success).toBe(true);
+    // A plain polygon is no longer a valid lawn shape, even for the system.
+    expect(validateObjectInput("lawn", polygon, {}, "system").success).toBe(false);
+  });
+
+  it("rejects a user-supplied multipolygon for every kind", () => {
+    for (const kind of OBJECT_KINDS) {
+      expect(validateObjectInput(kind, multipolygon).success).toBe(false);
+      if (kind !== "lawn")
+        expect(validateObjectInput(kind, multipolygon, {}, "system").success).toBe(false);
+    }
   });
 });
 
@@ -321,7 +401,7 @@ describe("plantedYear bounds", () => {
 });
 
 describe("kind x geometry matrix", () => {
-  const samples: Record<GeometryType, unknown> = { point, rect, polygon, line };
+  const samples: Record<GeometryType, unknown> = { point, rect, polygon, line, multipolygon };
   const types = Object.keys(samples) as GeometryType[];
 
   for (const kind of OBJECT_KINDS) {
@@ -354,7 +434,7 @@ describe("kind x geometry matrix", () => {
         "path:line",
         "hedge:line",
         "water:polygon",
-        "lawn:polygon",
+        "lawn:multipolygon",
       ].sort(),
     );
   });

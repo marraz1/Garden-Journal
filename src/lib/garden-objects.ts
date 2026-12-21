@@ -156,7 +156,9 @@ export const OBJECT_CATALOG = {
   lawn: {
     icon: Hexagon,
     colorVar: "var(--object-lawn)",
-    geometry: ["polygon"],
+    // Derived by the server as boundary minus area objects (can have holes and
+    // several pieces), so it is the only kind stored as a multipolygon.
+    geometry: ["multipolygon"],
     marking: "auto",
     group: "auto",
     userCreatable: false,
@@ -205,6 +207,8 @@ export function validateObjectInput(
 
   const g = geometrySchema.safeParse(geometry);
   if (!g.success || !def.geometry.includes(g.data.type)) return fail;
+  // A multipolygon is server-derived (lawn) and never accepted from users.
+  if (source === "user" && g.data.type === "multipolygon") return fail;
 
   const a = attributeSchemas[kind].safeParse(attributes);
   if (!a.success) return fail;

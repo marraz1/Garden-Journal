@@ -1,0 +1,64 @@
+/**
+ * Request shapes for the object server actions (V2-08). Pure, so the rules the
+ * actions rely on are unit-testable without a database.
+ */
+import { z } from "zod";
+import type { ObjectKind } from "@/db/schema";
+import { OBJECT_KINDS } from "@/lib/garden-objects";
+import { singleLine } from "@/lib/validation";
+
+/** Upper bound for one quick-mark call. */
+export const MAX_BATCH_OBJECTS = 100;
+
+/** Kinds that may point at a plant catalog entry (spec section 5.2). */
+const CATALOG_KINDS: readonly ObjectKind[] = ["tree", "bush", "plant"];
+export const kindAllowsCatalog = (kind: ObjectKind) => CATALOG_KINDS.includes(kind);
+
+const kindSchema = z.enum(OBJECT_KINDS as [ObjectKind, ...ObjectKind[]]);
+const nameSchema = z
+  .string()
+  .trim()
+  .max(120)
+  .refine(singleLine)
+  .nullish()
+  .transform((v) => v || null);
+const catalogIdSchema = z.string().min(1).max(100).nullish();
+
+/**
+ * Geometry and attributes stay `unknown` here on purpose: they are validated
+ * per kind by `validateObjectInput`, which owns the kind x geometry rules.
+ */
+export const newObjectSchema = z.strictObject({
+  kind: kindSchema,
+  geometry: z.unknown(),
+  attributes: z.unknown().optional(),
+  name: nameSchema.optional(),
+  catalogId: catalogIdSchema,
+});
+export type NewObjectInput = z.infer<typeof newObjectSchema>;
+
+export const newObjectsSchema = z.array(newObjectSchema).min(1).max(MAX_BATCH_OBJECTS);
+
+/** A patch: absent key = unchanged, `name`/`catalogId` null = clear. */
+export const objectPatchSchema = z
+  .strictObject({
+    kind: kindSchema.optional(),
+    geometry: z.unknown().optional(),
+    attributes: z.unknown().optional(),
+    name: z.string().trim().max(120).refine(singleLine).nullable().optional(),
+    catalogId: catalogIdSchema,
+  })
+  .refine((p) => Object.values(p).some((v) => v !== undefined), { message: "empty patch" });
+export type ObjectPatch = z.infer<typeof objectPatchSchema>;
+
+/**
+ * `bed` is locked in both directions: a bed object owns a `beds` detail row
+ * (composite FK on kind), so turning it into another kind would orphan or
+ * break that row, and turning another kind into a bed would need a detail row
+ * the caller cannot describe here.
+ */
+export function kindChangeAllowed(from: ObjectKind, to: ObjectKind): boolean {
+  if (from === to) return true;
+  if (from === "lawn" || to === "lawn") return false;
+  return from !== "bed" && to !== "bed";
+}

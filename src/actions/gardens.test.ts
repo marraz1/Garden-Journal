@@ -18,9 +18,11 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/guards", () => {
   class AuthError extends Error {}
   class ForbiddenError extends Error {}
+  class GardenNotFoundError extends ForbiddenError {}
   return {
     AuthError,
     ForbiddenError,
+    GardenNotFoundError,
     requireUser: h.requireUser,
     requireGardenAccess: h.requireGardenAccess,
   };
@@ -53,7 +55,7 @@ vi.mock("@/db", () => {
 });
 
 import { createGardenFromMap, updateGardenBoundary } from "@/actions/gardens";
-import { ForbiddenError } from "@/lib/guards";
+import { GardenNotFoundError } from "@/lib/guards";
 
 const ring = [
   [25.28, 54.68],
@@ -121,9 +123,9 @@ describe("createGardenFromMap", () => {
 
 describe("updateGardenBoundary", () => {
   it("requires manageGarden and surfaces non-member denial without touching data", async () => {
-    h.requireGardenAccess.mockRejectedValue(new ForbiddenError("Garden not found"));
+    h.requireGardenAccess.mockRejectedValue(new GardenNotFoundError());
     const r = await updateGardenBoundary("g1", boundary);
-    expect(r.ok).toBe(false);
+    expect(r).toMatchObject({ ok: false, error: "notFound" });
     expect(h.requireGardenAccess).toHaveBeenCalledWith("g1", "manageGarden");
     expect(h.updated).toBeNull();
   });
