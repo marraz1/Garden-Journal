@@ -295,6 +295,27 @@
     "water": "Tvenkinys",
     "other": "Kita"
   },
+  "gardenWizard": {
+    "exit": "Atgal",
+    "searchLabel": "Ieškoti adreso",
+    "searchPlaceholder": "Ieškoti adreso",
+    "searchResults": "Adresų pasiūlymai",
+    "moveByHand": "Pabandykite gyvenvietės pavadinimą arba pastumkite žemėlapį ranka.",
+    "zoomIn": "Priartinti",
+    "zoomOut": "Nutolinti",
+    "stepOf": "Žingsnis {n} iš {total}",
+    "locateHint": "Suraskite savo sklypą ir spauskite „Toliau“.",
+    "locationOffTitle": "Vietos nustatymas išjungtas",
+    "locationUnavailableTitle": "Nepavyko nustatyti vietos",
+    "locationOffHint": "Įjunkite jį naršyklės nustatymuose, ieškokite adreso arba pastumkite žemėlapį ranka.",
+    "retryLocation": "Bandyti dar kartą",
+    "myLocation": "Mano vieta",
+    "next": "Toliau",
+    "back": "Atgal",
+    "step2Title": "Peržiūra ir pavadinimas",
+    "step2Pending": "Šis žingsnis netrukus bus pasiekiamas.",
+    "resultCount": "{count, plural, one {# pasiūlymas} few {# pasiūlymai} other {# pasiūlymų}}"
+  },
   "map": {
     "unavailableNotice": "Žemėlapio fonas šiuo metu neprieinamas. Planas veikia ir be jo."
   },
@@ -337,6 +358,8 @@
     "boundaryInvalid": "Ribos kertasi. Pastumkite pažymėtą kampą arba atšaukite paskutinį veiksmą.",
     "boundaryTooSmall": "Sklypas per mažas planui",
     "objectKindLocked": "Šio objekto tipo keisti negalima",
-    "resetLinkInvalid": "Nuoroda negalioja arba baigėsi jos galiojimas"
+    "resetLinkInvalid": "Nuoroda negalioja arba baigėsi jos galiojimas",
+    "addressNotFound": "Adresas nerastas",
+    "mapUnavailable": "Žemėlapis šiuo metu neprieinamas. Patikrinkite ryšį ir perkraukite puslapį."
   }
 }

@@ -295,6 +295,27 @@
     "water": "Pond",
     "other": "Other"
   },
+  "gardenWizard": {
+    "exit": "Back",
+    "searchLabel": "Search for an address",
+    "searchPlaceholder": "Search for an address",
+    "searchResults": "Address suggestions",
+    "moveByHand": "Try the name of the village or town, or move the map by hand.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "stepOf": "Step {n} of {total}",
+    "locateHint": "Find your plot, then press Next.",
+    "locationOffTitle": "Location is turned off",
+    "locationUnavailableTitle": "Could not get your location",
+    "locationOffHint": "Turn it on in the browser settings, search for an address, or move the map by hand.",
+    "retryLocation": "Try again",
+    "myLocation": "My location",
+    "next": "Next",
+    "back": "Back",
+    "step2Title": "Review and name",
+    "step2Pending": "This step is coming soon.",
+    "resultCount": "{count, plural, one {# suggestion} other {# suggestions}}"
+  },
   "map": {
     "unavailableNotice": "The map background is unavailable right now. The plan works without it."
   },
@@ -337,6 +358,8 @@
     "boundaryInvalid": "The boundary crosses itself. Move the marked corner or undo the last action.",
     "boundaryTooSmall": "The plot is too small to plan",
     "objectKindLocked": "Object type cannot be changed for this object",
-    "resetLinkInvalid": "This link is invalid or has expired"
+    "resetLinkInvalid": "This link is invalid or has expired",
+    "addressNotFound": "No address found",
+    "mapUnavailable": "The map is unavailable right now. Check your connection and reload the page."
   }
 }
