@@ -6,8 +6,18 @@ import { gardenObjects, gardens, objectKind } from "./schema";
 describe("V2 map schema", () => {
   it("object_kind contains exactly the specified kinds", () => {
     expect([...objectKind.enumValues]).toEqual([
-      "bed", "patch", "tree", "bush", "plant", "greenhouse",
-      "lawn", "building", "hedge", "path", "water", "other",
+      "bed",
+      "patch",
+      "tree",
+      "bush",
+      "plant",
+      "greenhouse",
+      "lawn",
+      "building",
+      "hedge",
+      "path",
+      "water",
+      "other",
     ]);
   });
 
