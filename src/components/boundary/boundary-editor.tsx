@@ -65,8 +65,10 @@ export interface BoundaryEditorProps {
   camera: { center: { lat: number; lng: number }; zoom: number };
   /** Magnified view drawn in the loupe while a corner is dragged (R1.3). Omit for no loupe. */
   renderLoupe?: (props: LoupeRenderProps) => ReactNode;
-  /** Colours the outline as invalid (self-intersecting). Wired by the metrics/validation story. */
+  /** Colours the outline as invalid (self-intersecting). */
   tone?: "default" | "invalid";
+  /** Corner cap: at this many corners the "+" handles disappear and adding is refused. */
+  maxCorners?: number;
   className?: string;
 }
 
@@ -103,6 +105,7 @@ export function BoundaryEditor({
   camera,
   renderLoupe,
   tone = "default",
+  maxCorners = Number.POSITIVE_INFINITY,
   className,
 }: BoundaryEditorProps) {
   const t = useTranslations("boundaryEditor");
@@ -219,6 +222,10 @@ export function BoundaryEditor({
   function addAfter(index: number, viaKeyboard: boolean) {
     const { ring: cur, cam: c, onChange: change } = live.current;
     if (!cur) return;
+    if (cur.length >= maxCorners) {
+      setMessage({ text: t("maxCorners", { max: maxCorners }), alert: true });
+      return;
+    }
     const a = project(c, cur[index]);
     const b = project(c, cur[(index + 1) % cur.length]);
     const point = unproject(c, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -467,7 +474,7 @@ export function BoundaryEditor({
                 </span>
               </button>
 
-              {midpointVisible(pts, i) && (
+              {pts.length < maxCorners && midpointVisible(pts, i) && (
                 <button
                   type="button"
                   data-handle="mid"

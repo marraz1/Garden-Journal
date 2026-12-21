@@ -325,7 +325,15 @@
     "removeCornerLabel": "Pašalinti {n} kampą",
     "minCorners": "Riba turi turėti bent 3 kampus.",
     "cornerAdded": "Kampas pridėtas. Dabar {count, plural, one {# kampas} few {# kampai} other {# kampų}}.",
-    "cornerRemoved": "Kampas pašalintas. Liko {count, plural, one {# kampas} few {# kampai} other {# kampų}}."
+    "cornerRemoved": "Kampas pašalintas. Liko {count, plural, one {# kampas} few {# kampai} other {# kampų}}.",
+    "maxCorners": "Pasiekta kampų riba ({max}). Pašalinkite kampą, kad pridėtumėte kitą."
+  },
+  "boundaryMetrics": {
+    "area": "Plotas ≈ {m2} m² · {ares} a",
+    "detail": "Perimetras {perimeter} m · {count, plural, one {# kampas} few {# kampai} other {# kampų}}",
+    "pending": "Patempkite kampą, kad pamatytumėte plotą.",
+    "cornerLimit": "Pasiekta kampų riba ({max}). Pašalinkite kampą, kad pridėtumėte kitą.",
+    "undo": "Atšaukti"
   },
   "map": {
     "unavailableNotice": "Žemėlapio fonas šiuo metu neprieinamas. Planas veikia ir be jo."

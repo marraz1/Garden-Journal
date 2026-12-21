@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { LngLat } from "@/lib/geo";
 import {
   fetchPlaceLocation,
   initialWizardState,
@@ -180,6 +181,35 @@ describe("wizardReducer", () => {
     expect(wizardReducer(b, { type: "next" }).step).toBe(1);
     const two = wizardReducer(b, { type: "boundary", ring: RING.slice(0, 2) });
     expect(wizardReducer(two, { type: "next" }).step).toBe(1);
+  });
+  it("will not leave the boundary step with a crossing or tiny boundary", () => {
+    const b = wizardReducer(initialWizardState, { type: "next" });
+    const bowtie: LngLat[] = [
+      [25.0, 54.0],
+      [25.001, 54.001],
+      [25.001, 54.0],
+      [25.0, 54.001],
+    ];
+    const crossing = wizardReducer(b, { type: "boundary", ring: bowtie });
+    expect(wizardReducer(crossing, { type: "next" }).step).toBe(1);
+    const tiny: LngLat[] = [
+      [25.0, 54.0],
+      [25.0000001, 54.0],
+      [25.0000001, 54.0000001],
+    ];
+    const small = wizardReducer(b, { type: "boundary", ring: tiny });
+    expect(wizardReducer(small, { type: "next" }).step).toBe(1);
+    // Fixing the shape re-enables Next immediately.
+    const fixed = wizardReducer(crossing, { type: "boundary", ring: RING });
+    expect(wizardReducer(fixed, { type: "next" }).step).toBe(2);
+  });
+  it("ignores a ring above the server corner cap", () => {
+    const b = wizardReducer(wizardReducer(initialWizardState, { type: "next" }), {
+      type: "boundary",
+      ring: RING,
+    });
+    const huge: LngLat[] = Array.from({ length: 201 }, (_, i) => [25 + i * 1e-5, 54]);
+    expect(wizardReducer(b, { type: "boundary", ring: huge })).toBe(b);
   });
   it("keeps the boundary when going Back and forth", () => {
     let s = wizardReducer(wizardReducer(initialWizardState, { type: "next" }), {

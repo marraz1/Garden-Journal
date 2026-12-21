@@ -17,6 +17,8 @@ const scene = vi.hoisted(() => ({
     initialView: { center: { lat: number; lng: number }; zoom: number };
     ring: LngLat[] | null;
     onRingChange: (r: LngLat[]) => void;
+    tone?: string;
+    maxCorners?: number;
   },
 }));
 
@@ -167,5 +169,76 @@ describe("wizard step 1b", () => {
     expect(small.zoom).toBeLessThan(assumed.zoom);
     expect(scene.boundary?.initialView.zoom).toBe(small.zoom);
     spy.mockRestore();
+  });
+
+  describe("metrics and validation (V2-12)", () => {
+    const BOWTIE: LngLat[] = [
+      [25.0, 54.0],
+      [25.001, 54.001],
+      [25.001, 54.0],
+      [25.0, 54.001],
+    ];
+
+    async function toBoundary() {
+      await mount();
+      await click(en.gardenWizard.next);
+    }
+    const alertText = () => host.querySelector('[role="alert"]')?.textContent ?? "";
+
+    it("shows area (m2 and ares), perimeter and corner count live", async () => {
+      await toBoundary();
+      await act(async () => {
+        scene.boundary!.onRingChange(RING);
+      });
+      expect(host.textContent).toMatch(/Area ≈ [\d,]+ m² · [\d.]+ a/);
+      expect(host.textContent).toMatch(/Perimeter \d+ m · 4 corners/);
+      expect(scene.boundary?.tone).toBe("default");
+      expect(scene.boundary?.maxCorners).toBe(200);
+    });
+
+    it("a crossing outline turns red, disables Next and explains why; fixing re-enables it", async () => {
+      await toBoundary();
+      await act(async () => {
+        scene.boundary!.onRingChange(BOWTIE);
+      });
+      expect(scene.boundary?.tone).toBe("invalid");
+      expect(button(en.gardenWizard.next).disabled).toBe(true);
+      expect(alertText()).toContain(en.errors.boundaryInvalid);
+      await click(en.gardenWizard.next);
+      expect(host.textContent).not.toContain(en.gardenWizard.step2Title);
+
+      await act(async () => {
+        scene.boundary!.onRingChange(RING);
+      });
+      expect(scene.boundary?.tone).toBe("default");
+      expect(host.querySelector('[role="alert"]')).toBeNull();
+      expect(button(en.gardenWizard.next).disabled).toBe(false);
+    });
+
+    it("offers Undo back to the last valid shape", async () => {
+      await toBoundary();
+      await act(async () => {
+        scene.boundary!.onRingChange(RING);
+      });
+      await act(async () => {
+        scene.boundary!.onRingChange(BOWTIE);
+      });
+      await click(en.boundaryMetrics.undo);
+      expect(scene.boundary?.ring).toEqual(RING);
+      expect(button(en.gardenWizard.next).disabled).toBe(false);
+    });
+
+    it("a too-small plot disables Next with the too-small message", async () => {
+      await toBoundary();
+      await act(async () => {
+        scene.boundary!.onRingChange([
+          [25.0, 54.0],
+          [25.0000001, 54.0],
+          [25.0000001, 54.0000001],
+        ]);
+      });
+      expect(button(en.gardenWizard.next).disabled).toBe(true);
+      expect(alertText()).toContain(en.errors.boundaryTooSmall);
+    });
   });
 });
