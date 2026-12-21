@@ -4,16 +4,17 @@ import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { tasks } from "@/db/schema";
+import { gardenObjects, tasks } from "@/db/schema";
 import { requireGardenAccess } from "@/lib/guards";
 import { taskSchema } from "@/lib/validation";
-import { nextDueDate } from "@/lib/recurrence";
+import { nextDueDate, nextOccurrenceValues } from "@/lib/recurrence";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 
 function revalidateTaskViews() {
   revalidatePath("/");
   revalidatePath("/tasks");
   revalidatePath("/plan");
+  revalidatePath("/objects/[objectId]", "page");
 }
 
 async function loadTask(taskId: string) {
@@ -34,10 +35,21 @@ export async function createTask(
     }
     const data = parsed.data;
 
+    // The object must live in this garden; a foreign id must not link across gardens.
+    if (data.objectId) {
+      const [obj] = await db
+        .select({ id: gardenObjects.id })
+        .from(gardenObjects)
+        .where(and(eq(gardenObjects.id, data.objectId), eq(gardenObjects.gardenId, gardenId)))
+        .limit(1);
+      if (!obj) return fail("notFound");
+    }
+
     const [created] = await db
       .insert(tasks)
       .values({
         gardenId,
+        objectId: data.objectId || null,
         bedId: data.bedId || null,
         plantId: data.plantId || null,
         title: data.title,
@@ -117,19 +129,7 @@ export async function completeTask(
     if (next) {
       const [spawned] = await db
         .insert(tasks)
-        .values({
-          gardenId: task.gardenId,
-          bedId: task.bedId,
-          plantId: task.plantId,
-          title: task.title,
-          notes: task.notes,
-          type: task.type,
-          dueDate: next,
-          recurrence: task.recurrence,
-          recurrenceEndsAt: task.recurrenceEndsAt,
-          seriesId: task.seriesId ?? task.id,
-          createdBy: task.createdBy,
-        })
+        .values(nextOccurrenceValues(task, next))
         .returning({ id: tasks.id });
       spawnedId = spawned.id;
     }

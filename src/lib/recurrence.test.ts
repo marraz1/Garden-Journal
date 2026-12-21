@@ -97,3 +97,33 @@ describe("describeRecurrence", () => {
     });
   });
 });
+
+describe("nextOccurrenceValues", () => {
+  it("carries object, bed and plant links to the next occurrence", async () => {
+    const { nextOccurrenceValues } = await import("@/lib/recurrence");
+    const values = nextOccurrenceValues(
+      {
+        id: "t1",
+        gardenId: "g",
+        objectId: "o1",
+        bedId: "b1",
+        plantId: "p1",
+        title: "Water",
+        notes: null,
+        type: "watering",
+        recurrence: { freq: "daily", interval: 1 },
+        recurrenceEndsAt: null,
+        seriesId: null,
+        createdBy: "u",
+      },
+      "2026-05-02",
+    );
+    expect(values).toMatchObject({
+      objectId: "o1",
+      bedId: "b1",
+      plantId: "p1",
+      dueDate: "2026-05-02",
+      seriesId: "t1",
+    });
+  });
+});

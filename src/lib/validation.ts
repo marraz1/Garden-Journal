@@ -122,6 +122,8 @@ export const taskSchema = z.object({
   dueDate: isoDate,
   bedId: z.string().min(1).nullable().optional(),
   plantId: z.string().min(1).nullable().optional(),
+  // V2: the map object the task belongs to. Checked against the garden on create.
+  objectId: z.string().min(1).nullable().optional(),
   recurrence: recurrenceSchema.nullable().optional(),
   recurrenceEndsAt: isoDate.nullable().optional().or(z.literal("")),
 });

@@ -1,3 +1,4 @@
+import type { TaskType } from "@/db/schema";
 import { addDays, addMonths, format, isAfter, parseISO } from "date-fns";
 
 export type RecurrenceFreq = "daily" | "weekly" | "monthly";
@@ -104,4 +105,40 @@ export function describeRecurrence(rule: RecurrenceRule): {
   }
   const suffix = rule.interval === 1 ? "Every" : "EveryN";
   return { key: `${rule.freq}${suffix}`, values: { interval: rule.interval } };
+}
+
+type SpawnSource = {
+  gardenId: string;
+  objectId: string | null;
+  bedId: string | null;
+  plantId: string | null;
+  title: string;
+  notes: string | null;
+  type: TaskType;
+  recurrence: RecurrenceRule | null;
+  recurrenceEndsAt: string | null;
+  seriesId: string | null;
+  createdBy: string | null;
+  id: string;
+};
+
+/**
+ * Row for the next occurrence of a recurring task. Every link (object, bed,
+ * plant) must be carried over or the series silently loses its target.
+ */
+export function nextOccurrenceValues(task: SpawnSource, dueDate: string) {
+  return {
+    gardenId: task.gardenId,
+    objectId: task.objectId,
+    bedId: task.bedId,
+    plantId: task.plantId,
+    title: task.title,
+    notes: task.notes,
+    type: task.type,
+    dueDate,
+    recurrence: task.recurrence,
+    recurrenceEndsAt: task.recurrenceEndsAt,
+    seriesId: task.seriesId ?? task.id,
+    createdBy: task.createdBy,
+  };
 }
