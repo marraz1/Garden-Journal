@@ -312,9 +312,20 @@
     "myLocation": "Mano vieta",
     "next": "Toliau",
     "back": "Atgal",
+    "boundaryHint": "Tempkite kampus, kad apibrėžtumėte sklypą. Bakstelėkite +, kad pridėtumėte kampą, palaikykite kampą paspaudę, kad jį pašalintumėte.",
     "step2Title": "Peržiūra ir pavadinimas",
     "step2Pending": "Šis žingsnis netrukus bus pasiekiamas.",
     "resultCount": "{count, plural, one {# pasiūlymas} few {# pasiūlymai} other {# pasiūlymų}}"
+  },
+  "boundaryEditor": {
+    "regionLabel": "Sklypo riba",
+    "cornerLabel": "{n} kampas iš {total}",
+    "cornerHint": "Vilkite, kad perkeltumėte. Rodyklių klavišai jį perkelia, Delete pašalina. Palaikykite paspaudę, kad pašalintumėte.",
+    "addCornerLabel": "Pridėti kampą tarp {from} ir {to} kampo",
+    "removeCornerLabel": "Pašalinti {n} kampą",
+    "minCorners": "Riba turi turėti bent 3 kampus.",
+    "cornerAdded": "Kampas pridėtas. Dabar {count, plural, one {# kampas} few {# kampai} other {# kampų}}.",
+    "cornerRemoved": "Kampas pašalintas. Liko {count, plural, one {# kampas} few {# kampai} other {# kampų}}."
   },
   "map": {
     "unavailableNotice": "Žemėlapio fonas šiuo metu neprieinamas. Planas veikia ir be jo."

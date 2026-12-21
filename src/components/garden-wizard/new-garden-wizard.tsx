@@ -4,12 +4,14 @@ import { useReducer } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { initialWizardState, wizardReducer } from "@/lib/garden-wizard/locate";
+import { BoundaryStep } from "./boundary-step";
 import { LocateStep } from "./locate-step";
 
 /**
  * Two-step new-garden wizard. All state lives here on the client (no grid or
- * size fields); step 1 is the locate map, step 2 (boundary review, name,
- * create) is delivered by later stories and is a stub until then.
+ * size fields). Step 1 has two parts: 1a locate the plot, 1b outline it.
+ * Step 2 (review, name, create) is delivered by later stories and is a stub
+ * until then.
  */
 export function NewGardenWizard() {
   const t = useTranslations("gardenWizard");
@@ -30,6 +32,18 @@ export function NewGardenWizard() {
           {t("back")}
         </Button>
       </section>
+    );
+  }
+
+  if (state.part === "boundary") {
+    return (
+      <BoundaryStep
+        view={state.view}
+        boundary={state.boundary}
+        onBoundaryChange={(ring) => dispatch({ type: "boundary", ring })}
+        onBack={() => dispatch({ type: "back" })}
+        onNext={() => dispatch({ type: "next" })}
+      />
     );
   }
 

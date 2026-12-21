@@ -144,18 +144,52 @@ describe("requestDeviceLocation", () => {
   });
 });
 
+const RING: [number, number][] = [
+  [25.0, 54.0],
+  [25.001, 54.0],
+  [25.001, 54.001],
+  [25.0, 54.001],
+];
+
 describe("wizardReducer", () => {
-  it("starts on step 1 centred on Lithuania with no size/grid state", () => {
+  it("starts on step 1a centred on Lithuania with no size/grid state", () => {
     expect(initialWizardState.step).toBe(1);
+    expect(initialWizardState.part).toBe("locate");
+    expect(initialWizardState.boundary).toBeNull();
     expect(initialWizardState.view.center).toEqual(LITHUANIA_CENTER);
-    expect(Object.keys(initialWizardState).sort()).toEqual(["address", "step", "view"]);
+    expect(Object.keys(initialWizardState).sort()).toEqual([
+      "address",
+      "boundary",
+      "part",
+      "step",
+      "view",
+    ]);
   });
-  it("moves between the two steps only", () => {
-    const s2 = wizardReducer(initialWizardState, { type: "next" });
+  it("walks locate -> boundary -> step 2 and back", () => {
+    const b = wizardReducer(initialWizardState, { type: "next" });
+    expect(b).toMatchObject({ step: 1, part: "boundary" });
+    const s2 = wizardReducer(wizardReducer(b, { type: "boundary", ring: RING }), { type: "next" });
     expect(s2.step).toBe(2);
     expect(wizardReducer(s2, { type: "next" }).step).toBe(2);
-    expect(wizardReducer(s2, { type: "back" }).step).toBe(1);
-    expect(wizardReducer(initialWizardState, { type: "back" }).step).toBe(1);
+    expect(wizardReducer(s2, { type: "back" })).toMatchObject({ step: 1, part: "boundary" });
+    expect(wizardReducer(b, { type: "back" })).toMatchObject({ step: 1, part: "locate" });
+    expect(wizardReducer(initialWizardState, { type: "back" })).toBe(initialWizardState);
+  });
+  it("will not leave the boundary step without a boundary", () => {
+    const b = wizardReducer(initialWizardState, { type: "next" });
+    expect(wizardReducer(b, { type: "next" }).step).toBe(1);
+    const two = wizardReducer(b, { type: "boundary", ring: RING.slice(0, 2) });
+    expect(wizardReducer(two, { type: "next" }).step).toBe(1);
+  });
+  it("keeps the boundary when going Back and forth", () => {
+    let s = wizardReducer(wizardReducer(initialWizardState, { type: "next" }), {
+      type: "boundary",
+      ring: RING,
+    });
+    s = wizardReducer(wizardReducer(s, { type: "back" }), { type: "next" });
+    expect(s.boundary).toBe(RING);
+    s = wizardReducer(wizardReducer(s, { type: "next" }), { type: "back" });
+    expect(s.boundary).toBe(RING);
   });
   it("keeps view and address across steps", () => {
     let s = wizardReducer(initialWizardState, {
