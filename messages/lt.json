@@ -349,6 +349,22 @@
   "map": {
     "unavailableNotice": "Žemėlapio fonas šiuo metu neprieinamas. Planas veikia ir be jo."
   },
+  "addSheet": {
+    "markTitle": "Ką pažymėti?",
+    "markHint": "Pasirinkite tipą ir bakstelėkite žemėlapyje.",
+    "addTitle": "Pridėti",
+    "typesTitle": "Kokį objektą?",
+    "typesHint": "Pasirinkite tipą; pažymėsite jį plane.",
+    "typeList": "Objektų tipai",
+    "moreTypes": "Daugiau tipų",
+    "lessTypes": "Mažiau tipų",
+    "newTask": "Naujas darbas",
+    "newEntry": "Naujas įrašas",
+    "newObject": "Naujas objektas plane",
+    "newBed": "Nauja lysvė",
+    "back": "Atgal",
+    "close": "Uždaryti"
+  },
   "planShell": {
     "viewSwitch": "Plano vaizdas",
     "viewMap": "Žemėlapis",
