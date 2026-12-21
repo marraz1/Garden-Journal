@@ -211,7 +211,13 @@ export const rectGeometrySchema = z.strictObject({
   y: coord,
   w: sizeMetres,
   h: sizeMetres,
-  /** Degrees; the editor normalises, the server only requires a sane number. */
+  /**
+   * x, y is the rect CENTRE; w spans local x (east), h local y (north) before
+   * rotation. rot is degrees COUNTER-CLOCKWISE in the y-up local frame, about
+   * the centre (screen y-down overlays must convert). Use `rectToRing` in
+   * `lawn.ts` for the corners. The editor normalises; the server only
+   * requires a sane number.
+   */
   rot: z.number().finite().min(-360).max(360),
 });
 
