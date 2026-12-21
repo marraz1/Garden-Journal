@@ -159,7 +159,7 @@ export const gardenObjects = pgTable("garden_object", {
 Geometrija (Zod discriminated union, `src/lib/validation.ts`), visi dydžiai metrais nuo `gardens.origin`:
 
 - `{ type: "point", x, y, r? }` — medis, krūmas, augalas, kita;
-- `{ type: "rect", x, y, w, h, rot }` — lysvė, šiltnamis;
+- `{ type: "rect", x, y, w, h, rot }` — lysvė, šiltnamis; `x, y` yra stačiakampio centras, `w` driekiasi išilgai x (rytai), `h` išilgai y (šiaurė), `rot` — laipsniai prieš laikrodžio rodyklę (y į viršų) apie centrą; kampus skaičiuoja `rectToRing` (`src/lib/lawn.ts`);
 - `{ type: "polygon", points: [x,y][] }` — daržas, pastatas, vanduo, veja;
 - `{ type: "line", points: [x,y][], width? }` — takas, gyvatvorė.
 
