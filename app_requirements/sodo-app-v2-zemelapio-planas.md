@@ -160,7 +160,8 @@ Geometrija (Zod discriminated union, `src/lib/validation.ts`), visi dydžiai met
 
 - `{ type: "point", x, y, r? }` — medis, krūmas, augalas, kita;
 - `{ type: "rect", x, y, w, h, rot }` — lysvė, šiltnamis; `x, y` yra stačiakampio centras, `w` driekiasi išilgai x (rytai), `h` išilgai y (šiaurė), `rot` — laipsniai prieš laikrodžio rodyklę (y į viršų) apie centrą; kampus skaičiuoja `rectToRing` (`src/lib/lawn.ts`);
-- `{ type: "polygon", points: [x,y][] }` — daržas, pastatas, vanduo, veja;
+- `{ type: "polygon", points: [x,y][] }` — daržas, pastatas, vanduo;
+- `{ type: "multipolygon", polygons: [{ outer: [x,y][], holes: [x,y][][] }] }` — tik išvestinė veja (serveris; vartotojas negali pateikti);
 - `{ type: "line", points: [x,y][], width? }` — takas, gyvatvorė.
 
 ### 5.3 Lysvės, augalai, darbai, įrašai

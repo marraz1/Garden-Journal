@@ -242,11 +242,31 @@ export const lineGeometrySchema = z
     path: ["points"],
   });
 
+/**
+ * Derived lawn only (V2-06/V2-08): boundary minus area objects is a set of
+ * pieces, possibly with holes, so a plain polygon cannot hold it. `ring` is the
+ * output of `computeLawn` as stored: closed (first point repeated), hence min
+ * 4 points. No minimum-area refine: the server derives it, and sliver pieces
+ * are already filtered by `MIN_LAWN_PIECE_AREA_M2`. The catalog admits this
+ * type for `lawn` only and `validateObjectInput` rejects it from users.
+ */
+const MAX_LAWN_RING_POINTS = 5_000;
+const MAX_LAWN_POLYGONS = 500;
+const closedRing = z.array(xyPoint).min(4).max(MAX_LAWN_RING_POINTS);
+export const multipolygonGeometrySchema = z.strictObject({
+  type: z.literal("multipolygon"),
+  polygons: z
+    .array(z.strictObject({ outer: closedRing, holes: z.array(closedRing).max(MAX_LAWN_POLYGONS) }))
+    .min(1)
+    .max(MAX_LAWN_POLYGONS),
+});
+
 export const geometrySchema = z.discriminatedUnion("type", [
   pointGeometrySchema,
   rectGeometrySchema,
   polygonGeometrySchema,
   lineGeometrySchema,
+  multipolygonGeometrySchema,
 ]);
 export type Geometry = z.infer<typeof geometrySchema>;
 export type GeometryType = Geometry["type"];
@@ -257,8 +277,14 @@ export type GeometryType = Geometry["type"];
  * (R5.5: variety, planting year) exist for now.
  */
 const noAttributes = z.strictObject({});
+/**
+ * Any C0/C1 control character, incl. NUL (Postgres text/jsonb rejects \u0000
+ * with a raw driver error), tabs and newlines. Names are single-line.
+ */
+const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/;
+export const singleLine = (v: string) => !CONTROL_CHARS.test(v);
 const plantedAttributes = z.strictObject({
-  variety: z.string().trim().min(1).max(80).optional(),
+  variety: z.string().trim().min(1).max(80).refine(singleLine).optional(),
   plantedYear: z.number().int().min(1800).max(2200).optional(),
 });
 
