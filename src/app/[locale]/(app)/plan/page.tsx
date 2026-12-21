@@ -6,6 +6,8 @@ import { getGarden } from "@/lib/queries/members";
 import { listBedsWithPlants } from "@/lib/queries/beds";
 import { can } from "@/lib/permissions";
 import { PlanEditor } from "@/components/garden/plan-editor";
+import { PlanShell } from "@/components/plan/plan-shell";
+import { resolvePlanCamera } from "@/lib/plan/camera";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
@@ -31,6 +33,20 @@ async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) 
     listBedsWithPlants(gardenId, locale),
   ]);
   if (!garden) return null;
+
+  // V2 gardens (drawn boundary) get the full-screen map; V1 gardens keep the grid.
+  const camera = resolvePlanCamera(garden);
+  if (camera) {
+    return (
+      <PlanShell
+        gardenId={garden.id}
+        center={camera.center}
+        zoom={camera.zoom}
+        bearing={garden.bearingDeg ?? 0}
+        gardenVeil={garden.mapVeil}
+      />
+    );
+  }
 
   return (
     <PlanEditor
