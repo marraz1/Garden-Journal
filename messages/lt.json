@@ -257,6 +257,9 @@
     "water": "Tvenkinys",
     "other": "Kita"
   },
+  "map": {
+    "unavailableNotice": "Žemėlapio fonas šiuo metu neprieinamas. Planas veikia ir be jo."
+  },
   "errors": {
     "notFound": "Nerasta",
     "forbidden": "Neturite teisių šiam veiksmui",
