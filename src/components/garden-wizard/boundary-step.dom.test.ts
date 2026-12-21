@@ -28,10 +28,12 @@ vi.mock("@/lib/maps/config", () => ({
 vi.mock("@/i18n/navigation", async () => {
   const React = await import("react");
   return {
+    useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
     Link: (p: Record<string, unknown>) =>
       React.createElement("a", { href: "/", "aria-label": p["aria-label"] as string }),
   };
 });
+vi.mock("@/actions/gardens", () => ({ createGardenFromMap: vi.fn() }));
 vi.mock("./locate-scene", () => ({ default: () => null }));
 vi.mock("./boundary-scene", () => ({
   default: (props: NonNullable<typeof scene.boundary>) => {
@@ -121,7 +123,7 @@ describe("wizard step 1b", () => {
       scene.boundary!.onRingChange(RING);
     });
     await click(en.gardenWizard.next);
-    expect(host.textContent).toContain(en.gardenWizard.step2Title);
+    expect(host.textContent).toContain(en.gardenReview.title);
     await click(en.gardenWizard.back);
     expect(host.textContent).toContain(en.gardenWizard.boundaryHint);
     expect(scene.boundary?.ring).toEqual(RING);
@@ -205,7 +207,7 @@ describe("wizard step 1b", () => {
       expect(button(en.gardenWizard.next).disabled).toBe(true);
       expect(alertText()).toContain(en.errors.boundaryInvalid);
       await click(en.gardenWizard.next);
-      expect(host.textContent).not.toContain(en.gardenWizard.step2Title);
+      expect(host.textContent).not.toContain(en.gardenReview.title);
 
       await act(async () => {
         scene.boundary!.onRingChange(RING);

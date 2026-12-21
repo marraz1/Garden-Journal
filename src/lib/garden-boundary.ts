@@ -46,14 +46,20 @@ const INVISIBLE_CHARS = /[\s\u00a0\u200b-\u200d\u2060\ufeff]/g;
 const hasVisibleChar = (v: string) => v.replace(INVISIBLE_CHARS, "").length > 0;
 const singleLine = (v: string) => !CONTROL_CHARS.test(v);
 
+/**
+ * Garden name rules, shared with the wizard form so the inline error and the
+ * server verdict can never disagree. Issue messages are `errors.*` keys.
+ */
+export const gardenNameSchema = z
+  .string()
+  .trim()
+  .min(1, "required")
+  .max(GARDEN_NAME_MAX, "tooLong")
+  .refine(singleLine, "required")
+  .refine(hasVisibleChar, "required");
+
 export const createGardenFromMapSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "required")
-    .max(GARDEN_NAME_MAX, "tooLong")
-    .refine(singleLine, "required")
-    .refine(hasVisibleChar, "required"),
+  name: gardenNameSchema,
   // null/undefined/blank/invisible-only all mean "no address" and store null.
   address: z
     .string()

@@ -4,10 +4,14 @@ const h = vi.hoisted(() => ({
   insertedGarden: null as Record<string, unknown> | null,
   insertedMember: null as Record<string, unknown> | null,
   updated: null as Record<string, unknown> | null,
+  existingRows: () => [] as unknown[],
   existing: { originLat: null as number | null, originLng: null as number | null },
   cookieSet: vi.fn(),
   requireUser: vi.fn(),
   requireGardenAccess: vi.fn(),
+  calls: [] as string[],
+  syncLawn: vi.fn(),
+  lockGarden: vi.fn(),
 }));
 
 vi.mock("next/headers", () => ({
@@ -27,29 +31,36 @@ vi.mock("@/lib/guards", () => {
     requireGardenAccess: h.requireGardenAccess,
   };
 });
+vi.mock("@/lib/lawn-sync", () => ({ syncLawn: h.syncLawn, lockGarden: h.lockGarden }));
 vi.mock("@/db", () => {
   const tx = {
     insert: () => ({
       values: (v: Record<string, unknown>) => {
         if ("ownerId" in v) {
+          h.calls.push("insertGarden");
           h.insertedGarden = v;
           return { returning: async () => [{ id: "g1" }] };
         }
+        h.calls.push("insertMember");
         h.insertedMember = v;
         return Promise.resolve();
+      },
+    }),
+    select: () => ({ from: () => ({ where: () => ({ limit: async () => h.existingRows() }) }) }),
+    update: () => ({
+      set: (v: Record<string, unknown>) => {
+        h.calls.push("update");
+        h.updated = v;
+        return { where: async () => undefined };
       },
     }),
   };
   return {
     db: {
-      transaction: async (fn: (t: typeof tx) => unknown) => fn(tx),
-      select: () => ({ from: () => ({ where: () => ({ limit: async () => [h.existing] }) }) }),
-      update: () => ({
-        set: (v: Record<string, unknown>) => {
-          h.updated = v;
-          return { where: async () => undefined };
-        },
-      }),
+      transaction: async (fn: (t: typeof tx) => unknown) => {
+        h.calls.push("begin");
+        return fn(tx);
+      },
     },
   };
 });
@@ -68,6 +79,15 @@ const boundary = { type: "Polygon", coordinates: [ring] };
 beforeEach(() => {
   h.insertedGarden = h.insertedMember = h.updated = null;
   h.existing = { originLat: null, originLng: null };
+  h.existingRows = () => [h.existing];
+  h.calls.length = 0;
+  h.syncLawn.mockReset().mockImplementation(async () => {
+    h.calls.push("syncLawn");
+    return { areaM2: 1, applied: true };
+  });
+  h.lockGarden.mockReset().mockImplementation(async () => {
+    h.calls.push("lock");
+  });
   h.cookieSet.mockClear();
   h.requireUser.mockResolvedValue({ id: "u1" });
   h.requireGardenAccess.mockResolvedValue({ user: { id: "u1" }, role: "owner" });
@@ -88,6 +108,28 @@ describe("createGardenFromMap", () => {
     expect(h.insertedGarden!.originLat).toBeCloseTo(54.6801, 6);
     expect(h.insertedMember).toEqual({ gardenId: "g1", userId: "u1", role: "owner" });
     expect(h.cookieSet).toHaveBeenCalledWith("gj_active_garden", "g1", expect.any(Object));
+  });
+  it("syncs the lawn as the LAST write of the same transaction", async () => {
+    await createGardenFromMap({ name: "Sodas", boundary });
+    expect(h.syncLawn).toHaveBeenCalledTimes(1);
+    expect(h.syncLawn).toHaveBeenCalledWith(expect.anything(), "g1");
+    expect(h.calls).toEqual(["begin", "insertGarden", "insertMember", "syncLawn"]);
+  });
+  it("does not set the active cookie and reports generic when the lawn sync fails", async () => {
+    h.syncLawn.mockRejectedValue(new Error("boom"));
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(await createGardenFromMap({ name: "Sodas", boundary })).toMatchObject({
+      ok: false,
+      error: "generic",
+    });
+    expect(h.cookieSet).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+  it("does not open a transaction or sync for invalid input", async () => {
+    await createGardenFromMap({ name: "  ", boundary });
+    await createGardenFromMap({ name: "a", boundary: "junk" });
+    expect(h.calls).toEqual([]);
+    expect(h.syncLawn).not.toHaveBeenCalled();
   });
   it("rejects blank name with the existing validation error", async () => {
     const r = await createGardenFromMap({ name: "  ", boundary });
@@ -128,6 +170,22 @@ describe("updateGardenBoundary", () => {
     expect(r).toMatchObject({ ok: false, error: "notFound" });
     expect(h.requireGardenAccess).toHaveBeenCalledWith("g1", "manageGarden");
     expect(h.updated).toBeNull();
+  });
+  it("locks the garden first and syncs the lawn last, in one transaction", async () => {
+    h.existing = { originLat: 54.5, originLng: 25.1 };
+    expect((await updateGardenBoundary("g1", boundary)).ok).toBe(true);
+    expect(h.calls).toEqual(["begin", "lock", "update", "syncLawn"]);
+    expect(h.lockGarden).toHaveBeenCalledWith(expect.anything(), "g1");
+    expect(h.syncLawn).toHaveBeenCalledWith(expect.anything(), "g1");
+  });
+  it("neither writes nor syncs for a missing garden or invalid boundary", async () => {
+    h.existingRows = () => [];
+    expect(await updateGardenBoundary("g1", boundary)).toMatchObject({ error: "notFound" });
+    h.existingRows = () => [h.existing];
+    const bow = { type: "Polygon", coordinates: [[ring[0], ring[2], ring[1], ring[3]]] };
+    expect(await updateGardenBoundary("g1", bow)).toMatchObject({ error: "boundaryInvalid" });
+    expect(h.updated).toBeNull();
+    expect(h.syncLawn).not.toHaveBeenCalled();
   });
   it("recomputes area and keeps the existing origin", async () => {
     h.existing = { originLat: 54.5, originLng: 25.1 };
