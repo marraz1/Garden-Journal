@@ -313,9 +313,20 @@
     "next": "Next",
     "back": "Back",
     "boundaryHint": "Drag the corners to outline your plot. Tap + to add a corner, press and hold a corner to remove it.",
-    "step2Title": "Review and name",
-    "step2Pending": "This step is coming soon.",
     "resultCount": "{count, plural, one {# suggestion} other {# suggestions}}"
+  },
+  "gardenReview": {
+    "title": "Review and name",
+    "previewLabel": "Plot outline",
+    "addressLabel": "Address",
+    "nameLabel": "Name",
+    "nameHint": "Suggested from the address. You can change it.",
+    "nameFromStreet": "Garden on {street}",
+    "defaultName": "My garden",
+    "create": "Create garden",
+    "creating": "Creating your garden…",
+    "afterCreate": "You will mark trees, beds and a greenhouse in the plan. It takes a few minutes.",
+    "noBoundary": "Outline your plot first."
   },
   "boundaryEditor": {
     "regionLabel": "Plot boundary",

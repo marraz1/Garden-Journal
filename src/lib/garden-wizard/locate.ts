@@ -218,12 +218,18 @@ export interface WizardState {
    * kept when the user steps Back so nothing drawn is lost.
    */
   boundary: LngLat[] | null;
+  /**
+   * Name the user typed in step 2; `null` until they edit it, so the
+   * suggestion keeps following the address. Kept across Back/Next.
+   */
+  name: string | null;
 }
 
 export type WizardAction =
   | { type: "view"; view: WizardView }
   | { type: "address"; address: string | null }
   | { type: "boundary"; ring: LngLat[] | null }
+  | { type: "name"; name: string }
   | { type: "next" }
   | { type: "back" };
 
@@ -242,6 +248,7 @@ export const initialWizardState: WizardState = {
   view: { center: LITHUANIA_CENTER, zoom: LITHUANIA_ZOOM },
   address: null,
   boundary: null,
+  name: null,
 };
 
 export function wizardReducer(state: WizardState, action: WizardAction): WizardState {
@@ -254,6 +261,8 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
       // Beyond the server cap there is nothing valid to keep; the editor never produces it.
       if (action.ring && action.ring.length > MAX_CORNERS) return state;
       return { ...state, boundary: action.ring };
+    case "name":
+      return { ...state, name: action.name };
     case "next":
       if (state.step === 2) return state;
       if (state.part === "locate") return { ...state, part: "boundary" };

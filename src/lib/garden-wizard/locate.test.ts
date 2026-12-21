@@ -161,6 +161,7 @@ describe("wizardReducer", () => {
     expect(Object.keys(initialWizardState).sort()).toEqual([
       "address",
       "boundary",
+      "name",
       "part",
       "step",
       "view",
@@ -230,5 +231,16 @@ describe("wizardReducer", () => {
     s = wizardReducer(wizardReducer(s, { type: "next" }), { type: "back" });
     expect(s.view.zoom).toBe(18);
     expect(s.address).toBe("A");
+  });
+  it("keeps a typed name (and only a typed name) across Back and forth", () => {
+    expect(initialWizardState.name).toBeNull();
+    let s = wizardReducer(wizardReducer(initialWizardState, { type: "next" }), {
+      type: "boundary",
+      ring: RING,
+    });
+    s = wizardReducer(wizardReducer(s, { type: "next" }), { type: "name", name: "Mano" });
+    s = wizardReducer(wizardReducer(s, { type: "back" }), { type: "next" });
+    expect(s.name).toBe("Mano");
+    expect(s.step).toBe(2);
   });
 });

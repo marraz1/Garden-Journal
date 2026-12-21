@@ -10,6 +10,7 @@ import { requireGardenAccess, requireUser } from "@/lib/guards";
 import { ACTIVE_GARDEN_COOKIE } from "@/lib/gardens";
 import { gardenSchema } from "@/lib/validation";
 import { boundarySchema, computeBoundary, createGardenFromMapSchema } from "@/lib/garden-boundary";
+import { lockGarden, syncLawn } from "@/lib/lawn-sync";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 
 export async function createGarden(input: unknown): Promise<ActionResult<{ id: string }>> {
@@ -101,6 +102,11 @@ export async function createGardenFromMap(input: unknown): Promise<ActionResult<
         role: "owner",
       });
 
+      // Last write, same transaction: a garden never exists without its lawn.
+      // The new row is locked by this transaction's own insert; no other
+      // transaction can know its id yet, so there is no lock-order hazard.
+      await syncLawn(tx, garden.id);
+
       return garden.id;
     });
 
@@ -121,7 +127,7 @@ export async function createGardenFromMap(input: unknown): Promise<ActionResult<
  * Replaces a garden's boundary and recomputes `area_m2` server-side. The
  * existing origin is kept (plan objects are stored in metres from it); a V1
  * garden without one gets it from this boundary.
- * Lawn-polygon recalculation is delivered by V2-08 (shared lawn sync helper).
+ * The derived lawn object is re-synced in the same transaction.
  */
 export async function updateGardenBoundary(
   gardenId: string,
@@ -133,29 +139,41 @@ export async function updateGardenBoundary(
     const parsed = boundarySchema.safeParse(input);
     if (!parsed.success) return fail("boundaryInvalid");
 
-    const [garden] = await db
-      .select({ originLat: gardens.originLat, originLng: gardens.originLng })
-      .from(gardens)
-      .where(eq(gardens.id, gardenId))
-      .limit(1);
-    if (!garden) return fail("notFound");
+    // One transaction: boundary and derived lawn change together. Lock order is
+    // garden row first (`lockGarden`), the same as every object write, so the
+    // origin read below cannot go stale under a concurrent edit.
+    const result = await db.transaction(async (tx): Promise<ActionResult> => {
+      await lockGarden(tx, gardenId);
 
-    const keepOrigin =
-      garden.originLat !== null && garden.originLng !== null
-        ? { lat: garden.originLat, lng: garden.originLng }
-        : null;
-    const computed = computeBoundary(parsed.data, keepOrigin);
-    if (!computed.ok) return fail(computed.error);
+      const [garden] = await tx
+        .select({ originLat: gardens.originLat, originLng: gardens.originLng })
+        .from(gardens)
+        .where(eq(gardens.id, gardenId))
+        .limit(1);
+      if (!garden) return fail("notFound");
 
-    await db
-      .update(gardens)
-      .set({
-        boundary: computed.boundary,
-        areaM2: computed.areaM2,
-        originLat: computed.origin.lat,
-        originLng: computed.origin.lng,
-      })
-      .where(eq(gardens.id, gardenId));
+      const keepOrigin =
+        garden.originLat !== null && garden.originLng !== null
+          ? { lat: garden.originLat, lng: garden.originLng }
+          : null;
+      const computed = computeBoundary(parsed.data, keepOrigin);
+      if (!computed.ok) return fail(computed.error);
+
+      await tx
+        .update(gardens)
+        .set({
+          boundary: computed.boundary,
+          areaM2: computed.areaM2,
+          originLat: computed.origin.lat,
+          originLng: computed.origin.lng,
+        })
+        .where(eq(gardens.id, gardenId));
+
+      // Last write: the lawn is the boundary minus the area objects.
+      await syncLawn(tx, gardenId);
+      return ok();
+    });
+    if (!result.ok) return result;
 
     revalidatePath("/", "layout");
     return ok();

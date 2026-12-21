@@ -313,9 +313,20 @@
     "next": "Toliau",
     "back": "Atgal",
     "boundaryHint": "Tempkite kampus, kad apibrėžtumėte sklypą. Bakstelėkite +, kad pridėtumėte kampą, palaikykite kampą paspaudę, kad jį pašalintumėte.",
-    "step2Title": "Peržiūra ir pavadinimas",
-    "step2Pending": "Šis žingsnis netrukus bus pasiekiamas.",
     "resultCount": "{count, plural, one {# pasiūlymas} few {# pasiūlymai} other {# pasiūlymų}}"
+  },
+  "gardenReview": {
+    "title": "Peržiūra ir pavadinimas",
+    "previewLabel": "Sklypo kontūras",
+    "addressLabel": "Adresas",
+    "nameLabel": "Pavadinimas",
+    "nameHint": "Pasiūlyta pagal adresą — galite pakeisti.",
+    "nameFromStreet": "Sodas {street}",
+    "defaultName": "Mano sodas",
+    "create": "Sukurti sodą",
+    "creating": "Kuriamas jūsų sodas…",
+    "afterCreate": "Medžius, lysves ir šiltnamį pažymėsite plane — tai užtruks kelias minutes.",
+    "noBoundary": "Pirmiausia apibrėžkite sklypo ribas."
   },
   "boundaryEditor": {
     "regionLabel": "Sklypo riba",
