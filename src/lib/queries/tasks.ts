@@ -78,10 +78,18 @@ export async function listTaskTargets(gardenId: string, locale: string): Promise
 
   return {
     beds: bedRows,
-    plants: plantRows.map((plant) => ({
-      id: plant.id,
-      bedId: plant.bedId,
-      name: plant.catalogName ?? plant.freeformName ?? "",
-    })),
+    // The inner join on beds already excludes object-only plants (bed_id null);
+    // the guard narrows the type for TypeScript.
+    plants: plantRows.flatMap((plant) =>
+      plant.bedId
+        ? [
+            {
+              id: plant.id,
+              bedId: plant.bedId,
+              name: plant.catalogName ?? plant.freeformName ?? "",
+            },
+          ]
+        : [],
+    ),
   };
 }
