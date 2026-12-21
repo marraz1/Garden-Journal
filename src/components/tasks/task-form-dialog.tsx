@@ -53,12 +53,15 @@ export function TaskFormDialog({
   gardenId,
   task,
   targets,
+  objectId,
   open,
   onOpenChange,
 }: {
   gardenId: string;
   task?: TaskRow;
   targets: TaskTargets;
+  /** Links a new task to this map object (object page "+ New"). */
+  objectId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -96,6 +99,7 @@ export function TaskFormDialog({
       notes,
       bedId: bedId === "none" ? null : bedId,
       plantId: plantId === "none" ? null : plantId,
+      ...(objectId && !task ? { objectId } : {}),
       recurrence:
         freq === "none"
           ? null
