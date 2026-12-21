@@ -121,6 +121,8 @@ export async function updatePlantStatus(
       .limit(1);
     if (!plant) return fail("notFound");
 
+    // Object-only plants (bed_id null, V2) are not handled by the bed-based actions yet.
+    if (!plant.bedId) return fail("notFound");
     const gardenId = await gardenIdForBed(plant.bedId);
     if (!gardenId) return fail("notFound");
     await requireGardenAccess(gardenId, "editContent");
@@ -153,6 +155,8 @@ export async function deletePlant(plantId: string): Promise<ActionResult> {
       .limit(1);
     if (!plant) return fail("notFound");
 
+    // Object-only plants (bed_id null, V2) are not handled by the bed-based actions yet.
+    if (!plant.bedId) return fail("notFound");
     const gardenId = await gardenIdForBed(plant.bedId);
     if (!gardenId) return fail("notFound");
     await requireGardenAccess(gardenId, "editContent");
