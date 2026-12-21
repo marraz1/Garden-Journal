@@ -276,6 +276,8 @@
     "passwordTooLong": "Slaptažodis per ilgas",
     "passwordTooWeak": "Slaptažodis per silpnas",
     "objectInvalid": "Objekto duomenys neteisingi",
+    "boundaryInvalid": "Ribos kertasi. Pastumkite pažymėtą kampą arba atšaukite paskutinį veiksmą.",
+    "boundaryTooSmall": "Sklypas per mažas planui",
     "resetLinkInvalid": "Nuoroda negalioja arba baigėsi jos galiojimas"
   }
 }

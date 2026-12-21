@@ -276,6 +276,8 @@
     "passwordTooLong": "Password is too long",
     "passwordTooWeak": "Password is too weak",
     "objectInvalid": "Invalid object data",
+    "boundaryInvalid": "The boundary crosses itself. Move the marked corner or undo the last action.",
+    "boundaryTooSmall": "The plot is too small to plan",
     "resetLinkInvalid": "This link is invalid or has expired"
   }
 }
