@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ObjectKind } from "@/db/schema";
+import { isLocalRingSelfIntersecting } from "@/lib/geo";
 import {
   attributeSchemas,
   geometrySchema,
@@ -209,6 +210,15 @@ export function validateObjectInput(
   if (!g.success || !def.geometry.includes(g.data.type)) return fail;
   // A multipolygon is server-derived (lawn) and never accepted from users.
   if (source === "user" && g.data.type === "multipolygon") return fail;
+  // A polygon that crosses or touches itself has no well-defined area (and the
+  // lawn cut-out would be wrong), so the server holds the line the editor draws.
+  if (
+    source === "user" &&
+    g.data.type === "polygon" &&
+    isLocalRingSelfIntersecting(g.data.points)
+  ) {
+    return fail;
+  }
 
   const a = attributeSchemas[kind].safeParse(attributes);
   if (!a.success) return fail;

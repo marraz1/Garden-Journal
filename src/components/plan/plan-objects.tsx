@@ -9,15 +9,18 @@ import { toLocal } from "@/lib/geo";
 import { createCommitQueue } from "@/lib/plan/commit-queue";
 import { EMPTY_FACTS, type ObjectFacts } from "@/lib/plan/object-facts";
 import { patchForChange } from "@/lib/plan/object-gestures";
+import { draftAsObject, isDrawKind } from "@/lib/plan/draw";
 import { freeSpotNear, marksAsObjects } from "@/lib/plan/quick-mark";
-import type { ObjectTransform, PlanObject } from "@/lib/plan/object-layer";
+import { screenToLocal, type ObjectTransform, type PlanObject } from "@/lib/plan/object-layer";
 import type { Geometry } from "@/lib/validation";
 import { usePlanLayer } from "./plan-layer-context";
 import { usePlanMode } from "./plan-mode-context";
+import { AIM_Y, DrawCrosshair, DrawVertices, PlanDraw } from "./plan-draw";
 import { PlanObjectCard } from "./plan-object-card";
 import { PlanObjectHandles } from "./plan-object-handles";
 import { PlanObjectLayer, type PlanObjectLayerProps } from "./plan-object-layer";
 import { PlanQuickMark } from "./plan-quick-mark";
+import { useDrawShape, type DrawStart, type SavedShape } from "./use-draw-shape";
 import { useQuickMark } from "./use-quick-mark";
 
 export interface PlanObjectsProps {
@@ -60,10 +63,13 @@ export function PlanObjects({
   const t = useTranslations("planPeek");
   const tErr = useTranslations("errors");
   const kinds = useTranslations("objectKinds");
+  const tDraw = useTranslations("planDraw");
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Record<string, Override>>({});
   const [seen, setSeen] = useState(objects);
+  /** Shapes just drawn and saved: shown until the refreshed objects include them. */
+  const [savedShapes, setSavedShapes] = useState<SavedShape[]>([]);
   const transformRef = useRef<ObjectTransform | null>(null);
   const cardRef = useRef<HTMLElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -79,6 +85,11 @@ export function PlanObjects({
       const next: Record<string, Override> = {};
       for (const [id, o] of Object.entries(prev)) if (!o.saved) next[id] = o;
       return next;
+    });
+    setSavedShapes((prev) => {
+      const ids = new Set(objects.map((o) => o.id));
+      const rest = prev.filter((o) => !ids.has(o.id));
+      return rest.length === prev.length ? prev : rest;
     });
   }
 
@@ -99,19 +110,52 @@ export function PlanObjects({
     [quick.marks, serverIds],
   );
 
+  // Drawing (V2-19): one area or line at a time, editors only (the action re-checks).
+  const drawing = canEdit && mode?.type === "draw" && isDrawKind(mode.kind) ? mode : null;
+  const getStart = useCallback((): DrawStart => {
+    const tr = transformRef.current;
+    const el = rootRef.current?.querySelector('[data-testid="plan-object-layer"]');
+    const r = el?.getBoundingClientRect();
+    // A bit above the middle, so the new shape is not under the bottom sheet.
+    if (tr && r && r.width > 0 && r.height > 0) {
+      return { centre: screenToLocal(tr, r.width / 2, r.height * 0.3), pxPerM: tr.s };
+    }
+    const c = map?.getCenter?.();
+    const ll = c ? { lat: c.lat(), lng: c.lng() } : initialCamera.center;
+    return { centre: toLocal([ll.lng, ll.lat], origin) };
+  }, [map, origin, initialCamera.center]);
+  const draw = useDrawShape({
+    gardenId,
+    active: drawing !== null,
+    kind: drawing?.kind ?? null,
+    getStart,
+    onSaved: useCallback((shape: SavedShape) => setSavedShapes((all) => [...all, shape]), []),
+    onFinished: useCallback(() => setMode(null), [setMode]),
+  });
+  // A draw mode nobody may use (viewer, lawn, point kind) would hide the browse chrome for nothing.
+  useEffect(() => {
+    if (mode?.type === "draw" && !(canEdit && isDrawKind(mode.kind))) setMode(null);
+  }, [mode, canEdit, setMode]);
+  const draftObject = useMemo(
+    () => (drawing && draw.draft ? draftAsObject(drawing.kind, draw.draft) : null),
+    [drawing, draw.draft],
+  );
+
   const shown = useMemo(
     () =>
       objects
         .filter((o) => !visibleKinds || visibleKinds.has(o.kind))
         .map((o) => (overrides[o.id] ? { ...o, geometry: overrides[o.id].geometry } : o))
-        // Fresh marks are shown whatever the type filters say.
-        .concat(markObjects),
-    [objects, overrides, visibleKinds, markObjects],
+        // Fresh marks and drawings are shown whatever the type filters say.
+        .concat(markObjects)
+        .concat(savedShapes.filter((o) => !serverIds.has(o.id)))
+        .concat(draftObject ? [draftObject] : []),
+    [objects, overrides, visibleKinds, markObjects, savedShapes, serverIds, draftObject],
   );
   // A type switched off while its object is open closes the card and handles.
   if (selectedId && !shown.some((o) => o.id === selectedId)) setSelectedId(null);
   // Marking takes taps for placing; an open card makes no sense then.
-  if (marking && selectedId) setSelectedId(null);
+  if ((marking || drawing) && selectedId) setSelectedId(null);
   const selected = selectedId ? (shown.find((o) => o.id === selectedId) ?? null) : null;
 
   const fail = useRef<(id: string, error: string) => void>(() => {});
@@ -220,6 +264,27 @@ export function PlanObjects({
     quick.place(px, py);
   };
 
+  const addDrawPoint = () => {
+    if (!drawing) return;
+    const tr = transformRef.current;
+    const r = rootRef.current
+      ?.querySelector('[data-testid="plan-object-layer"]')
+      ?.getBoundingClientRect();
+    if (map && tr && r && r.width > 0 && r.height > 0) {
+      // The aim mark, which sits above the sheet: what is shown is where the point lands.
+      const [x, y] = screenToLocal(tr, r.width / 2, r.height * AIM_Y);
+      draw.place(x, y);
+    } else if (map) {
+      const c = map.getCenter?.();
+      if (c) {
+        const [x, y] = toLocal([c.lng(), c.lat()], origin);
+        draw.place(x, y);
+      }
+    } else if (draw.cursor) {
+      draw.place(draw.cursor[0], draw.cursor[1]);
+    }
+  };
+
   const focusMove = () => {
     rootRef.current?.querySelector<HTMLElement>('[data-gj-handle="move"]')?.focus();
     setStatus(t("moveStarted", { name: label }));
@@ -232,11 +297,40 @@ export function PlanObjects({
         origin={origin}
         initialCamera={initialCamera}
         selectedId={selected?.id ?? null}
-        onSelect={marking ? undefined : setSelectedId}
-        onClearSelection={marking ? undefined : () => deselect(false)}
-        onPlace={marking ? quick.place : undefined}
+        onSelect={marking || drawing ? undefined : setSelectedId}
+        onClearSelection={marking || drawing ? undefined : () => deselect(false)}
+        onPlace={marking ? quick.place : drawing ? draw.place : undefined}
         transformRef={transformRef}
       >
+        {drawing && draw.draft && draw.draft.cls === "rect" && draftObject && (
+          <PlanObjectHandles
+            key="draw-draft"
+            object={draftObject}
+            label={kinds(drawing.kind)}
+            transformRef={transformRef}
+            onPreview={(_, g) => draw.previewRect(g)}
+            onCommit={(_, _before, after) => draw.commitRect(after)}
+            onRevert={draw.revertRect}
+          />
+        )}
+        {drawing && draw.draft && draw.draft.cls !== "rect" && (
+          <>
+            <DrawVertices
+              points={draw.draft.points}
+              colour={OBJECT_CATALOG[drawing.kind].colorVar}
+            />
+            {!map && draw.cursor && draw.busy === null && (
+              <DrawCrosshair
+                x={draw.cursor[0]}
+                y={draw.cursor[1]}
+                transformRef={transformRef}
+                label={tDraw("crosshair")}
+                onMove={draw.moveCursor}
+                onAdd={addDrawPoint}
+              />
+            )}
+          </>
+        )}
         {canEdit && selected && selected.kind !== "lawn" && (
           <PlanObjectHandles
             key={selected.id}
@@ -263,6 +357,26 @@ export function PlanObjects({
           onUndo={() => void quick.undo()}
           onDone={() => void quick.done()}
           onPlaceAtCentre={placeAtCentre}
+        />
+      )}
+      {drawing && draw.draft && (
+        <PlanDraw
+          kind={drawing.kind}
+          draft={draw.draft}
+          busy={draw.busy}
+          error={draw.error}
+          issue={draw.issue}
+          refusal={draw.refusal}
+          crosshair={!map}
+          aim={!!map}
+          onKind={(kind) => setMode({ type: "draw", kind })}
+          onUndo={draw.undo}
+          onCancel={draw.cancel}
+          onSave={() => void draw.save()}
+          onName={draw.setName}
+          onStep={draw.stepSide}
+          onSide={draw.setSide}
+          onAddPoint={addDrawPoint}
         />
       )}
       {selected && (

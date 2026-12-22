@@ -8,10 +8,12 @@ import type { ObjectKind } from "@/db/schema";
  * by `PlanShell`, so the shell can retire its own chrome (view switch, filters)
  * and the object layer can take taps for placing.
  *
- * `mark` is quick mark (V2-18: tap = point). V2-19 (draw area / line) adds its
- * own variant here, e.g. `{ type: "draw"; kind: ObjectKind }`.
+ * `mark` is quick mark (V2-18: tap = point). `draw` is drawing one area or
+ * line (V2-19): the kind says whether it starts as a rectangle or is tapped
+ * out as corners / points (`drawClassOf`).
  */
-export type PlanMode = { type: "mark"; kind: ObjectKind } | null;
+export type PlanMode =
+  { type: "mark"; kind: ObjectKind } | { type: "draw"; kind: ObjectKind } | null;
 
 export interface PlanModeState {
   mode: PlanMode;

@@ -151,7 +151,18 @@ function segmentsIntersect(a: LocalPoint, b: LocalPoint, c: LocalPoint, d: Local
  * boundaries (tens of corners). Works on local metres to avoid degree skew.
  */
 export function isSelfIntersecting(ring: readonly LngLat[], origin: GeoOrigin): boolean {
-  const pts = openRing(ring).map((p) => toLocal(p, origin));
+  return isSimpleRingViolated(openRing(ring).map((p) => toLocal(p, origin)));
+}
+
+/**
+ * {@link isSelfIntersecting} for corners already in local metres (the plan
+ * editor works in them), open ring (no repeated closing point). Same rules.
+ */
+export function isLocalRingSelfIntersecting(points: readonly LocalPoint[]): boolean {
+  return isSimpleRingViolated(points);
+}
+
+function isSimpleRingViolated(pts: readonly LocalPoint[]): boolean {
   const n = pts.length;
   if (n < 4) {
     // A triangle cannot self-intersect unless its corners are collinear.

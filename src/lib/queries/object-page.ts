@@ -124,7 +124,13 @@ export async function getObjectPage(
     db
       .select({ id: tasks.id, title: tasks.title, type: tasks.type, dueDate: tasks.dueDate })
       .from(tasks)
-      .where(and(eq(tasks.status, "open"), linked(tasks.objectId, tasks.bedId)))
+      .where(
+        and(
+          eq(tasks.gardenId, obj.gardenId),
+          eq(tasks.status, "open"),
+          linked(tasks.objectId, tasks.bedId),
+        ),
+      )
       .orderBy(asc(tasks.dueDate))
       .limit(20),
 
@@ -140,7 +146,12 @@ export async function getObjectPage(
         progressPhotos,
         and(eq(progressPhotos.logId, progressLogs.id), eq(progressPhotos.isCover, true)),
       )
-      .where(linked(progressLogs.objectId, progressLogs.bedId))
+      .where(
+        and(
+          eq(progressLogs.gardenId, obj.gardenId),
+          linked(progressLogs.objectId, progressLogs.bedId),
+        ),
+      )
       .orderBy(desc(progressLogs.occurredAt))
       .limit(12),
 
@@ -149,7 +160,11 @@ export async function getObjectPage(
       .select({ occurredAt: progressLogs.occurredAt, metrics: progressLogs.metrics })
       .from(progressLogs)
       .where(
-        and(isNotNull(progressLogs.metrics), linked(progressLogs.objectId, progressLogs.bedId)),
+        and(
+          eq(progressLogs.gardenId, obj.gardenId),
+          isNotNull(progressLogs.metrics),
+          linked(progressLogs.objectId, progressLogs.bedId),
+        ),
       )
       .limit(5000),
 

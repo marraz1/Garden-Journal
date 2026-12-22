@@ -20,7 +20,10 @@ vi.mock("@/lib/guards", () => {
     requireGardenAccess: vi.fn().mockResolvedValue({ user: { id: "u1" }, role: "editor" }),
   };
 });
-vi.mock("@/lib/object-link", () => ({ objectInGarden: async () => h.inGarden }));
+vi.mock("@/lib/object-link", () => ({
+  objectInGarden: async () => h.inGarden,
+  taskLinksInGarden: async () => true,
+}));
 vi.mock("@/db", () => {
   const tx = {
     insert: () => ({

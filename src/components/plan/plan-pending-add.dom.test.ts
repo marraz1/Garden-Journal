@@ -57,11 +57,27 @@ describe("PlanPendingAdd", () => {
     expect(clear).toHaveBeenCalledTimes(1);
   });
 
-  it.each(["bed", "path", "water"] as const)("leaves %s for the draw modes", async (kind) => {
-    pending = { kind };
+  it.each(["bed", "greenhouse", "patch", "building", "water", "path", "hedge"] as const)(
+    "starts drawing for %s and clears the URL",
+    async (kind) => {
+      pending = { kind };
+      await render(true);
+      expect(setMode).toHaveBeenCalledWith({ type: "draw", kind });
+      expect(clear).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("drops a draw intent for a viewer", async () => {
+    pending = { kind: "bed" };
+    await render(false);
+    expect(setMode).not.toHaveBeenCalled();
+    expect(clear).toHaveBeenCalledTimes(1);
+  });
+
+  it("never arms the derived lawn", async () => {
+    pending = { kind: "lawn" };
     await render(true);
     expect(setMode).not.toHaveBeenCalled();
-    expect(clear).not.toHaveBeenCalled();
   });
 
   it("does nothing without a pending add", async () => {
