@@ -16,6 +16,7 @@ export interface TaskRow {
   bedId: string | null;
   bedName: string | null;
   plantId: string | null;
+  objectId: string | null;
 }
 
 /**
@@ -37,6 +38,7 @@ export async function listTasks(gardenId: string): Promise<TaskRow[]> {
       bedId: tasks.bedId,
       bedName: beds.name,
       plantId: tasks.plantId,
+      objectId: tasks.objectId,
     })
     .from(tasks)
     .leftJoin(beds, eq(beds.id, tasks.bedId))

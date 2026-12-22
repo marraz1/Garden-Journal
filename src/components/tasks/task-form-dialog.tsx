@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ChevronDown } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { createTask, updateTask } from "@/actions/tasks";
+import { ObjectPicker } from "@/components/objects/object-picker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -67,6 +68,7 @@ export function TaskFormDialog({
 }) {
   const t = useTranslations("tasks");
   const tRec = useTranslations("tasks.recurrence");
+  const tPick = useTranslations("objectPicker");
   const tc = useTranslations("common");
   const tErr = useTranslations("errors");
   const locale = useLocale();
@@ -81,6 +83,10 @@ export function TaskFormDialog({
   const [notes, setNotes] = useState(task?.notes ?? "");
   const [bedId, setBedId] = useState(task?.bedId ?? "none");
   const [plantId, setPlantId] = useState(task?.plantId ?? "none");
+  // A preset `objectId` (object page) is fixed context; otherwise the user may pick one.
+  const [linkedObjectId, setLinkedObjectId] = useState<string | null>(
+    task?.objectId ?? objectId ?? null,
+  );
   const [freq, setFreq] = useState<"none" | "daily" | "weekly" | "monthly">(
     task?.recurrence?.freq ?? "none",
   );
@@ -99,7 +105,7 @@ export function TaskFormDialog({
       notes,
       bedId: bedId === "none" ? null : bedId,
       plantId: plantId === "none" ? null : plantId,
-      ...(objectId && !task ? { objectId } : {}),
+      objectId: linkedObjectId,
       recurrence:
         freq === "none"
           ? null
@@ -214,6 +220,18 @@ export function TaskFormDialog({
                   </SelectContent>
                 </Select>
               </div>
+
+              {!objectId && (
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="task-object">{tPick("linkTo")}</Label>
+                  <ObjectPicker
+                    id="task-object"
+                    gardenId={gardenId}
+                    value={linkedObjectId}
+                    onChange={setLinkedObjectId}
+                  />
+                </div>
+              )}
 
               {plantOptions.length > 0 && (
                 <div className="flex flex-col gap-2">
