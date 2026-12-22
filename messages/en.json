@@ -501,7 +501,9 @@
     "addressNotFound": "No address found",
     "mapUnavailable": "The map is unavailable right now. Check your connection and reload the page.",
     "boundaryTooLarge": "The plot is too large. Check that the outline matches your plot.",
-    "boundaryTooFar": "The new boundary is too far from the original plot location."
+    "boundaryTooFar": "The new boundary is too far from the original plot location.",
+    "alreadyLinked": "This garden is already on the map.",
+    "linkInvalid": "The plan placement is not valid. Check the cell size and position."
   },
   "objectEdit": {
     "title": "Edit object",
@@ -574,5 +576,24 @@
     "keepEditing": "Keep editing",
     "discard": "Discard",
     "dangerTitle": "Danger zone"
+  },
+  "migrate": {
+    "bannerTitle": "New: plan on map",
+    "bannerBody": "Outline your plot. Your {count, plural, one {# bed} other {# beds}} will be moved over and you can nudge them to the real spot.",
+    "link": "Link",
+    "later": "Later",
+    "overlayLabel": "Old plan on the map",
+    "blockLabel": "Old plan block",
+    "blockHint": "Drag to move. Arrow keys move it by 0.5 metres, Shift and arrows by 5 metres. Use the fields below to rotate and resize.",
+    "placeTitle": "Place your old plan",
+    "placeHint": "Drag, rotate and resize the block until the beds sit on your plot.",
+    "cellSize": "Cell size, m",
+    "cellSmaller": "Smaller cell",
+    "cellLarger": "Larger cell",
+    "cellRange": "Enter a size between {min} and {max} m.",
+    "rotation": "Rotation",
+    "summary": "Plan {w} × {h} m · {count, plural, one {# bed} other {# beds}}. You can move each bed separately afterwards.",
+    "saving": "Saving…",
+    "linked": "Plan linked to the map"
   }
 }

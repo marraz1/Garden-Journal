@@ -64,7 +64,7 @@ export default function BoundaryScene({
  * re-project the boundary while the map is panned or zoomed. `bounds_changed`
  * fires continuously during a gesture; updates are coalesced per frame.
  */
-function CameraSync({ onCamera }: { onCamera: (view: WizardView) => void }) {
+export function CameraSync({ onCamera }: { onCamera: (view: WizardView) => void }) {
   const map = useMap(MAP_ID);
 
   useEffect(() => {
@@ -141,7 +141,7 @@ function LoupeCamera({ center, zoom }: Pick<LoupeRenderProps, "center" | "zoom">
   return null;
 }
 
-function ZoomControls() {
+export function ZoomControls() {
   const map = useMap(MAP_ID);
   const t = useTranslations("gardenWizard");
   const zoomBy = useCallback((d: number) => map?.setZoom((map.getZoom() ?? 0) + d), [map]);
