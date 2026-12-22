@@ -11,13 +11,27 @@ export interface ControllableMap {
   getZoom(): number | undefined;
   setZoom(zoom: number): void;
   panTo(position: { lat: number; lng: number }): void;
+  /**
+   * Optional per-map zoom range that replaces the 1..21 default in {@link zoomBy}.
+   * An uploaded-image plan needs it: a 1 m image and a 5 km image sit at zoom
+   * levels far outside Google's range at the same screen size. Google maps omit it.
+   */
+  readonly minZoom?: number;
+  readonly maxZoom?: number;
+  /**
+   * Optional: where an in-flight zoom animation is heading. {@link zoomBy}
+   * steps from it so two quick presses are two levels, not one.
+   */
+  getTargetZoom?(): number | undefined;
 }
 
 /** Zooms by whole levels, clamped; returns the new zoom, or null when the map has no zoom yet. */
 export function zoomBy(map: ControllableMap, delta: number): number | null {
-  const current = map.getZoom();
+  const current = map.getTargetZoom?.() ?? map.getZoom();
   if (current === undefined || !Number.isFinite(current)) return null;
-  const next = Math.min(CONTROL_MAX_ZOOM, Math.max(CONTROL_MIN_ZOOM, Math.round(current) + delta));
+  const lo = map.minZoom ?? CONTROL_MIN_ZOOM;
+  const hi = map.maxZoom ?? CONTROL_MAX_ZOOM;
+  const next = Math.min(hi, Math.max(lo, Math.round(current) + delta));
   if (next !== current) map.setZoom(next);
   return next;
 }
