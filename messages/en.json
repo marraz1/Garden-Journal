@@ -369,6 +369,11 @@
     "listEmpty": "The object list will appear here.",
     "listTitle": "Garden objects"
   },
+  "planObjects": {
+    "layerLabel": "Garden objects on the map",
+    "layerHint": "Use the arrow keys to move between objects and Enter to open one.",
+    "showNames": "Show object names"
+  },
   "errors": {
     "notFound": "Not found",
     "forbidden": "You do not have permission for this",

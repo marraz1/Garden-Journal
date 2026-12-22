@@ -32,3 +32,11 @@ export const FAMILY_MESSAGE_KEY: Record<PlantFamily, string> = {
 };
 
 export const PLANT_FAMILIES = Object.keys(FAMILY_COLOR_VAR) as PlantFamily[];
+
+/** The most common plant family in a bed (first seen wins a tie), `other` when empty. */
+export function dominantFamily(families: readonly PlantFamily[]): PlantFamily {
+  if (families.length === 0) return "other";
+  const tally = new Map<PlantFamily, number>();
+  for (const family of families) tally.set(family, (tally.get(family) ?? 0) + 1);
+  return [...tally.entries()].sort((a, b) => b[1] - a[1])[0][0];
+}

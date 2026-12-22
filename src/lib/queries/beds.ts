@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { beds, plantCatalog, plants, type PlantFamily } from "@/db/schema";
+import { dominantFamily } from "@/lib/plant-families";
 
 export interface BedWithPlants {
   id: string;
@@ -73,14 +74,6 @@ export async function listBedsWithPlants(
       plants: bedPlants,
     };
   });
-}
-
-/** The most common plant family in a bed, falling back to `other`. */
-function dominantFamily(families: PlantFamily[]): PlantFamily {
-  if (families.length === 0) return "other";
-  const tally = new Map<PlantFamily, number>();
-  for (const family of families) tally.set(family, (tally.get(family) ?? 0) + 1);
-  return [...tally.entries()].sort((a, b) => b[1] - a[1])[0][0];
 }
 
 export async function getBed(bedId: string) {

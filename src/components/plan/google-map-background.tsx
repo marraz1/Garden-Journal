@@ -17,6 +17,12 @@ export interface GoogleMapBackgroundProps {
    * Mercator model, such as the boundary editor.
    */
   fixedOrientation?: boolean;
+  /**
+   * Pin tilt to 0 and ignore the tilt gesture but keep heading rotation. The
+   * object layer is a flat (untilted) projection; the bearing still applies.
+   * Implied by `fixedOrientation`.
+   */
+  pinTilt?: boolean;
 }
 
 /**
@@ -36,6 +42,7 @@ export function GoogleMapBackground({
   mapId,
   scaleControl = false,
   fixedOrientation = false,
+  pinTilt = false,
 }: GoogleMapBackgroundProps) {
   return (
     <Map
@@ -51,7 +58,9 @@ export function GoogleMapBackground({
             headingInteractionEnabled: false,
             tiltInteractionEnabled: false,
           }
-        : {})}
+        : pinTilt
+          ? { defaultTilt: 0, tiltInteractionEnabled: false }
+          : {})}
       gestureHandling="greedy"
       disableDefaultUI
       scaleControl={scaleControl}

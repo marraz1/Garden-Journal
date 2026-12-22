@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import type { MapsConfig } from "@/lib/maps/config";
 import { resolveVeil } from "@/lib/plan/veil";
 import { PlanBackgroundMenu } from "./plan-background-menu";
+import { PlanLayerContext } from "./plan-layer-context";
 import { PlanMapControls } from "./plan-map-controls";
 import { PlanMapLayer } from "./plan-map-layer";
 import { PlanViewToggle, type PlanView } from "./plan-view-toggle";
@@ -67,6 +68,8 @@ export function PlanShell({
     dark: resolvedTheme === "dark",
   });
   const listShown = view === "list";
+  const showNames = prefs.showNames ?? false;
+  const layerState = useMemo(() => ({ map, showNames }), [map, showNames]);
 
   return (
     <div
@@ -79,13 +82,14 @@ export function PlanShell({
         center={center}
         zoom={zoom}
         bearing={bearing}
+        pinTilt
         veilOpacity={veil.explicit}
         scaleControl
         config={mapsConfig}
         onMapChange={setMap}
         noticeClassName="left-3 right-16 top-[10.5rem]"
       >
-        {children}
+        <PlanLayerContext.Provider value={layerState}>{children}</PlanLayerContext.Provider>
       </PlanMapLayer>
 
       {listShown && (
@@ -108,6 +112,8 @@ export function PlanShell({
             onBackgroundChange={(on) => updatePrefs({ background: on })}
             veil={veil.value}
             onVeilChange={(value) => updatePrefs({ veil: value })}
+            showNames={showNames}
+            onShowNamesChange={(on) => updatePrefs({ showNames: on })}
           />
         </div>
         {filters && (

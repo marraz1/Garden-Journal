@@ -369,6 +369,11 @@
     "listEmpty": "Čia bus objektų sąrašas.",
     "listTitle": "Sodo objektai"
   },
+  "planObjects": {
+    "layerLabel": "Sodo objektai žemėlapyje",
+    "layerHint": "Rodyklėmis judėkite tarp objektų, Enter atidaro pasirinktą.",
+    "showNames": "Rodyti objektų pavadinimus"
+  },
   "errors": {
     "notFound": "Nerasta",
     "forbidden": "Neturite teisių šiam veiksmui",

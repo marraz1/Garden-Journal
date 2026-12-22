@@ -31,6 +31,8 @@ export interface PlanMapLayerProps {
   center: google.maps.LatLngLiteral;
   zoom: number;
   bearing?: number;
+  /** Pin tilt to 0 (heading still rotates); needed by flat overlays. */
+  pinTilt?: boolean;
   /** Veil strength 0..100; defaults to 55 (35 in dark mode). */
   veilOpacity?: number;
   /**
@@ -62,6 +64,7 @@ export function PlanMapLayer({
   center,
   zoom,
   bearing,
+  pinTilt,
   veilOpacity,
   backgroundHidden = false,
   insetBottom = 0,
@@ -98,6 +101,7 @@ export function PlanMapLayer({
                   center={center}
                   zoom={zoom}
                   bearing={bearing}
+                  pinTilt={pinTilt}
                   veilOpacity={veilOpacity}
                   scaleControl={scaleControl}
                   onMapChange={onMapChange}
