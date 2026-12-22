@@ -383,7 +383,8 @@
     "veilHint": "Nublanksta palydovinis vaizdas, kad planas geriau matytųsi.",
     "veilValue": "{value} %",
     "listEmpty": "Čia bus objektų sąrašas.",
-    "listTitle": "Sodo objektai"
+    "listTitle": "Sodo objektai",
+    "filters": "Filtruoti pagal tipą"
   },
   "planList": {
     "searchLabel": "Ieškoti objektų",

@@ -3,9 +3,13 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
+import type { KindCounts } from "@/lib/plan/filters";
+import { chipKinds, toggleHidden, visibleKindSet } from "@/lib/plan/filters";
 import type { MapsConfig } from "@/lib/maps/config";
 import { resolveVeil } from "@/lib/plan/veil";
 import { PlanBackgroundMenu } from "./plan-background-menu";
+import { cn } from "@/lib/utils";
+import { PlanFilters } from "./plan-filters";
 import { PlanLayerContext } from "./plan-layer-context";
 import { PlanMapControls } from "./plan-map-controls";
 import { PlanMapLayer } from "./plan-map-layer";
@@ -20,8 +24,8 @@ export interface PlanShellProps {
   bearing?: number;
   /** The garden's stored `map_veil` (percent); null/55 = use the theme default. */
   gardenVeil?: number | null;
-  /** Floating filter chips (R3.1), rendered under the view switch. */
-  filters?: ReactNode;
+  /** Objects per type present in the garden; drives the filter chips (R3.1). */
+  kindCounts?: KindCounts;
   /** Replaces the default placeholder of the list view (R2.5). */
   list?: ReactNode;
   /** Objects drawn over the map. Interactive children need `pointer-events-auto`. */
@@ -48,7 +52,7 @@ export function PlanShell({
   zoom,
   bearing,
   gardenVeil,
-  filters,
+  kindCounts,
   list,
   children,
   mapsConfig,
@@ -69,65 +73,87 @@ export function PlanShell({
   });
   const listShown = view === "list";
   const showNames = prefs.showNames ?? false;
-  const layerState = useMemo(() => ({ map, showNames }), [map, showNames]);
+  const hiddenKinds = prefs.hiddenKinds;
+  const present = useMemo(() => chipKinds(kindCounts ?? {}), [kindCounts]);
+  const hasChips = present.length > 0;
+  // A stored type with no objects left has no chip to turn it back on, so it must not count.
+  const visibleKinds = useMemo(
+    () => visibleKindSet((hiddenKinds ?? []).filter((k) => present.includes(k))),
+    [hiddenKinds, present],
+  );
+  const layerState = useMemo(
+    () => ({ map, showNames, visibleKinds }),
+    [map, showNames, visibleKinds],
+  );
 
   return (
-    <div
-      data-testid="plan-shell"
-      className="fixed inset-x-0 top-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 overscroll-none bg-muted md:bottom-0 md:left-60"
-    >
-      <PlanMapLayer
-        showBackground={background}
-        backgroundHidden={listShown}
-        center={center}
-        zoom={zoom}
-        bearing={bearing}
-        pinTilt
-        veilOpacity={veil.explicit}
-        scaleControl
-        config={mapsConfig}
-        onMapChange={setMap}
-        noticeClassName="left-3 right-16 top-[10.5rem]"
+    <PlanLayerContext.Provider value={layerState}>
+      <div
+        data-testid="plan-shell"
+        className="fixed inset-x-0 top-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 overscroll-none bg-muted md:bottom-0 md:left-60"
       >
-        <PlanLayerContext.Provider value={layerState}>{children}</PlanLayerContext.Provider>
-      </PlanMapLayer>
-
-      {listShown && (
-        <section
-          aria-label={t("listTitle")}
-          data-testid="plan-list"
-          className="absolute inset-0 z-[25] overflow-y-auto overscroll-contain bg-background px-4 pt-32 pb-6"
+        <PlanMapLayer
+          showBackground={background}
+          backgroundHidden={listShown}
+          center={center}
+          zoom={zoom}
+          bearing={bearing}
+          pinTilt
+          veilOpacity={veil.explicit}
+          scaleControl
+          config={mapsConfig}
+          onMapChange={setMap}
+          noticeClassName="left-3 right-16 top-[10.5rem]"
         >
-          {list ?? (
-            <p className="text-center text-balance text-muted-foreground">{t("listEmpty")}</p>
-          )}
-        </section>
-      )}
+          {children}
+        </PlanMapLayer>
 
-      <div className="pointer-events-none absolute inset-0 z-30">
-        <div className="absolute inset-x-3 top-[4.5rem] flex items-start justify-between gap-2">
-          <PlanViewToggle view={view} onChange={setView} />
-          <PlanBackgroundMenu
-            background={background}
-            onBackgroundChange={(on) => updatePrefs({ background: on })}
-            veil={veil.value}
-            onVeilChange={(value) => updatePrefs({ veil: value })}
-            showNames={showNames}
-            onShowNamesChange={(on) => updatePrefs({ showNames: on })}
-          />
-        </div>
-        {filters && (
-          <div className="absolute inset-x-3 top-[7.5rem] flex gap-2 overflow-x-auto">
-            {filters}
+        {listShown && (
+          <section
+            aria-label={t("listTitle")}
+            data-testid="plan-list"
+            className={cn(
+              "absolute inset-0 z-[25] overflow-y-auto overscroll-contain bg-background px-4 pb-6",
+              // Chips end at 168px; without them the view switch row ends at 128px.
+              hasChips ? "pt-[11rem]" : "pt-32",
+            )}
+          >
+            {list ?? (
+              <p className="text-center text-balance text-muted-foreground">{t("listEmpty")}</p>
+            )}
+          </section>
+        )}
+
+        <div className="pointer-events-none absolute inset-0 z-30">
+          <div className="absolute inset-x-3 top-[4.5rem] flex items-start justify-between gap-2">
+            <PlanViewToggle view={view} onChange={setView} />
+            <PlanBackgroundMenu
+              background={background}
+              onBackgroundChange={(on) => updatePrefs({ background: on })}
+              veil={veil.value}
+              onVeilChange={(value) => updatePrefs({ veil: value })}
+              showNames={showNames}
+              onShowNamesChange={(on) => updatePrefs({ showNames: on })}
+            />
           </div>
-        )}
-        {!listShown && (
-          <PlanMapControls
-            map={background ? map : null}
-            className="absolute top-[10.5rem] right-3"
-          />
-        )}
+          {kindCounts && (
+            <PlanFilters
+              counts={kindCounts}
+              hidden={hiddenKinds ?? []}
+              onToggle={(kind) =>
+                updatePrefs({ hiddenKinds: toggleHidden(hiddenKinds ?? [], kind) })
+              }
+              className="absolute inset-x-3 top-[7.5rem]"
+            />
+          )}
+          {!listShown && (
+            <PlanMapControls
+              map={background ? map : null}
+              className="absolute top-[10.5rem] right-3"
+            />
+          )}
+        </div>
       </div>
-    </div>
+    </PlanLayerContext.Provider>
   );
 }

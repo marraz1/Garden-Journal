@@ -19,6 +19,7 @@ import {
   type PlanListInfo,
 } from "@/lib/plan/list-view";
 import { cn } from "@/lib/utils";
+import { usePlanLayer } from "./plan-layer-context";
 
 /** Rows shown per group before "Show all"; a search shows every match. */
 const COLLAPSED_ROWS = 8;
@@ -28,7 +29,7 @@ export interface PlanListProps {
   info?: Readonly<Record<string, PlanListInfo>>;
   /** Garden boundary area in m² (`gardens.area_m2`). */
   gardenAreaM2: number | null;
-  /** Active type filters; null/undefined = every type. */
+  /** Active type filters; null = every type. Omitted = follow the plan shell's filters. */
   visibleKinds?: ReadonlySet<ObjectKind> | null;
 }
 
@@ -37,7 +38,10 @@ export interface PlanListProps {
  * an area summary. Plain links, headings and lists so it works with keyboard
  * and screen readers. Filtering is client-side over precomputed strings.
  */
-export function PlanList({ objects, info, gardenAreaM2, visibleKinds }: PlanListProps) {
+export function PlanList({ objects, info, gardenAreaM2, visibleKinds: kindsProp }: PlanListProps) {
+  // Server-composed, so the shell's filter state arrives through context.
+  const layer = usePlanLayer();
+  const visibleKinds = kindsProp === undefined ? layer.visibleKinds : kindsProp;
   const t = useTranslations("planList");
   const tKind = useTranslations("objectKinds");
   const locale = useLocale();

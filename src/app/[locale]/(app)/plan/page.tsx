@@ -14,6 +14,7 @@ import {
   listPlanObjectInfo,
   listPlanObjects,
 } from "@/lib/queries/plan-objects";
+import { countKinds } from "@/lib/plan/filters";
 import { resolvePlanCamera } from "@/lib/plan/camera";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -61,6 +62,7 @@ async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) 
         zoom={camera.zoom}
         bearing={bearing}
         gardenVeil={garden.mapVeil}
+        kindCounts={countKinds(objects)}
         list={
           <PlanList
             objects={objects}

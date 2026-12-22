@@ -1,7 +1,10 @@
+import type { ObjectKind } from "@/db/schema";
+import { OBJECT_CATALOG } from "@/lib/garden-objects";
+
 /**
  * Per-user, per-garden plan preferences in localStorage (`gj:plan:<gardenId>`,
- * R3.3). The filters story shares this key, so writes merge into whatever is
- * stored and keep fields this module does not know about.
+ * R3.3). Writes merge into whatever is stored and keep fields this module does
+ * not know about.
  */
 export const planPrefsKey = (gardenId: string) => `gj:plan:${gardenId}`;
 
@@ -12,6 +15,16 @@ export interface PlanPrefs {
   background?: boolean;
   /** Show object names on the map (R2.3); absent = off. */
   showNames?: boolean;
+  /**
+   * Types the user switched off (R3.1). Stored as the hidden set, not the
+   * visible one, so a type that appears later is on by default.
+   */
+  hiddenKinds?: ObjectKind[];
+}
+
+/** The derived lawn is the ground of the plan, not a filterable type. */
+export function isFilterableKind(k: string): k is ObjectKind {
+  return Object.hasOwn(OBJECT_CATALOG, k) && k !== "lawn";
 }
 
 function parseObject(raw: string | null): Record<string, unknown> {
@@ -35,6 +48,12 @@ export function parsePlanPrefs(raw: string | null): PlanPrefs {
   }
   if (typeof o.background === "boolean") prefs.background = o.background;
   if (typeof o.showNames === "boolean") prefs.showNames = o.showNames;
+  if (Array.isArray(o.hiddenKinds)) {
+    const kinds = o.hiddenKinds.filter(
+      (k): k is ObjectKind => typeof k === "string" && isFilterableKind(k),
+    );
+    prefs.hiddenKinds = [...new Set(kinds)];
+  }
   return prefs;
 }
 
