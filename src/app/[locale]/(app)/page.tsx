@@ -1,20 +1,24 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { CalendarCheck, Images, Leaf, Map, Sprout } from "lucide-react";
+import { CalendarCheck, Images } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getActiveGarden } from "@/lib/gardens";
+import { requireGardenAccess } from "@/lib/guards";
 import { getDashboardData } from "@/lib/queries/dashboard";
-import { TaskCheckbox } from "@/components/tasks/task-checkbox";
+import { getHomeData } from "@/lib/queries/home";
+import { GardenOverview } from "@/components/home/garden-overview";
+import { HarvestSoon } from "@/components/home/harvest-soon";
+import { StartPlot } from "@/components/home/start-plot";
+import { TodayTasks } from "@/components/home/today-tasks";
 
 export default async function DashboardPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
 
   const garden = await getActiveGarden();
-  if (!garden) return <EmptyState />;
+  if (!garden) return <StartPlot />;
 
   return (
     <section className="flex flex-col gap-4 py-2">
@@ -28,63 +32,34 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
 async function DashboardGrid({ gardenId, locale }: { gardenId: string; locale: string }) {
   const t = await getTranslations("dashboard");
   const tTasks = await getTranslations("tasks");
-  const data = await getDashboardData(gardenId, locale);
-
-  const dateFormatter = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
-  const formatDay = (iso: string) => dateFormatter.format(new Date(`${iso}T12:00:00Z`));
+  // Authorise first: both loaders below are garden-scoped, this is the explicit gate.
+  await requireGardenAccess(gardenId, "view");
+  const [data, home] = await Promise.all([
+    getDashboardData(gardenId, locale),
+    getHomeData(gardenId, locale),
+  ]);
 
   return (
-    // Bento grid: the day's work gets the biggest tile, everything else is a glance.
+    // Bento grid: overview first (map + counts), then the day's work, then glances.
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <Tile className="col-span-2 sm:col-span-4" href="/tasks" icon={CalendarCheck}>
-        <TileTitle>{t("todayTasks")}</TileTitle>
+      <GardenOverview
+        summary={home.summary}
+        sketch={home.sketch}
+        areaM2={home.areaM2}
+        isV2={home.isV2}
+        legacyCounts={data.counts}
+        canEdit={home.canEdit}
+      />
 
-        {data.todayTasks.length === 0 ? (
-          <p className="py-2 text-sm text-muted-foreground">{t("noTasksToday")}</p>
-        ) : (
-          <ul className="-mx-1 divide-y divide-border/70">
-            {data.todayTasks.map((task) => (
-              <li key={task.id} className="flex items-center gap-3 px-1 py-2.5">
-                <TaskCheckbox taskId={task.id} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[0.95rem] font-medium">{task.title}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {[task.bedName, task.dueDate < data.today ? tTasks("overdue") : null]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Tile>
+      <TodayTasks tasks={home.todayTasks} today={home.today} canEdit={home.canEdit} />
 
       <Tile href="/tasks" icon={CalendarCheck}>
         <TileTitle>{t("weekTasks")}</TileTitle>
         <TileNumber>{data.weekTaskCount}</TileNumber>
         {data.overdueCount > 0 && (
-          <span className="text-xs font-medium text-destructive">
+          <span className="text-sm font-medium text-destructive">
             {tTasks("overdue")}: {data.overdueCount}
           </span>
-        )}
-      </Tile>
-
-      <Tile className="col-span-1 sm:col-span-2" href="/plan" icon={Leaf}>
-        <TileTitle>{t("upcomingHarvest")}</TileTitle>
-        {data.upcomingHarvests.length === 0 ? (
-          <p className="text-sm text-muted-foreground">—</p>
-        ) : (
-          <ul className="flex flex-col gap-1.5">
-            {data.upcomingHarvests.slice(0, 3).map((harvest) => (
-              <li key={harvest.id} className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="truncate font-medium">{harvest.name}</span>
-                <span className="shrink-0 text-xs font-semibold text-harvest">
-                  {formatDay(harvest.date)}
-                </span>
-              </li>
-            ))}
-          </ul>
         )}
       </Tile>
 
@@ -101,17 +76,11 @@ async function DashboardGrid({ gardenId, locale }: { gardenId: string; locale: s
             />
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">—</p>
+          <p className="text-base text-muted-foreground">—</p>
         )}
       </Tile>
 
-      <Tile className="col-span-2 sm:col-span-1" href="/plan" icon={Map}>
-        <TileTitle>{t("gardenSummary")}</TileTitle>
-        <p className="text-sm font-medium">{t("bedsCount", { count: data.counts.beds })}</p>
-        <p className="text-sm text-muted-foreground">
-          {t("plantsCount", { count: data.counts.plants })}
-        </p>
-      </Tile>
+      <HarvestSoon items={home.harvest} today={home.today} />
     </div>
   );
 }
@@ -153,27 +122,11 @@ function TileNumber({ children }: { children: React.ReactNode }) {
 function DashboardSkeleton() {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <Skeleton className="col-span-2 h-56 rounded-2xl sm:col-span-4" />
       <Skeleton className="col-span-2 h-44 rounded-2xl sm:col-span-4" />
       <Skeleton className="h-28 rounded-2xl" />
-      <Skeleton className="h-28 rounded-2xl sm:col-span-2" />
       <Skeleton className="h-28 rounded-2xl" />
+      <Skeleton className="col-span-2 h-28 rounded-2xl" />
     </div>
-  );
-}
-
-async function EmptyState() {
-  const t = await getTranslations("dashboard");
-
-  return (
-    <section className="mx-auto flex max-w-sm flex-col items-center gap-5 py-16 text-center">
-      <span className="flex size-16 items-center justify-center rounded-3xl bg-primary/12 text-primary">
-        <Sprout className="size-8" aria-hidden />
-      </span>
-      <h1 className="text-xl font-semibold">{t("emptyTitle")}</h1>
-      <p className="text-balance text-muted-foreground">{t("emptyBody")}</p>
-      <Button asChild size="touch">
-        <Link href="/gardens/new">{t("createGarden")}</Link>
-      </Button>
-    </section>
   );
 }
