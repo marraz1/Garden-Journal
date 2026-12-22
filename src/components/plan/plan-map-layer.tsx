@@ -1,6 +1,15 @@
 "use client";
 
-import { Component, lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { readMapsConfigFromEnv, type MapsConfig } from "@/lib/maps/config";
 import { resolveLayerStatus, type MapStatusState } from "@/lib/maps/status";
 import { MapStatusContext } from "./map-status-context";
@@ -84,6 +93,16 @@ export function PlanMapLayer({
   );
 
   const layer = resolveLayerStatus({ showBackground, hasKey: config !== null, scene });
+  const unavailable = layer.status === "unavailable";
+
+  // A map that exists but was rejected afterwards (bad key / referrer, found out
+  // via gm_authFailure) is dead weight: Google paints its own grey error over it.
+  // Hide it and report no map, so the plan behaves as in the no-map state (the
+  // object layer takes taps, zoom controls go inert) instead of driving a broken map.
+  const [liveMap, setLiveMap] = useState<google.maps.Map | null>(null);
+  useEffect(() => {
+    onMapChange?.(unavailable ? null : liveMap);
+  }, [onMapChange, unavailable, liveMap]);
   const renderMap = showBackground && config !== null;
 
   return (
@@ -91,7 +110,9 @@ export function PlanMapLayer({
       <div className="relative size-full overflow-hidden">
         {renderMap && (
           <div
-            className={backgroundHidden ? "invisible absolute inset-0" : "absolute inset-0"}
+            className={
+              backgroundHidden || unavailable ? "invisible absolute inset-0" : "absolute inset-0"
+            }
             style={{ bottom: insetBottom }}
           >
             <SceneBoundary onError={onSceneCrash}>
@@ -104,7 +125,7 @@ export function PlanMapLayer({
                   pinTilt={pinTilt}
                   veilOpacity={veilOpacity}
                   scaleControl={scaleControl}
-                  onMapChange={onMapChange}
+                  onMapChange={onMapChange ? setLiveMap : undefined}
                   onStatusChange={onStatusChange}
                 />
               </Suspense>
