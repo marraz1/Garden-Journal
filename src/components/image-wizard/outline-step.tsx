@@ -2,7 +2,7 @@
 
 import { Undo2Icon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useMemo, useState, type PointerEvent } from "react";
+import { useCallback, useMemo, useState, type PointerEvent, type ReactNode } from "react";
 import { BoundaryEditor } from "@/components/boundary/boundary-editor";
 import { ImageViewport } from "@/components/plan/image-viewport";
 import { usePageScrollLock } from "@/components/plan/use-page-scroll-lock";
@@ -22,12 +22,14 @@ import {
 import type { LngLat } from "@/lib/geo";
 import type { ImageCamera } from "@/lib/plan/image-camera";
 import type { PreparedBackground } from "@/lib/images";
+import { cn } from "@/lib/utils";
 import { ImageLoupe } from "./image-loupe";
 import { useCameraTick } from "./use-camera-tick";
 import { useThrottled } from "./use-throttled";
 import { WizardActions, WizardNav } from "./wizard-nav";
 
 const ANNOUNCE_MS = 1000;
+const noop = () => {};
 
 /**
  * Wizard step 3: outline the plot on the picture, reusing `BoundaryEditor`
@@ -47,13 +49,26 @@ export function OutlineStep({
   onRing,
   onBack,
   onNext,
+  className,
+  nav,
+  notice,
+  footer,
 }: {
-  image: PreparedBackground;
+  /** Only what is drawn: Settings passes the stored picture, which has no `File`. */
+  image: Pick<PreparedBackground, "previewUrl" | "widthPx" | "heightPx">;
   mpp: number;
   ringPx: PixelPoint[] | null;
   onRing: (ring: PixelPoint[]) => void;
-  onBack: () => void;
-  onNext: () => void;
+  onBack?: () => void;
+  onNext?: () => void;
+  /** Overrides the wizard's fixed height (Settings fills its own dialog). */
+  className?: string;
+  /** Replaces the "Step 3 of 4" header. */
+  nav?: ReactNode;
+  /** Extra message in the scrolling part, after the outline's own errors. */
+  notice?: ReactNode;
+  /** Replaces the Back/Next row; stays pinned below the scrolling part. */
+  footer?: ReactNode;
 }) {
   const t = useTranslations("imageWizard.outline");
   const tErr = useTranslations("errors");
@@ -82,7 +97,7 @@ export function OutlineStep({
   const error = assessment.status === "error" ? assessment.error : null;
 
   return (
-    <div className="flex h-[calc(100dvh-9rem)] min-h-[30rem] flex-col gap-3">
+    <div className={cn("flex h-[calc(100dvh-9rem)] min-h-[30rem] flex-col gap-3", className)}>
       <div className="relative min-h-40 flex-1 overflow-hidden rounded-3xl bg-muted">
         <ImageViewport
           src={image.previewUrl}
@@ -106,7 +121,7 @@ export function OutlineStep({
       <div className="flex max-h-[50%] flex-col gap-3 rounded-3xl border border-border/70 bg-card p-4 shadow-xl">
         {/* Only this part scrolls; Back/Next stay pinned below it. */}
         <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
-          <WizardNav step="outline" />
+          {nav === undefined ? <WizardNav step="outline" /> : nav}
           <p className="text-base text-muted-foreground">{t("hint")}</p>
           <OutlineMetrics assessment={assessment} announced={announced} locale={locale} />
           {error && (
@@ -135,8 +150,9 @@ export function OutlineStep({
               )}
             </div>
           )}
+          {notice}
         </div>
-        <WizardActions onBack={onBack} onNext={onNext} nextDisabled={!ok} />
+        {footer ?? <WizardActions onBack={onBack} onNext={onNext ?? noop} nextDisabled={!ok} />}
       </div>
     </div>
   );

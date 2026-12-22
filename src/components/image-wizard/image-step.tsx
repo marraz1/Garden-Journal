@@ -2,7 +2,7 @@
 
 import { ImageIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRef, useState, type DragEvent } from "react";
+import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   prepareBackgroundImage,
@@ -24,10 +24,16 @@ export function ImageStep({
   onImage,
   onNext,
   prepare = prepareBackgroundImage,
+  nav,
+  footer,
 }: {
   image: PreparedBackground | null;
   onImage: (image: PreparedBackground) => void;
-  onNext: () => void;
+  onNext?: () => void;
+  /** Replaces the "Step 1 of 4" header. */
+  nav?: ReactNode;
+  /** Replaces the Next row; sticks to the bottom of the scrolling dialog it sits in. */
+  footer?: ReactNode;
   /** Override for tests (jsdom cannot decode images). */
   prepare?: (file: File) => Promise<PreparedBackground>;
 }) {
@@ -69,7 +75,7 @@ export function ImageStep({
 
   return (
     <section className="mx-auto flex w-full max-w-md flex-col gap-4 py-4">
-      <WizardNav step="image" />
+      {nav === undefined ? <WizardNav step="image" /> : nav}
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <p className="text-base text-muted-foreground">{t("hint")}</p>
 
@@ -141,7 +147,11 @@ export function ImageStep({
         </p>
       )}
 
-      <WizardActions onNext={onNext} nextDisabled={!image || busy} />
+      {footer ? (
+        <div className="sticky bottom-0 -mx-1 bg-background px-1 pt-2 pb-1">{footer}</div>
+      ) : (
+        <WizardActions onNext={onNext ?? (() => {})} nextDisabled={!image || busy} />
+      )}
     </section>
   );
 }

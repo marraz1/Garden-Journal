@@ -7,9 +7,12 @@ import { listInvites } from "@/lib/queries/invites";
 import { GardenForm } from "@/components/garden/garden-form";
 import { MembersPanel } from "@/components/garden/members-panel";
 import { DeleteGardenButton } from "@/components/garden/delete-garden-button";
+import { ImagePlotSection } from "@/components/settings/image-plot-section";
 import { PlotSection } from "@/components/settings/plot-section";
 import { GeneralSettingsForm } from "@/components/settings/general-settings-form";
 import { ringFromStoredBoundary } from "@/lib/garden-settings";
+import { backgroundPathnameOf } from "@/lib/image-settings";
+import { resolveImagePlan } from "@/lib/plan/image-garden";
 import { can } from "@/lib/permissions";
 import { Separator } from "@/components/ui/separator";
 import { Link } from "@/i18n/navigation";
@@ -60,21 +63,39 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
       ? { lat: garden.originLat, lng: garden.originLng }
       : null;
 
+  // An image garden edits its outline over the picture; it never loads Google Maps.
+  const plan = resolveImagePlan(garden);
+  const image = plan
+    ? { ...plan, pathname: backgroundPathnameOf(plan.src, garden.backgroundPathname) }
+    : null;
+
   return (
     <section className="flex flex-col gap-8 py-2">
       <h1 className="text-2xl font-semibold">{t("settings")}</h1>
 
       {ring && (
         <>
-          <PlotSection
-            gardenId={garden.id}
-            ring={ring}
-            areaM2={garden.areaM2 === null ? null : Number(garden.areaM2)}
-            address={garden.address}
-            origin={origin}
-            bearingDeg={garden.bearingDeg ?? 0}
-            canManage={canManage}
-          />
+          {image ? (
+            <ImagePlotSection
+              gardenId={garden.id}
+              userId={user.id}
+              ring={ring}
+              areaM2={garden.areaM2 === null ? null : Number(garden.areaM2)}
+              address={garden.address}
+              image={image}
+              canManage={canManage}
+            />
+          ) : (
+            <PlotSection
+              gardenId={garden.id}
+              ring={ring}
+              areaM2={garden.areaM2 === null ? null : Number(garden.areaM2)}
+              address={garden.address}
+              origin={origin}
+              bearingDeg={garden.bearingDeg ?? 0}
+              canManage={canManage}
+            />
+          )}
           <Separator />
           {canManage && (
             <>
