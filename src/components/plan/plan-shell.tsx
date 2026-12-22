@@ -11,6 +11,7 @@ import { PlanBackgroundMenu } from "./plan-background-menu";
 import { cn } from "@/lib/utils";
 import { PlanFilters } from "./plan-filters";
 import { PlanLayerContext } from "./plan-layer-context";
+import { PlanModeContext, type PlanMode } from "./plan-mode-context";
 import { PlanMapControls } from "./plan-map-controls";
 import { PlanMapLayer } from "./plan-map-layer";
 import { PlanViewToggle, type PlanView } from "./plan-view-toggle";
@@ -61,6 +62,11 @@ export function PlanShell({
   usePageScrollLock();
 
   const [view, setView] = useState<PlanView>("map");
+  const [mode, setMode] = useState<PlanMode>(null);
+  const modeState = useMemo(() => ({ mode, setMode }), [mode]);
+  // Quick mark (and later the draw modes) own the screen: the map is always shown
+  // and the browse chrome (view switch, filters, background menu) steps aside.
+  const placing = mode !== null;
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [prefs, updatePrefs] = usePlanPrefs(gardenId);
   const { resolvedTheme } = useTheme();
@@ -71,7 +77,7 @@ export function PlanShell({
     garden: gardenVeil,
     dark: resolvedTheme === "dark",
   });
-  const listShown = view === "list";
+  const listShown = view === "list" && !placing;
   const showNames = prefs.showNames ?? false;
   const hiddenKinds = prefs.hiddenKinds;
   const present = useMemo(() => chipKinds(kindCounts ?? {}), [kindCounts]);
@@ -88,72 +94,76 @@ export function PlanShell({
 
   return (
     <PlanLayerContext.Provider value={layerState}>
-      <div
-        data-testid="plan-shell"
-        className="fixed inset-x-0 top-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 overscroll-none bg-muted md:bottom-0 md:left-60"
-      >
-        <PlanMapLayer
-          showBackground={background}
-          backgroundHidden={listShown}
-          center={center}
-          zoom={zoom}
-          bearing={bearing}
-          pinTilt
-          veilOpacity={veil.explicit}
-          scaleControl
-          config={mapsConfig}
-          onMapChange={setMap}
-          noticeClassName="left-3 right-16 top-[10.5rem]"
+      <PlanModeContext.Provider value={modeState}>
+        <div
+          data-testid="plan-shell"
+          className="fixed inset-x-0 top-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 overscroll-none bg-muted md:bottom-0 md:left-60"
         >
-          {children}
-        </PlanMapLayer>
-
-        {listShown && (
-          <section
-            aria-label={t("listTitle")}
-            data-testid="plan-list"
-            className={cn(
-              "absolute inset-0 z-[25] overflow-y-auto overscroll-contain bg-background px-4 pb-6",
-              // Chips end at 168px; without them the view switch row ends at 128px.
-              hasChips ? "pt-[11rem]" : "pt-32",
-            )}
+          <PlanMapLayer
+            showBackground={background}
+            backgroundHidden={listShown}
+            center={center}
+            zoom={zoom}
+            bearing={bearing}
+            pinTilt
+            veilOpacity={veil.explicit}
+            scaleControl
+            config={mapsConfig}
+            onMapChange={setMap}
+            noticeClassName="left-3 right-16 top-[10.5rem]"
           >
-            {list ?? (
-              <p className="text-center text-balance text-muted-foreground">{t("listEmpty")}</p>
-            )}
-          </section>
-        )}
+            {children}
+          </PlanMapLayer>
 
-        <div className="pointer-events-none absolute inset-0 z-30">
-          <div className="absolute inset-x-3 top-[4.5rem] flex items-start justify-between gap-2">
-            <PlanViewToggle view={view} onChange={setView} />
-            <PlanBackgroundMenu
-              background={background}
-              onBackgroundChange={(on) => updatePrefs({ background: on })}
-              veil={veil.value}
-              onVeilChange={(value) => updatePrefs({ veil: value })}
-              showNames={showNames}
-              onShowNamesChange={(on) => updatePrefs({ showNames: on })}
-            />
+          {listShown && (
+            <section
+              aria-label={t("listTitle")}
+              data-testid="plan-list"
+              className={cn(
+                "absolute inset-0 z-[25] overflow-y-auto overscroll-contain bg-background px-4 pb-6",
+                // Chips end at 168px; without them the view switch row ends at 128px.
+                hasChips ? "pt-[11rem]" : "pt-32",
+              )}
+            >
+              {list ?? (
+                <p className="text-center text-balance text-muted-foreground">{t("listEmpty")}</p>
+              )}
+            </section>
+          )}
+
+          <div className="pointer-events-none absolute inset-0 z-30">
+            {!placing && (
+              <div className="absolute inset-x-3 top-[4.5rem] flex items-start justify-between gap-2">
+                <PlanViewToggle view={view} onChange={setView} />
+                <PlanBackgroundMenu
+                  background={background}
+                  onBackgroundChange={(on) => updatePrefs({ background: on })}
+                  veil={veil.value}
+                  onVeilChange={(value) => updatePrefs({ veil: value })}
+                  showNames={showNames}
+                  onShowNamesChange={(on) => updatePrefs({ showNames: on })}
+                />
+              </div>
+            )}
+            {kindCounts && !placing && (
+              <PlanFilters
+                counts={kindCounts}
+                hidden={hiddenKinds ?? []}
+                onToggle={(kind) =>
+                  updatePrefs({ hiddenKinds: toggleHidden(hiddenKinds ?? [], kind) })
+                }
+                className="absolute inset-x-3 top-[7.5rem]"
+              />
+            )}
+            {!listShown && (
+              <PlanMapControls
+                map={background ? map : null}
+                className="absolute top-[10.5rem] right-3"
+              />
+            )}
           </div>
-          {kindCounts && (
-            <PlanFilters
-              counts={kindCounts}
-              hidden={hiddenKinds ?? []}
-              onToggle={(kind) =>
-                updatePrefs({ hiddenKinds: toggleHidden(hiddenKinds ?? [], kind) })
-              }
-              className="absolute inset-x-3 top-[7.5rem]"
-            />
-          )}
-          {!listShown && (
-            <PlanMapControls
-              map={background ? map : null}
-              className="absolute top-[10.5rem] right-3"
-            />
-          )}
         </div>
-      </div>
+      </PlanModeContext.Provider>
     </PlanLayerContext.Provider>
   );
 }

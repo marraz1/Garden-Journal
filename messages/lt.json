@@ -483,6 +483,25 @@
     "saveFailed": "Pakeitimas neišsaugotas ir buvo atšauktas.",
     "cornerHandle": "Keisti dydį: {name}, kampas {n}"
   },
+  "planQuickMark": {
+    "barLabel": "Greitas žymėjimas",
+    "title": {
+      "tree": "Žymite medžius",
+      "bush": "Žymite krūmus",
+      "plant": "Žymite augalus",
+      "other": "Žymite kitus objektus"
+    },
+    "marked": "Pažymėta {count} · rūšį ir kitas detales pridėsite vėliau",
+    "undo": "Atšaukti",
+    "done": "Baigti",
+    "saving": "Saugoma…",
+    "hint": "Bakstelėkite žemėlapį prie kiekvieno arba spauskite taikinio mygtuką žemėlapio centrui.",
+    "types": "Žymimas tipas",
+    "atCentre": "Pažymėti žemėlapio centre",
+    "saveFailed": "Neišsaugota. Žymės liko ekrane; spauskite „Baigti“ dar kartą.",
+    "undoFailed": "Paskutinės žymės atšaukti nepavyko.",
+    "lostOnLeave": "{count, plural, one {# žymė NEBUVO išsaugota.} few {# žymės NEBUVO išsaugotos.} other {# žymių NEBUVO išsaugota.}}"
+  },
   "errors": {
     "notFound": "Nerasta",
     "forbidden": "Neturite teisių šiam veiksmui",

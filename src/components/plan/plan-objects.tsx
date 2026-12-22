@@ -4,15 +4,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { updateObject } from "@/actions/objects";
+import { OBJECT_CATALOG } from "@/lib/garden-objects";
+import { toLocal } from "@/lib/geo";
 import { createCommitQueue } from "@/lib/plan/commit-queue";
 import { EMPTY_FACTS, type ObjectFacts } from "@/lib/plan/object-facts";
 import { patchForChange } from "@/lib/plan/object-gestures";
+import { freeSpotNear, marksAsObjects } from "@/lib/plan/quick-mark";
 import type { ObjectTransform, PlanObject } from "@/lib/plan/object-layer";
 import type { Geometry } from "@/lib/validation";
 import { usePlanLayer } from "./plan-layer-context";
+import { usePlanMode } from "./plan-mode-context";
 import { PlanObjectCard } from "./plan-object-card";
 import { PlanObjectHandles } from "./plan-object-handles";
 import { PlanObjectLayer, type PlanObjectLayerProps } from "./plan-object-layer";
+import { PlanQuickMark } from "./plan-quick-mark";
+import { useQuickMark } from "./use-quick-mark";
 
 export interface PlanObjectsProps {
   gardenId: string;
@@ -76,16 +82,36 @@ export function PlanObjects({
     });
   }
 
-  const { visibleKinds } = usePlanLayer();
+  const { map, visibleKinds } = usePlanLayer();
+
+  // Quick mark (V2-18): the shell owns the mode; editors only (the action re-checks).
+  const { mode, setMode } = usePlanMode();
+  const marking = canEdit && mode?.type === "mark" ? mode : null;
+  const quick = useQuickMark({
+    gardenId,
+    active: marking !== null,
+    kind: marking?.kind ?? null,
+    onFinished: useCallback(() => setMode(null), [setMode]),
+  });
+  const serverIds = useMemo(() => new Set(objects.map((o) => o.id)), [objects]);
+  const markObjects = useMemo(
+    () => marksAsObjects(quick.marks, serverIds),
+    [quick.marks, serverIds],
+  );
+
   const shown = useMemo(
     () =>
       objects
         .filter((o) => !visibleKinds || visibleKinds.has(o.kind))
-        .map((o) => (overrides[o.id] ? { ...o, geometry: overrides[o.id].geometry } : o)),
-    [objects, overrides, visibleKinds],
+        .map((o) => (overrides[o.id] ? { ...o, geometry: overrides[o.id].geometry } : o))
+        // Fresh marks are shown whatever the type filters say.
+        .concat(markObjects),
+    [objects, overrides, visibleKinds, markObjects],
   );
   // A type switched off while its object is open closes the card and handles.
   if (selectedId && !shown.some((o) => o.id === selectedId)) setSelectedId(null);
+  // Marking takes taps for placing; an open card makes no sense then.
+  if (marking && selectedId) setSelectedId(null);
   const selected = selectedId ? (shown.find((o) => o.id === selectedId) ?? null) : null;
 
   const fail = useRef<(id: string, error: string) => void>(() => {});
@@ -181,6 +207,19 @@ export function PlanObjects({
     ? (selected.name ?? facts[selected.id]?.catalogName ?? kinds(selected.kind))
     : "";
 
+  const placeAtCentre = () => {
+    if (!marking) return;
+    const c = map?.getCenter?.();
+    const ll = c ? { lat: c.lat(), lng: c.lng() } : initialCamera.center;
+    const [x, y] = toLocal([ll.lng, ll.lat], origin);
+    const step = Math.max(
+      0.5,
+      (OBJECT_CATALOG[marking.kind] as { defaultRadius: number }).defaultRadius * 2,
+    );
+    const [px, py] = freeSpotNear(quick.marks, x, y, step);
+    quick.place(px, py);
+  };
+
   const focusMove = () => {
     rootRef.current?.querySelector<HTMLElement>('[data-gj-handle="move"]')?.focus();
     setStatus(t("moveStarted", { name: label }));
@@ -193,8 +232,9 @@ export function PlanObjects({
         origin={origin}
         initialCamera={initialCamera}
         selectedId={selected?.id ?? null}
-        onSelect={setSelectedId}
-        onClearSelection={() => deselect(false)}
+        onSelect={marking ? undefined : setSelectedId}
+        onClearSelection={marking ? undefined : () => deselect(false)}
+        onPlace={marking ? quick.place : undefined}
         transformRef={transformRef}
       >
         {canEdit && selected && selected.kind !== "lawn" && (
@@ -212,6 +252,19 @@ export function PlanObjects({
       <p role="status" className="sr-only">
         {selected ? status : ""}
       </p>
+      {marking && (
+        <PlanQuickMark
+          kind={marking.kind}
+          count={quick.count}
+          busy={quick.busy}
+          error={quick.error}
+          canUndo={quick.count > 0}
+          onKind={(kind) => setMode({ type: "mark", kind })}
+          onUndo={() => void quick.undo()}
+          onDone={() => void quick.done()}
+          onPlaceAtCentre={placeAtCentre}
+        />
+      )}
       {selected && (
         <PlanObjectCard
           key={selected.id}
