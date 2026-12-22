@@ -135,6 +135,8 @@ export const progressLogSchema = z
     occurredAt: isoDate.optional().or(z.literal("")),
     bedId: z.string().min(1).nullable().optional(),
     plantId: z.string().min(1).nullable().optional(),
+    // V2: the map object the entry belongs to. Checked against the garden on create.
+    objectId: z.string().min(1).nullable().optional(),
     metrics: z.record(z.string().max(40), z.union([z.string().max(80), z.number()])).optional(),
     photos: z
       .array(
