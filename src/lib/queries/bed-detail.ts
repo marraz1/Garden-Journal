@@ -79,7 +79,9 @@ export async function getBedDetail(bedId: string, locale: string): Promise<BedDe
         status: tasks.status,
       })
       .from(tasks)
-      .where(and(eq(tasks.bedId, bedId), eq(tasks.status, "open")))
+      .where(
+        and(eq(tasks.bedId, bedId), eq(tasks.gardenId, bed.gardenId), eq(tasks.status, "open")),
+      )
       .orderBy(asc(tasks.dueDate))
       .limit(20),
 
@@ -95,7 +97,7 @@ export async function getBedDetail(bedId: string, locale: string): Promise<BedDe
         progressPhotos,
         and(eq(progressPhotos.logId, progressLogs.id), eq(progressPhotos.isCover, true)),
       )
-      .where(eq(progressLogs.bedId, bedId))
+      .where(and(eq(progressLogs.bedId, bedId), eq(progressLogs.gardenId, bed.gardenId)))
       .orderBy(desc(progressLogs.occurredAt))
       .limit(12),
   ]);
