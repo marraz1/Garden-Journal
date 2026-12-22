@@ -360,6 +360,71 @@
     "afterCreate": "Medžius, lysves ir šiltnamį pažymėsite plane — tai užtruks kelias minutes.",
     "noBoundary": "Pirmiausia apibrėžkite sklypo ribas."
   },
+  "imageWizard": {
+    "image": {
+      "title": "Įkelkite sklypo paveikslėlį",
+      "hint": "Tinka palydovinė nuotrauka, drono kadras, eskizo ar plano nuskaitymas. Toliau nurodysite, kokio jis dydžio.",
+      "choose": "Pasirinkti paveikslėlį",
+      "replace": "Pasirinkti kitą paveikslėlį",
+      "drop": "arba nutempkite failą čia",
+      "dropActive": "Paleiskite, kad pasirinktumėte paveikslėlį",
+      "preparing": "Ruošiamas paveikslėlis…",
+      "previewLabel": "Pasirinkto paveikslėlio peržiūra",
+      "size": "{width} × {height} px",
+      "formats": "JPEG, PNG arba WebP. Didelius paveikslėlius sumažinsime už jus."
+    },
+    "scale": {
+      "title": "Nustatykite mastelį",
+      "hint": "Nurodykite, kokio dydžio kas nors paveikslėlyje yra iš tikrųjų.",
+      "modeLabel": "Kaip norite nustatyti mastelį?",
+      "modeLine": "Pamatuoti žinomą ilgį",
+      "modeWidth": "Žinau paveikslėlio plotį",
+      "lineHint": "Nutempkite abu linijos galus ant to, ko ilgį žinote, pavyzdžiui, tvoros ar sienos, ir įveskite tikrąjį jos ilgį.",
+      "lineEndA": "Matavimo linijos pradžia",
+      "lineEndB": "Matavimo linijos pabaiga",
+      "lineEndHint": "Nutempkite arba pastumkite rodyklių klavišais. Laikydami Shift, stumsite didesniais žingsniais.",
+      "lengthLabel": "Tikrasis linijos ilgis metrais",
+      "lengthHint": "Pavyzdžiui, 12,5",
+      "pxDetails": "Vietoj to įvesti linijos ilgį pikseliais",
+      "pxLabel": "Linijos ilgis paveikslėlio pikseliais",
+      "pxHint": "Linijos pradžia ir kryptis nesikeičia.",
+      "pxInvalid": "Linija išeitų už paveikslėlio ribų. Įveskite trumpesnį ilgį.",
+      "lineSummary": "Linija paveikslėlyje yra {px} px ilgio.",
+      "widthLabel": "Tikrasis viso paveikslėlio plotis metrais",
+      "widthHint": "Aukštis apskaičiuojamas pagal paveikslėlio proporcijas.",
+      "derivedHeight": "Aukštis: {height} m",
+      "result": "Paveikslėlis apima {width} × {height} m. Vienas pikselis yra {cm} cm.",
+      "resultPending": "Įveskite ilgį, kad pamatytumėte mastelį."
+    },
+    "scaleErrors": {
+      "imageSizeInvalid": "Paveikslo dydis netinkamas. Pasirinkite kitą paveikslėlį.",
+      "referenceInvalid": "Matavimo linija netinkama. Nutempkite jos galus ant paveikslėlio.",
+      "referenceTooShort": "Linija per trumpa. Ji turi būti bent {minPx} px ilgio.",
+      "referenceOutsideImage": "Abu linijos galai turi būti paveikslėlyje.",
+      "lengthInvalid": "Įveskite tikrąjį linijos ilgį metrais, pavyzdžiui, 12,5.",
+      "widthInvalid": "Įveskite paveikslėlio plotį nuo {min} iki {max} m.",
+      "scaleOutOfRange": "Tokie matmenys neįmanomi. Paveikslėlis gali būti ne didesnis kaip {max} m kiekvienu kraštu, o vienas pikselis turi būti nuo 1 mm iki 20 m.",
+      "ringInvalid": "Kontūras netinkamas.",
+      "ringOutsideImage": "Kontūras turi likti paveikslėlyje.",
+      "urlInvalid": "Paveikslo nuoroda netinkama. Įkelkite jį iš naujo."
+    },
+    "outline": {
+      "title": "Apibrėžkite sklypo ribas",
+      "hint": "Tempkite kampus, kad kontūras sektų sklypo kraštą. Bakstelėkite +, kad pridėtumėte kampą, ilgai spauskite kampą, kad jį pašalintumėte. Kontūras lieka paveikslėlio viduje.",
+      "tooLargeHint": "Kontūras didesnis nei {max} ha. Apibrėžkite tik savo sklypą, ne visą paveikslėlį, arba patikrinkite mastelį."
+    },
+    "review": {
+      "title": "Peržiūra ir pavadinimas",
+      "previewLabel": "Jūsų paveikslėlis su kontūru",
+      "summaryScale": "Mastelis: 1 px = {cm} cm · paveikslėlis {width} × {height} m",
+      "addressLabel": "Adresas (nebūtinas)",
+      "addressHint": "Laisvas tekstas, tik jūsų žiniai.",
+      "nameHint": "Vėliau galėsite pakeisti.",
+      "uploading": "Keliamas paveikslėlis…",
+      "incomplete": "Kažko trūksta. Grįžkite ir patikrinkite paveikslėlį, mastelį ir kontūrą.",
+      "uploadFailed": "Paveikslo įkelti nepavyko. Patikrinkite ryšį ir bandykite dar kartą."
+    }
+  },
   "boundaryEditor": {
     "regionLabel": "Sklypo riba",
     "cornerLabel": "{n} kampas iš {total}",

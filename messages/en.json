@@ -360,6 +360,71 @@
     "afterCreate": "You will mark trees, beds and a greenhouse in the plan. It takes a few minutes.",
     "noBoundary": "Outline your plot first."
   },
+  "imageWizard": {
+    "image": {
+      "title": "Upload a picture of your plot",
+      "hint": "A satellite screenshot, a drone photo or a scan of a sketch or plan all work. Next you will tell us how big it is.",
+      "choose": "Choose a picture",
+      "replace": "Choose a different picture",
+      "drop": "or drop a file here",
+      "dropActive": "Drop the picture to use it",
+      "preparing": "Preparing the picture…",
+      "previewLabel": "Preview of the chosen picture",
+      "size": "{width} × {height} px",
+      "formats": "JPEG, PNG or WebP. Large pictures are shrunk for you."
+    },
+    "scale": {
+      "title": "Set the scale",
+      "hint": "Tell us how big something in the picture really is.",
+      "modeLabel": "How do you want to set the scale?",
+      "modeLine": "Measure a known length",
+      "modeWidth": "I know the picture's width",
+      "lineHint": "Drag the two ends onto something whose length you know, like a fence or a wall, then type its real length.",
+      "lineEndA": "Start of the measuring line",
+      "lineEndB": "End of the measuring line",
+      "lineEndHint": "Drag it, or nudge it with the arrow keys. Hold Shift for bigger steps.",
+      "lengthLabel": "Real length of the line, in metres",
+      "lengthHint": "For example 12.5",
+      "pxDetails": "Type the line length in pixels instead",
+      "pxLabel": "Line length in picture pixels",
+      "pxHint": "The start of the line and its direction stay as they are.",
+      "pxInvalid": "The line would leave the picture. Enter a shorter length.",
+      "lineSummary": "The line is {px} px long on the picture.",
+      "widthLabel": "Real width of the whole picture, in metres",
+      "widthHint": "The height follows from the proportions of the picture.",
+      "derivedHeight": "Height: {height} m",
+      "result": "The picture covers {width} × {height} m. One pixel is {cm} cm.",
+      "resultPending": "Enter a length to see the scale."
+    },
+    "scaleErrors": {
+      "imageSizeInvalid": "The picture size is not usable. Choose a different picture.",
+      "referenceInvalid": "The measuring line is not valid. Drag its ends onto the picture.",
+      "referenceTooShort": "The line is too short. It must be at least {minPx} px long.",
+      "referenceOutsideImage": "Both ends of the line must be on the picture.",
+      "lengthInvalid": "Enter the real length of the line in metres, for example 12.5.",
+      "widthInvalid": "Enter the picture's width between {min} and {max} m.",
+      "scaleOutOfRange": "These sizes are not possible. The picture can be at most {max} m on each side, and one pixel must be between 1 mm and 20 m.",
+      "ringInvalid": "The outline is not valid.",
+      "ringOutsideImage": "The outline must stay inside the picture.",
+      "urlInvalid": "The picture link is not valid. Upload it again."
+    },
+    "outline": {
+      "title": "Outline your plot",
+      "hint": "Drag the corners to follow the edge of your plot. Tap + to add a corner, press and hold a corner to remove it. The outline stays inside the picture.",
+      "tooLargeHint": "The outline is larger than {max} ha. Outline only your plot, not the whole picture, or check the scale."
+    },
+    "review": {
+      "title": "Review and name",
+      "previewLabel": "Your picture with the outline",
+      "summaryScale": "Scale: 1 px = {cm} cm · picture {width} × {height} m",
+      "addressLabel": "Address (optional)",
+      "addressHint": "Free text, for your own reference.",
+      "nameHint": "You can change it later.",
+      "uploading": "Uploading the picture…",
+      "incomplete": "Something is missing. Go back and check the picture, the scale and the outline.",
+      "uploadFailed": "The picture could not be uploaded. Check your connection and try again."
+    }
+  },
   "boundaryEditor": {
     "regionLabel": "Plot boundary",
     "cornerLabel": "Corner {n} of {total}",
