@@ -10,7 +10,7 @@ import { NAV_ITEMS } from "./nav-items";
  * Mobile bottom tab bar with a central quick-add button. Everything sits in the
  * thumb zone, which is where the design spec wants the primary actions.
  */
-export function BottomNav({ onQuickAdd }: { onQuickAdd: () => void }) {
+export function BottomNav({ onQuickAdd, canAdd }: { onQuickAdd: () => void; canAdd: boolean }) {
   const pathname = usePathname();
   const t = useTranslations("nav");
 
@@ -27,14 +27,16 @@ export function BottomNav({ onQuickAdd }: { onQuickAdd: () => void }) {
         ))}
 
         <li className="flex justify-center">
-          <button
-            type="button"
-            onClick={onQuickAdd}
-            aria-label={t("add")}
-            className="-mt-5 flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-transform focus-visible:ring-ring active:scale-95"
-          >
-            <Plus className="size-7" aria-hidden />
-          </button>
+          {canAdd && (
+            <button
+              type="button"
+              onClick={onQuickAdd}
+              aria-label={t("add")}
+              className="-mt-5 flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-transform focus-visible:ring-ring active:scale-95"
+            >
+              <Plus className="size-7" aria-hidden />
+            </button>
+          )}
         </li>
 
         {right.map((item) => (
