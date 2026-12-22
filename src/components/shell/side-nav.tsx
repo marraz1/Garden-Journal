@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "./nav-items";
 
 /** Desktop counterpart of the bottom tab bar. */
-export function SideNav({ onQuickAdd }: { onQuickAdd: () => void }) {
+export function SideNav({ onQuickAdd, canAdd }: { onQuickAdd: () => void; canAdd: boolean }) {
   const pathname = usePathname();
   const t = useTranslations("nav");
   const tc = useTranslations("common");
@@ -22,10 +22,12 @@ export function SideNav({ onQuickAdd }: { onQuickAdd: () => void }) {
         <span className="text-base font-semibold">{tc("appName")}</span>
       </Link>
 
-      <Button size="touch" onClick={onQuickAdd} className="justify-start">
-        <Plus className="size-5" aria-hidden />
-        {t("add")}
-      </Button>
+      {canAdd && (
+        <Button size="touch" onClick={onQuickAdd} className="justify-start">
+          <Plus className="size-5" aria-hidden />
+          {t("add")}
+        </Button>
+      )}
 
       <nav aria-label={t("dashboard")}>
         <ul className="flex flex-col gap-1">

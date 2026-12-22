@@ -349,6 +349,22 @@
   "map": {
     "unavailableNotice": "The map background is unavailable right now. The plan works without it."
   },
+  "addSheet": {
+    "markTitle": "What to mark?",
+    "markHint": "Pick a type, then tap the map.",
+    "addTitle": "Add",
+    "typesTitle": "Which object?",
+    "typesHint": "Pick a type; you will mark it on the plan.",
+    "typeList": "Object types",
+    "moreTypes": "More types",
+    "lessTypes": "Fewer types",
+    "newTask": "New task",
+    "newEntry": "New entry",
+    "newObject": "New object on plan",
+    "newBed": "New bed",
+    "back": "Back",
+    "close": "Close"
+  },
   "planShell": {
     "viewSwitch": "Plan view",
     "viewMap": "Map",
