@@ -165,7 +165,7 @@ export const inviteSchema = z.object({
 /* Map objects (V2) ------------------------------------------------------ */
 
 /** Coordinates are metres from the garden origin; the cap rejects garbage, not real plots. */
-const COORD_LIMIT_M = 10_000;
+export const COORD_LIMIT_M = 10_000;
 const coord = z.number().finite().min(-COORD_LIMIT_M).max(COORD_LIMIT_M);
 /** Smallest accepted radius, width, side or line length: 1 cm. Rejects 1e-300-style degenerates. */
 export const MIN_SIZE_M = 0.01;
