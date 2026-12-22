@@ -1,0 +1,164 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Real guards + permissions run; only the session, the DB and Vercel Blob are faked.
+const h = vi.hoisted(() => ({
+  session: null as { user: { id: string } } | null,
+  role: null as string | null,
+  onBefore: null as null | ((p: string, c: string | null) => Promise<unknown>),
+  throwIn: null as Error | null,
+  rethrow: false,
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/auth", () => ({ auth: async () => h.session }));
+vi.mock("@/db", () => ({
+  db: {
+    select: () => ({
+      from: () => ({
+        where: () => ({ limit: async () => (h.role ? [{ role: h.role }] : []) }),
+      }),
+    }),
+  },
+}));
+vi.mock("@vercel/blob/client", () => ({
+  handleUpload: async (opts: {
+    onBeforeGenerateToken: (p: string, c: string | null) => Promise<unknown>;
+  }) => {
+    h.onBefore = opts.onBeforeGenerateToken;
+    if (h.throwIn) throw h.throwIn;
+    if (h.rethrow) await opts.onBeforeGenerateToken(`gardens/${G}/a.jpg`, G);
+    return { type: "blob.generate-client-token", clientToken: "fake" };
+  },
+}));
+
+import { POST } from "./route";
+
+const G = "11111111-1111-4111-8111-111111111111";
+const G2 = "22222222-2222-4222-8222-222222222222";
+
+async function call(pathname: string, payload: string | null) {
+  await POST(new Request("http://x/api/blob/upload", { method: "POST", body: "{}" }));
+  return h.onBefore!(pathname, payload);
+}
+
+const bg = (gardenId?: string) => JSON.stringify({ kind: "background", gardenId });
+
+beforeEach(() => {
+  h.session = { user: { id: "u1" } };
+  h.role = null;
+});
+
+describe("progress photos (regression)", () => {
+  it("still issues the original policy for a bare garden id (editor)", async () => {
+    h.role = "editor";
+    await expect(call(`gardens/${G}/a.jpg`, G)).resolves.toEqual({
+      allowedContentTypes: ["image/jpeg", "image/png", "image/webp", "image/heic"],
+      maximumSizeInBytes: 8 * 1024 * 1024,
+      addRandomSuffix: true,
+    });
+  });
+  it("accepts the structured progress payload", async () => {
+    h.role = "owner";
+    await expect(
+      call(`gardens/${G}/a.jpg`, JSON.stringify({ kind: "progress", gardenId: G })),
+    ).resolves.toMatchObject({ maximumSizeInBytes: 8 * 1024 * 1024 });
+  });
+  it("rejects a viewer, a non-member and anonymous", async () => {
+    h.role = "viewer";
+    await expect(call(`gardens/${G}/a.jpg`, G)).rejects.toThrow();
+    h.role = null;
+    await expect(call(`gardens/${G}/a.jpg`, G)).rejects.toThrow();
+    h.session = null;
+    await expect(call(`gardens/${G}/a.jpg`, G)).rejects.toThrow();
+  });
+});
+
+describe("background, new garden", () => {
+  it("issues the background policy for a signed-in user with their own prefix", async () => {
+    await expect(call("backgrounds/u1/a.jpg", bg())).resolves.toEqual({
+      allowedContentTypes: ["image/jpeg", "image/png", "image/webp"],
+      maximumSizeInBytes: 4 * 1024 * 1024,
+      addRandomSuffix: true,
+    });
+  });
+  it("rejects anonymous", async () => {
+    h.session = null;
+    await expect(call("backgrounds/u1/a.jpg", bg())).rejects.toThrow("Not signed in");
+  });
+  it("rejects a wrong, missing or foreign path prefix", async () => {
+    for (const p of [
+      `gardens/${G}/a.jpg`,
+      "a.jpg",
+      "backgrounds/u2/a.jpg",
+      "backgrounds/u1/../u2/a",
+    ]) {
+      await expect(call(p, bg())).rejects.toThrow("badPath");
+    }
+  });
+  it("ignores a userId claimed in the payload", async () => {
+    const payload = JSON.stringify({ kind: "background", userId: "u2" });
+    await expect(call("backgrounds/u2/a.jpg", payload)).rejects.toThrow("badPath");
+  });
+  it("rejects an unusable payload", async () => {
+    await expect(call("backgrounds/u1/a.jpg", "{bad")).rejects.toThrow("badPayload");
+  });
+});
+
+describe("background, replace (owner only)", () => {
+  it("allows the owner", async () => {
+    h.role = "owner";
+    await expect(call("backgrounds/u1/a.jpg", bg(G))).resolves.toMatchObject({
+      maximumSizeInBytes: 4 * 1024 * 1024,
+    });
+  });
+  it("rejects editor and viewer", async () => {
+    for (const role of ["editor", "viewer"]) {
+      h.role = role;
+      await expect(call("backgrounds/u1/a.jpg", bg(G))).rejects.toThrow("Insufficient");
+    }
+  });
+  it("rejects a non-member as not found, and anonymous", async () => {
+    h.role = null;
+    await expect(call("backgrounds/u1/a.jpg", bg(G))).rejects.toThrow("Garden not found");
+    h.session = null;
+    await expect(call("backgrounds/u1/a.jpg", bg(G))).rejects.toThrow("Not signed in");
+  });
+  it("still enforces the path prefix for an owner", async () => {
+    h.role = "owner";
+    await expect(call("backgrounds/u2/a.jpg", bg(G))).rejects.toThrow("badPath");
+  });
+});
+
+describe("progress path scope", () => {
+  it("rejects an editor writing under another user's backgrounds or another garden", async () => {
+    h.role = "editor";
+    for (const p of ["backgrounds/u2/x.jpg", `gardens/${G2}/x.jpg`, `gardens/${G}/../x.jpg`]) {
+      await expect(call(p, G)).rejects.toThrow("badPath");
+    }
+  });
+});
+
+describe("error handling", () => {
+  it("returns 400 JSON for a malformed body instead of throwing", async () => {
+    const res = await POST(
+      new Request("http://x/api/blob/upload", { method: "POST", body: "{bad" }),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Upload failed" });
+  });
+  it("does not echo unknown (e.g. database) errors", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    h.throwIn = new Error('relation "garden_member" does not exist');
+    const res = await POST(new Request("http://x/api/blob/upload", { method: "POST", body: "{}" }));
+    h.throwIn = null;
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(await res.json())).not.toContain("garden_member");
+  });
+  it("keeps the distinguishable guard messages", async () => {
+    h.role = null;
+    h.rethrow = true;
+    const res = await POST(new Request("http://x/api/blob/upload", { method: "POST", body: "{}" }));
+    h.rethrow = false;
+    expect(await res.json()).toEqual({ error: "Garden not found" });
+  });
+});
