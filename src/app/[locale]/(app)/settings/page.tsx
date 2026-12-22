@@ -7,6 +7,10 @@ import { listInvites } from "@/lib/queries/invites";
 import { GardenForm } from "@/components/garden/garden-form";
 import { MembersPanel } from "@/components/garden/members-panel";
 import { DeleteGardenButton } from "@/components/garden/delete-garden-button";
+import { PlotSection } from "@/components/settings/plot-section";
+import { GeneralSettingsForm } from "@/components/settings/general-settings-form";
+import { ringFromStoredBoundary } from "@/lib/garden-settings";
+import { can } from "@/lib/permissions";
 import { Separator } from "@/components/ui/separator";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
@@ -25,6 +29,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
 
   const t = await getTranslations("garden");
   const tDash = await getTranslations("dashboard");
+  const tSettings = await getTranslations("gardenSettings");
 
   const active = await getActiveGarden();
   if (!active) {
@@ -47,11 +52,47 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
 
   if (!garden) return null;
 
+  // V2 gardens carry a boundary; V1 gardens keep the grid/area form until migrated.
+  const ring = ringFromStoredBoundary(garden.boundary);
+  const canManage = can(role, "manageGarden");
+  const origin =
+    garden.originLat !== null && garden.originLng !== null
+      ? { lat: garden.originLat, lng: garden.originLng }
+      : null;
+
   return (
     <section className="flex flex-col gap-8 py-2">
       <h1 className="text-2xl font-semibold">{t("settings")}</h1>
 
-      {role === "owner" && (
+      {ring && (
+        <>
+          <PlotSection
+            gardenId={garden.id}
+            ring={ring}
+            areaM2={garden.areaM2 === null ? null : Number(garden.areaM2)}
+            address={garden.address}
+            origin={origin}
+            bearingDeg={garden.bearingDeg ?? 0}
+            canManage={canManage}
+          />
+          <Separator />
+          {canManage && (
+            <>
+              <GeneralSettingsForm
+                gardenId={garden.id}
+                defaults={{
+                  name: garden.name,
+                  address: garden.address,
+                  mapVeil: garden.mapVeil ?? 55,
+                }}
+              />
+              <Separator />
+            </>
+          )}
+        </>
+      )}
+
+      {!ring && role === "owner" && (
         <>
           <div className="max-w-md">
             <GardenForm
@@ -81,7 +122,12 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
       {role === "owner" && (
         <>
           <Separator />
-          <DeleteGardenButton gardenId={garden.id} />
+          <section aria-labelledby="danger-title" className="flex flex-col gap-3">
+            <h2 id="danger-title" className="text-xl font-semibold text-destructive">
+              {tSettings("dangerTitle")}
+            </h2>
+            <DeleteGardenButton gardenId={garden.id} />
+          </section>
         </>
       )}
     </section>

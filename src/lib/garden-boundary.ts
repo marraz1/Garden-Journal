@@ -8,7 +8,7 @@
  * issue messages).
  */
 import { z } from "zod";
-import { validateBoundary, type GeoOrigin, type LngLat } from "@/lib/geo";
+import { toLocal, validateBoundary, type GeoOrigin, type LngLat } from "@/lib/geo";
 
 /** Same limits as the V1 garden form (`gardenSchema`). */
 export const GARDEN_NAME_MAX = 80;
@@ -94,6 +94,33 @@ export function originFromRing(ring: readonly LngLat[]): GeoOrigin {
   return { lng: wrapped, lat: (Math.min(...lats) + Math.max(...lats)) / 2 };
 }
 
+/**
+ * Sanity limits for an EDITED boundary (the origin is fixed, so plan objects
+ * are stored in metres from it). 5 km keeps the local-metre projection
+ * accurate and rejects "dragged the plot to another town"; 1 000 ha is far
+ * above any garden or allotment and rejects runaway shapes.
+ */
+export const MAX_ORIGIN_DISTANCE_M = 5000;
+export const MAX_BOUNDARY_AREA_M2 = 10_000_000;
+
+/**
+ * Pure limit check shared by the server action and the Settings editor, so
+ * the live verdict and the stored verdict cannot disagree. `ring` is open.
+ */
+export function boundaryLimitError(
+  ring: readonly LngLat[],
+  areaM2: number,
+  keepOrigin?: GeoOrigin | null,
+): "boundaryTooLarge" | "boundaryTooFar" | null {
+  if (areaM2 > MAX_BOUNDARY_AREA_M2) return "boundaryTooLarge";
+  if (keepOrigin) {
+    const c = originFromRing(ring);
+    const [x, y] = toLocal([c.lng, c.lat], keepOrigin);
+    if (Math.hypot(x, y) > MAX_ORIGIN_DISTANCE_M) return "boundaryTooFar";
+  }
+  return null;
+}
+
 export type BoundaryComputation =
   | {
       ok: true;
@@ -103,7 +130,10 @@ export type BoundaryComputation =
       /** Server-computed geodesic area, as the string Postgres `numeric` takes. */
       areaM2: string;
     }
-  | { ok: false; error: "boundaryInvalid" | "boundaryTooSmall" };
+  | {
+      ok: false;
+      error: "boundaryInvalid" | "boundaryTooSmall" | "boundaryTooLarge" | "boundaryTooFar";
+    };
 
 /**
  * Validates a parsed boundary and derives everything persisted from it. The
@@ -123,6 +153,8 @@ export function computeBoundary(
       error: result.error === "tooSmall" ? "boundaryTooSmall" : "boundaryInvalid",
     };
   }
+  const limit = boundaryLimitError(ring, result.areaM2, keepOrigin);
+  if (limit) return { ok: false, error: limit };
   return {
     ok: true,
     boundary: {
