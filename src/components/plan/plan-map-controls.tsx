@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { LocateFixed, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -8,7 +8,7 @@ import { flyToPosition, locate, zoomBy } from "@/lib/maps/controls";
 import type { PlanCamera } from "@/lib/plan/plan-camera";
 import { cn } from "@/lib/utils";
 
-const buttonClass =
+export const mapControlButtonClass =
   "pointer-events-auto flex size-11 items-center justify-center rounded-[14px] border border-border/70 glass text-foreground transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50";
 
 /**
@@ -19,9 +19,15 @@ const buttonClass =
 export function PlanMapControls({
   map,
   className,
+  showLocate = true,
+  children,
 }: {
   map: PlanCamera | null;
   className?: string;
+  /** False for an image plan: there is no real-world position to fly to. */
+  showLocate?: boolean;
+  /** Extra buttons appended to the group (e.g. "fit image"). */
+  children?: ReactNode;
 }) {
   const t = useTranslations("planShell");
   const [locating, setLocating] = useState(false);
@@ -60,7 +66,7 @@ export function PlanMapControls({
     >
       <button
         type="button"
-        className={buttonClass}
+        className={mapControlButtonClass}
         aria-label={t("zoomIn")}
         disabled={!map}
         onClick={() => map && zoomBy(map, 1)}
@@ -69,23 +75,26 @@ export function PlanMapControls({
       </button>
       <button
         type="button"
-        className={buttonClass}
+        className={mapControlButtonClass}
         aria-label={t("zoomOut")}
         disabled={!map}
         onClick={() => map && zoomBy(map, -1)}
       >
         <Minus className="size-5" aria-hidden />
       </button>
-      <button
-        type="button"
-        className={buttonClass}
-        aria-label={t("myLocation")}
-        aria-busy={locating}
-        disabled={!map || locating}
-        onClick={onLocate}
-      >
-        <LocateFixed className="size-5" aria-hidden />
-      </button>
+      {showLocate && (
+        <button
+          type="button"
+          className={mapControlButtonClass}
+          aria-label={t("myLocation")}
+          aria-busy={locating}
+          disabled={!map || locating}
+          onClick={onLocate}
+        >
+          <LocateFixed className="size-5" aria-hidden />
+        </button>
+      )}
+      {children}
     </div>
   );
 }

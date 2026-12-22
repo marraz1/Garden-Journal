@@ -13,9 +13,18 @@ import { resolveVeilOpacity } from "@/lib/maps/veil";
  * covers Google's logo and copyright; this is what puts it "under" them even
  * though they live inside the map's own DOM. Parent must be `relative`.
  */
-export function MapVeil({ opacity }: { opacity?: number }) {
+export function MapVeil({
+  opacity,
+  attributionSafe = true,
+}: {
+  opacity?: number;
+  /** False when nothing needs to stay unveiled at the bottom (an image plan has no Google attribution). */
+  attributionSafe?: boolean;
+}) {
   const explicit = resolveVeilOpacity(opacity);
-  const mask = `linear-gradient(to bottom, #000 calc(100% - ${MAP_ATTRIBUTION_SAFE_PX}px), transparent calc(100% - ${MAP_ATTRIBUTION_SAFE_PX}px))`;
+  const mask = attributionSafe
+    ? `linear-gradient(to bottom, #000 calc(100% - ${MAP_ATTRIBUTION_SAFE_PX}px), transparent calc(100% - ${MAP_ATTRIBUTION_SAFE_PX}px))`
+    : undefined;
   return (
     <div
       aria-hidden
