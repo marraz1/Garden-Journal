@@ -14,6 +14,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { loadObjectPickerData, type ObjectPickerData } from "@/actions/object-picker";
 import { PlanLayerContext } from "@/components/plan/plan-layer-context";
 import { PlanMapLayer } from "@/components/plan/plan-map-layer";
+import { useGoogleCamera } from "@/components/plan/use-google-camera";
 import { PlanObjectLayer } from "@/components/plan/plan-object-layer";
 import { Button } from "@/components/ui/button";
 import {
@@ -77,7 +78,7 @@ export function ObjectPicker({
   const [mode, setMode] = useState<"list" | "map">("list");
   const [query, setQuery] = useState("");
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [map, setMap] = useState<google.maps.Map | null>(null);
+  const [map, setMap] = useGoogleCamera();
   // A saved value needs its name before the dialog is ever opened.
   const [load, setLoad] = useState<Load>(value ? { status: "loading" } : { status: "idle" });
   const alive = useRef(true);

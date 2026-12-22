@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { LocateFixed, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { flyToPosition, locate, zoomBy, type ControllableMap } from "@/lib/maps/controls";
+import { flyToPosition, locate, zoomBy } from "@/lib/maps/controls";
+import type { PlanCamera } from "@/lib/plan/plan-camera";
 import { cn } from "@/lib/utils";
 
 const buttonClass =
@@ -19,7 +20,7 @@ export function PlanMapControls({
   map,
   className,
 }: {
-  map: ControllableMap | null;
+  map: PlanCamera | null;
   className?: string;
 }) {
   const t = useTranslations("planShell");
