@@ -131,6 +131,19 @@ describe("ReviewStep", () => {
     expect(host.querySelector("[role=alert]")).toBeNull();
   });
 
+  it.each(["boundaryTooLarge", "boundaryTooFar"] as const)(
+    "shows the specific %s error, not a generic one",
+    async (key) => {
+      h.create.mockResolvedValue({ ok: false, error: key });
+      await mount();
+      await type("Mano sodas");
+      await submit();
+      await flush();
+      expect(host.textContent).toContain(en.errors[key]);
+      expect(host.textContent).not.toContain(en.errors.generic);
+    },
+  );
+
   it("creates once with the typed name, address and ring, then goes to the plan", async () => {
     h.create.mockResolvedValue({ ok: true, data: { id: "g1" } });
     await mount();

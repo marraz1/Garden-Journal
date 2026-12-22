@@ -172,7 +172,7 @@ describe("updateGardenBoundary", () => {
     expect(h.updated).toBeNull();
   });
   it("locks the garden first and syncs the lawn last, in one transaction", async () => {
-    h.existing = { originLat: 54.5, originLng: 25.1 };
+    h.existing = { originLat: 54.6801, originLng: 25.2801 };
     expect((await updateGardenBoundary("g1", boundary)).ok).toBe(true);
     expect(h.calls).toEqual(["begin", "lock", "update", "syncLawn"]);
     expect(h.lockGarden).toHaveBeenCalledWith(expect.anything(), "g1");
@@ -188,11 +188,35 @@ describe("updateGardenBoundary", () => {
     expect(h.syncLawn).not.toHaveBeenCalled();
   });
   it("recomputes area and keeps the existing origin", async () => {
-    h.existing = { originLat: 54.5, originLng: 25.1 };
+    h.existing = { originLat: 54.6801, originLng: 25.2801 };
     const r = await updateGardenBoundary("g1", { ...boundary, areaM2: 1e9 });
     expect(r.ok).toBe(true);
-    expect(h.updated).toMatchObject({ originLat: 54.5, originLng: 25.1 });
+    expect(h.updated).toMatchObject({ originLat: 54.6801, originLng: 25.2801 });
     expect(Number(h.updated!.areaM2)).toBeLessThan(350);
+  });
+  it("rejects a boundary far from the stored origin (#111) without writing", async () => {
+    h.existing = { originLat: 54.5, originLng: 25.1 };
+    expect(await updateGardenBoundary("g1", boundary)).toMatchObject({
+      ok: false,
+      error: "boundaryTooFar",
+    });
+    expect(h.updated).toBeNull();
+    expect(h.syncLawn).not.toHaveBeenCalled();
+  });
+  it("rejects an absurdly large boundary", async () => {
+    const big = {
+      type: "Polygon",
+      coordinates: [
+        [
+          [25.2, 54.6],
+          [25.3, 54.6],
+          [25.3, 54.7],
+          [25.2, 54.7],
+        ],
+      ],
+    };
+    expect(await updateGardenBoundary("g1", big)).toMatchObject({ error: "boundaryTooLarge" });
+    expect(h.updated).toBeNull();
   });
   it("sets the origin for a V1 garden that has none", async () => {
     await updateGardenBoundary("g1", boundary);

@@ -198,7 +198,7 @@ export function BoundaryStep({
 const ANNOUNCE_MS = 1000;
 
 /** Trailing throttle: follows `value`, but at most once per `ms` (plus a final catch-up). */
-function useThrottled<T>(value: T, ms: number): T {
+export function useThrottled<T>(value: T, ms: number): T {
   const [shown, setShown] = useState(value);
   const last = useRef(0);
   useEffect(() => {
@@ -212,7 +212,7 @@ function useThrottled<T>(value: T, ms: number): T {
   return shown;
 }
 
-function MetricsLine({
+export function MetricsLine({
   assessment,
   announced,
   locale,

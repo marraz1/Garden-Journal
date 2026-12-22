@@ -24,6 +24,7 @@ export function GardenForm({ gardenId, defaults }: GardenFormProps) {
   const t = useTranslations("garden");
   const tc = useTranslations("common");
   const tErr = useTranslations("errors");
+  const tSettings = useTranslations("gardenSettings");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -47,7 +48,7 @@ export function GardenForm({ gardenId, defaults }: GardenFormProps) {
       }
 
       setFieldErrors({});
-      toast.success(t("created"));
+      toast.success(gardenId ? tSettings("saved") : t("created"));
       router.push(gardenId ? "/settings" : "/");
       router.refresh();
     });
