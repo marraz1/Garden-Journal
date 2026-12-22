@@ -100,3 +100,160 @@ bottom strip of the map box. Never cover it:
 
 Default strength is the CSS variable `--map-veil` (`:root` 0.55, `.dark` 0.35,
 in `src/app/globals.css`). `veilOpacity` (0..100) overrides it inline.
+
+## Terms check (V2-33, spec section 8.1)
+
+**Status: NOT cleared. Needs a decision from the product owner.** This section
+is an engineering reading of the published terms, not legal advice and not a
+legal conclusion.
+
+- Checked on: **2026-12-22**, by fetching the pages below.
+- Sources: Google Maps Platform Terms of Service
+  <https://cloud.google.com/maps-platform/terms> (page states "Last modified
+  August 26, 2026"); Maps JavaScript API policies
+  <https://developers.google.com/maps/documentation/javascript/policies>;
+  Maps Service Specific Terms
+  <https://cloud.google.com/maps-platform/terms/maps-service-terms>.
+- Limits of the check: the fetch tool returned the first ~100k characters of
+  each long page (terms: 162k, service terms: 128k) through a summarising
+  model, and the quotes below were relayed that way. The tail of both pages
+  was **not read**, and the Maps JavaScript API specific terms were not found
+  in the part that was read. **Re-read the quoted clauses on the live pages
+  before relying on them.**
+
+### (a) Users tracing their own plot and objects over satellite imagery
+
+Relevant clause, Terms section 3.2.3(c) "No Creating Content From Google Maps
+Content":
+
+> Customer will not create content based on Google Maps Content. For example,
+> Customer will not: (i) trace or digitize roadways, building outlines,
+> utility posts, or electrical lines from the Maps JavaScript API Satellite
+> base map type; ...
+
+The JavaScript API policies page repeats it: "Don't create content based on
+Google Maps Content" and "don't trace or digitize features from satellite
+imagery". "Google Maps Content" (section 20) includes "imagery".
+
+Interpretation:
+
+- Our feature stores a garden boundary polygon, an origin lat/lng and object
+  geometry (trees, beds, buildings) that the **user draws by hand** while
+  looking at the satellite layer. We store no Google imagery or tiles
+  (see "Cost and behaviour rules").
+- The listed examples are roads, building outlines, utility posts and
+  electrical lines. A plot boundary is not listed, but the list is "for
+  example", and our `building` objects and boundary are drawn from the
+  satellite view. A reader could say this is tracing/digitizing from
+  satellite imagery. A different reader could say the user is recording their
+  own property, not extracting map features for reuse.
+- We found no clause in the part we read that expressly permits or forbids
+  end users drawing their own shapes on a Google map. Section 6.1 only says the
+  Customer keeps IP in the Customer Application.
+
+Open risk: **not clearly allowed.** Highest-risk elements are `building`
+polygons and the exported/derived data (areas, lawn geometry) being persisted
+in our database.
+
+### (b) Translucent veil with logo and attribution kept on top
+
+Relevant clauses:
+
+> Terms 3.2.2(b): Customer will display all attribution that (i) Google
+> provides through the Services (including branding, logos, and copyright and
+> trademark notices) ... Customer will not modify, obscure, or delete such
+> attribution.
+
+> JS API policies: "Don't alter, hide, or obscure the attribution and make
+> sure it is clearly visible against the background." and "When making visual
+> modifications, you must adhere to all Google Maps attribution requirements."
+
+Interpretation: the policies have **no explicit rule on overlaying or
+dimming the imagery**; they only require attribution to stay unaltered and
+clearly visible. Our design keeps the veil masked out of the bottom
+`MAP_ATTRIBUTION_SAFE_PX` strip and keeps UI off it (see "Overlay contract").
+That satisfies the attribution requirement as we read it. Residual risk: a
+reviewer could argue a veil changes how the imagery is presented
+("clearly visible against the background" is about attribution, not imagery),
+and the dark-mode veil (`--map-veil` 0.35) and the opaque bottom bar
+placement have not been checked against Google's visual requirements by
+anyone at Google. Status: **probably allowed as read, not confirmed.**
+
+### Decision needed from the product owner (before V2-14 ships)
+
+1. Confirm in writing with Google (Maps Platform support / sales contact) that
+   end users drawing their own plot boundary and objects over the satellite
+   base map is permitted, **or** accept the risk knowingly.
+2. If not accepted or not confirmed, choose one:
+   - **Scope change:** drop `building` and other outline-like objects from
+     the satellite-traced set; keep only point objects (trees, plants) and the
+     user's own plot boundary; or
+   - **Imagery change:** use the roadmap/hybrid layer, or a source with a
+     licence that permits tracing (spec section 8.5 already notes a different
+     imagery source for any automatic suggestion), or let the user enter the
+     plot without a map background (the plan already works with
+     `showBackground` off); or
+   - **Veil change:** if the veil is objected to, remove it or lower it and
+     keep attribution clear, or replace it by dimming only our own
+     objects/labels.
+3. Record the decision and date here.
+
+Decision: **pending.**
+
+## Imagery offset (spec section 8.3)
+
+Satellite imagery can be 1-3 m off the real ground. UX mitigation (verified
+by reading the code, not by a browser run):
+
+- Every object is movable after placement (`updateObject` in
+  `src/actions/objects.ts`; move handling in `src/components/plan/`).
+- The boundary is editable after creation (`src/components/boundary/`
+  editor, wizard review and the garden settings page).
+- Objects and boundary are stored in local metres from the garden origin, so
+  a boundary correction does not require re-drawing objects.
+
+Not done: there is no in-product copy that tells the user imagery may be
+offset. Add a hint to the wizard or plan help if the owner wants one.
+
+## Privacy and coordinates (spec section 8.4)
+
+- Coordinates (`gardens.origin_lat/lng`, `gardens.boundary`, object geometry)
+  are read only in member-guarded pages and actions (`requireGardenAccess`).
+  The public `/join/[token]` page uses `getInvitePreview`, which selects only
+  garden name and invite role/status. `src/lib/public-surface.test.ts` fails
+  if a public page, API route or the invite query references origin,
+  boundary or geometry.
+- **There is no privacy policy page or copy in the app** (no route and no
+  message keys). Nothing was invented. The owner must publish a policy; it
+  must state that map requests are sent to Google (Terms 4.4(a): Google
+  receives search terms, IP addresses and latitude/longitude from end users
+  and may use it under the Google Privacy Policy). Suggested wording to add
+  to that policy:
+  - en: "The garden map is provided by Google Maps. When you open a map,
+    your browser sends requests to Google, which may receive your IP address
+    and the map area or place you look at. Google handles this under its
+    Privacy Policy (https://policies.google.com/privacy)."
+  - lt: "Sodo žemėlapį teikia Google Maps. Atidarius žemėlapį jūsų
+    naršyklė siunčia užklausas Google, kuris gali gauti jūsų IP adresą ir
+    peržiūrimą žemėlapio vietą. Google šiuos duomenis tvarko pagal savo
+    privatumo politiką (https://policies.google.com/privacy)."
+  Add these under `messages/lt.json` and `messages/en.json` (same key) when the
+  policy page exists.
+
+## Owner checklist: external console settings (V2-33)
+
+**These are NOT done and cannot be done from code.** Tick them off when done
+and do not paste the key anywhere.
+
+- [ ] Application restriction on the browser key: Websites (HTTP referrers)
+      only: production domain, preview pattern if needed, `localhost` on the
+      dev key only.
+- [ ] API restriction on the key: Maps JavaScript API, Places API (New) and
+      Geocoding API only (add Maps Static API only when mini maps use it).
+- [ ] Budget with email alerts at 50 %, 90 %, 100 % (see "Budget alert"
+      above); optional per-API quotas.
+- [ ] Verify: a request from a non-allowed referrer is refused; the key is not
+      committed (`.env.local` is untracked) and exists only in Vercel env.
+- [ ] Record the budget name and the date in the V2-09 / V2-33 tickets.
+- [ ] Terms decision above recorded.
+- [ ] Privacy policy published with the Google sentence.
