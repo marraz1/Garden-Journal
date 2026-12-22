@@ -60,6 +60,11 @@ export interface PlanObjectLayerProps {
   /** A tap that hits no object (tap-away). */
   onClearSelection?: () => void;
   /**
+   * Placing mode (quick mark): a tap anywhere reports local metres here instead
+   * of selecting, and existing point badges let the tap through to the map.
+   */
+  onPlace?: (x: number, y: number) => void;
+  /**
    * Written with the live metres->screen transform on every camera change, so
    * the edit handles can turn pointer deltas into metres without re-rendering.
    */
@@ -321,6 +326,7 @@ export function PlanObjectLayer({
   selectedId = null,
   onSelect,
   onClearSelection,
+  onPlace,
   transformRef: externalTransformRef,
   children,
 }: PlanObjectLayerProps) {
@@ -350,6 +356,7 @@ export function PlanObjectLayer({
 
   const onSelectRef = useRef(onSelect);
   const onClearRef = useRef(onClearSelection);
+  const onPlaceRef = useRef(onPlace);
   const externalTrRef = useRef(externalTransformRef);
   const objectsRef = useRef(objects);
   const originRef = useRef(origin);
@@ -358,6 +365,7 @@ export function PlanObjectLayer({
   useEffect(() => {
     onSelectRef.current = onSelect;
     onClearRef.current = onClearSelection;
+    onPlaceRef.current = onPlace;
     externalTrRef.current = externalTransformRef;
     objectsRef.current = objects;
     originRef.current = origin;
@@ -469,6 +477,10 @@ export function PlanObjectLayer({
       const tr = transformRef.current;
       if (!ll || !tr) return;
       const [x, y] = toLocal([ll.lng(), ll.lat()], originRef.current);
+      if (onPlaceRef.current) {
+        onPlaceRef.current(x, y);
+        return;
+      }
       const hit = hitTestObjects(objectsRef.current, x, y, TAP_SLOP_PX / tr.s);
       if (hit) onSelectRef.current?.(hit.id);
       else onClearRef.current?.();
@@ -485,6 +497,10 @@ export function PlanObjectLayer({
     if (!tr || !root) return;
     const r = root.getBoundingClientRect();
     const [x, y] = screenToLocal(tr, e.clientX - r.left, e.clientY - r.top);
+    if (onPlaceRef.current) {
+      onPlaceRef.current(x, y);
+      return;
+    }
     const hit = hitTestObjects(objectsRef.current, x, y, TAP_SLOP_PX / tr.s);
     if (hit) onSelectRef.current?.(hit.id);
     else onClearRef.current?.();
@@ -533,7 +549,10 @@ export function PlanObjectLayer({
       aria-label={t("layerLabel")}
       aria-describedby={hintId}
       data-testid="plan-object-layer"
+      data-placing={onPlace ? "true" : undefined}
       className={cn(
+        // Placing: point badges must not swallow the tap that marks beside them.
+        onPlace && "[&_[data-gj-object]]:pointer-events-none",
         // clip (not hidden): a clipped box can never become a scroll container.
         "absolute inset-0 overflow-clip",
         map ? "pointer-events-none" : "pointer-events-auto",

@@ -478,6 +478,25 @@
     "saveFailed": "The change was not saved and has been undone.",
     "cornerHandle": "Resize {name}, corner {n}"
   },
+  "planQuickMark": {
+    "barLabel": "Quick mark",
+    "title": {
+      "tree": "Marking trees",
+      "bush": "Marking bushes",
+      "plant": "Marking plants",
+      "other": "Marking other objects"
+    },
+    "marked": "Marked {count} · add species and details later",
+    "undo": "Undo",
+    "done": "Done",
+    "saving": "Saving…",
+    "hint": "Tap the map for each one, or use the crosshair button for the map centre.",
+    "types": "Type to mark",
+    "atCentre": "Mark at the map centre",
+    "saveFailed": "Not saved. Your marks are still here; tap Done to try again.",
+    "undoFailed": "The last mark could not be undone.",
+    "lostOnLeave": "{count, plural, one {# mark was NOT saved.} other {# marks were NOT saved.}}"
+  },
   "errors": {
     "notFound": "Not found",
     "forbidden": "You do not have permission for this",

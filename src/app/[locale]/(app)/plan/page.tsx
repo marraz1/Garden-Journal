@@ -8,6 +8,7 @@ import { can } from "@/lib/permissions";
 import { PlanEditor } from "@/components/garden/plan-editor";
 import { V1LinkBanner } from "@/components/migrate/v1-link-banner";
 import { PlanObjects } from "@/components/plan/plan-objects";
+import { PlanPendingAdd } from "@/components/plan/plan-pending-add";
 import { PlanList } from "@/components/plan/plan-list";
 import { PlanShell } from "@/components/plan/plan-shell";
 import {
@@ -72,6 +73,7 @@ async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) 
           />
         }
       >
+        <PlanPendingAdd canEdit={can(role, "editContent")} />
         <PlanObjects
           gardenId={garden.id}
           objects={objects}
