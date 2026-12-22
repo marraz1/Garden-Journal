@@ -7,6 +7,10 @@ import type { ObjectKind } from "@/db/schema";
 import { OBJECT_KINDS } from "@/lib/garden-objects";
 import { singleLine } from "@/lib/validation";
 
+/** Crown / plant diameter in metres: 10 cm up to a 50 m giant. */
+export const DIAMETER_MIN_M = 0.1;
+export const DIAMETER_MAX_M = 50;
+
 /** Upper bound for one quick-mark call. */
 export const MAX_BATCH_OBJECTS = 100;
 
@@ -47,6 +51,8 @@ export const objectPatchSchema = z
     attributes: z.unknown().optional(),
     name: z.string().trim().max(120).refine(singleLine).nullable().optional(),
     catalogId: catalogIdSchema,
+    /** Crown / plant diameter in metres; applied to the locked row's point radius. */
+    diameterM: z.number().finite().min(DIAMETER_MIN_M).max(DIAMETER_MAX_M).optional(),
   })
   .refine((p) => Object.values(p).some((v) => v !== undefined), { message: "empty patch" });
 export type ObjectPatch = z.infer<typeof objectPatchSchema>;

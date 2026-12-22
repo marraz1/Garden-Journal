@@ -7,6 +7,8 @@ import { beds, gardenObjects, plantCatalog, plants, tasks, type ObjectKind } fro
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 import { validateObjectInput } from "@/lib/garden-objects";
 import { requireGardenAccess } from "@/lib/guards";
+import { todayInAppZone } from "@/lib/dates";
+import { plantedYearError, plantedYearMax, radiusFromDiameter } from "@/lib/object-edit";
 import { lawnSyncNeeded, type ObjectShape } from "@/lib/lawn-store";
 import { lockGarden, syncLawn, type DbTx } from "@/lib/lawn-sync";
 import {
@@ -243,12 +245,24 @@ export async function updateObject(
       const kind = patch.kind ?? row.kind;
       if (!kindChangeAllowed(row.kind, kind)) throw new Abort("objectKindLocked");
 
+      let geometry: unknown = patch.geometry === undefined ? row.geometry : patch.geometry;
+      if (patch.diameterM !== undefined) {
+        // Applied to the locked row so a stale form cannot move the object.
+        const g = geometry as { type?: string } | null;
+        if (g?.type !== "point") throw new Abort("objectInvalid", { diameter: ["invalid"] });
+        geometry = { ...g, r: radiusFromDiameter(patch.diameterM) };
+      }
       const checked = validateObjectInput(
         kind,
-        patch.geometry === undefined ? row.geometry : patch.geometry,
+        geometry,
         patch.attributes === undefined ? row.attributes : patch.attributes,
       );
       if (!checked.success) throw new Abort("objectInvalid");
+      const year = (checked.data.attributes as { plantedYear?: number }).plantedYear;
+      if (patch.attributes !== undefined && year !== undefined) {
+        const bad = plantedYearError(year, plantedYearMax(todayInAppZone()));
+        if (bad) throw new Abort("objectInvalid", { plantedYear: [bad] });
+      }
 
       // Catalog link: explicit value wins; otherwise keep, but drop it when the
       // new kind cannot have one.
