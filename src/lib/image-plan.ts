@@ -233,6 +233,8 @@ export function normalizeBackgroundUrl(url: string, requiredPrefix: string): str
   }
   if (u.href !== url) return null;
   if (u.protocol !== "https:" || u.username || u.password || u.port) return null;
+  // A query or fragment would make two URLs name one blob; stored URLs are bare.
+  if (u.search || u.hash || url.includes("?") || url.includes("#")) return null;
   const label = u.hostname.slice(0, -BLOB_HOST_SUFFIX.length);
   if (!u.hostname.endsWith(BLOB_HOST_SUFFIX) || label.length === 0 || label.includes(".")) {
     return null;

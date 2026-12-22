@@ -173,9 +173,24 @@ export const gardens = pgTable(
     // Plan editor canvas size, in grid cells.
     gridCols: integer("grid_cols").notNull().default(12),
     gridRows: integer("grid_rows").notNull().default(12),
+    // Uploaded-image background (IMG-05). An image garden is one whose
+    // `background_url` is set; map and V1 gardens keep all five NULL. The
+    // origin of an image garden stays 0/0 (see `IMAGE_GARDEN_ORIGIN`).
+    backgroundUrl: text("background_url"),
+    backgroundPathname: text("background_pathname"),
+    backgroundWidthPx: integer("background_width_px"),
+    backgroundHeightPx: integer("background_height_px"),
+    backgroundMPerPx: doublePrecision("background_m_per_px"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("garden_owner_idx").on(t.ownerId)],
+  (t) => [
+    index("garden_owner_idx").on(t.ownerId),
+    // All five background columns are NULL, or all set with positive sizes.
+    check(
+      "garden_background_chk",
+      sql`(${t.backgroundUrl} IS NULL AND ${t.backgroundPathname} IS NULL AND ${t.backgroundWidthPx} IS NULL AND ${t.backgroundHeightPx} IS NULL AND ${t.backgroundMPerPx} IS NULL) OR (${t.backgroundUrl} IS NOT NULL AND ${t.backgroundPathname} IS NOT NULL AND ${t.backgroundWidthPx} IS NOT NULL AND ${t.backgroundHeightPx} IS NOT NULL AND ${t.backgroundMPerPx} IS NOT NULL AND ${t.backgroundWidthPx} > 0 AND ${t.backgroundHeightPx} > 0 AND ${t.backgroundMPerPx} > 0 AND ${t.backgroundMPerPx} < 'Infinity'::double precision)`,
+    ),
+  ],
 );
 
 export const gardenMembers = pgTable(

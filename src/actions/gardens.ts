@@ -11,6 +11,9 @@ import { ACTIVE_GARDEN_COOKIE } from "@/lib/gardens";
 import { gardenSchema } from "@/lib/validation";
 import { boundarySchema, computeBoundary, createGardenFromMapSchema } from "@/lib/garden-boundary";
 import { lockGarden, syncLawn } from "@/lib/lawn-sync";
+import { IMAGE_GARDEN_ORIGIN, ringInsideImage } from "@/lib/image-plan";
+import { deleteBackgroundBlob } from "@/lib/background-blob";
+import { toLngLatRing } from "@/lib/garden-image";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 
 export async function createGarden(input: unknown): Promise<ActionResult<{ id: string }>> {
@@ -146,18 +149,41 @@ export async function updateGardenBoundary(
       await lockGarden(tx, gardenId);
 
       const [garden] = await tx
-        .select({ originLat: gardens.originLat, originLng: gardens.originLng })
+        .select({
+          originLat: gardens.originLat,
+          originLng: gardens.originLng,
+          backgroundUrl: gardens.backgroundUrl,
+          backgroundWidthPx: gardens.backgroundWidthPx,
+          backgroundHeightPx: gardens.backgroundHeightPx,
+          backgroundMPerPx: gardens.backgroundMPerPx,
+        })
         .from(gardens)
         .where(eq(gardens.id, gardenId))
         .limit(1);
       if (!garden) return fail("notFound");
 
-      const keepOrigin =
-        garden.originLat !== null && garden.originLng !== null
+      // An image garden's origin is fixed at 0/0 whatever the row says.
+      const isImage = !!garden.backgroundUrl;
+      const keepOrigin = isImage
+        ? IMAGE_GARDEN_ORIGIN
+        : garden.originLat !== null && garden.originLng !== null
           ? { lat: garden.originLat, lng: garden.originLng }
           : null;
       const computed = computeBoundary(parsed.data, keepOrigin);
       if (!computed.ok) return fail(computed.error);
+
+      if (isImage) {
+        // Shape rules ran above; this guards the image frame. The columns are
+        // all set together (check constraint), so the non-null casts are safe.
+        const inside = ringInsideImage(
+          toLngLatRing(computed.boundary.coordinates[0]),
+          { widthPx: garden.backgroundWidthPx!, heightPx: garden.backgroundHeightPx! },
+          garden.backgroundMPerPx!,
+        );
+        if (!inside.ok) {
+          return fail(inside.error === "ringOutsideImage" ? "ringOutsideImage" : "boundaryInvalid");
+        }
+      }
 
       await tx
         .update(gardens)
@@ -209,7 +235,17 @@ export async function updateGarden(gardenId: string, input: unknown): Promise<Ac
 export async function deleteGarden(gardenId: string): Promise<ActionResult> {
   return withAction(async () => {
     await requireGardenAccess(gardenId, "manageGarden");
+    const [row] = await db
+      .select({
+        backgroundUrl: gardens.backgroundUrl,
+        backgroundPathname: gardens.backgroundPathname,
+      })
+      .from(gardens)
+      .where(eq(gardens.id, gardenId))
+      .limit(1);
     await db.delete(gardens).where(eq(gardens.id, gardenId));
+    // After the row is gone; best-effort, never fails the delete.
+    await deleteBackgroundBlob(row?.backgroundUrl, row?.backgroundPathname);
 
     const cookieStore = await cookies();
     if (cookieStore.get(ACTIVE_GARDEN_COOKIE)?.value === gardenId) {

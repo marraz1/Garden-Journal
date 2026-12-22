@@ -5,7 +5,7 @@ const h = vi.hoisted(() => ({
   insertedMember: null as Record<string, unknown> | null,
   updated: null as Record<string, unknown> | null,
   existingRows: () => [] as unknown[],
-  existing: { originLat: null as number | null, originLng: null as number | null },
+  existing: { originLat: null, originLng: null } as Record<string, unknown>,
   cookieSet: vi.fn(),
   requireUser: vi.fn(),
   requireGardenAccess: vi.fn(),
@@ -202,6 +202,45 @@ describe("updateGardenBoundary", () => {
     });
     expect(h.updated).toBeNull();
     expect(h.syncLawn).not.toHaveBeenCalled();
+  });
+  describe("image garden", () => {
+    // 1000 x 500 px at 0.1 m/px: a 100 m x 50 m frame centred on 0/0.
+    const image = {
+      originLat: 7, // stale value must be ignored: image origin is always 0/0
+      originLng: 7,
+      backgroundUrl: "https://s.public.blob.vercel-storage.com/backgrounds/u1/a.webp",
+      backgroundWidthPx: 1000,
+      backgroundHeightPx: 500,
+      backgroundMPerPx: 0.1,
+    };
+    // lng/lat degree = 111 km at the equator: 0.0002 deg ~ 22 m.
+    const sq = (d: number) => ({
+      type: "Polygon",
+      coordinates: [
+        [
+          [-d, -d],
+          [d, -d],
+          [d, d],
+          [-d, d],
+        ],
+      ],
+    });
+    it("keeps origin 0/0 and accepts a ring inside the image", async () => {
+      h.existing = image;
+      expect((await updateGardenBoundary("g1", sq(0.0001))).ok).toBe(true);
+      expect(h.updated).toMatchObject({ originLat: 0, originLng: 0 });
+      expect(h.syncLawn).toHaveBeenCalled();
+    });
+    it("rejects a ring outside the image without writing", async () => {
+      h.existing = image;
+      // 0.0004 deg ~ 44 m > 25 m half-height.
+      expect(await updateGardenBoundary("g1", sq(0.0004))).toMatchObject({
+        ok: false,
+        error: "ringOutsideImage",
+      });
+      expect(h.updated).toBeNull();
+      expect(h.syncLawn).not.toHaveBeenCalled();
+    });
   });
   it("rejects an absurdly large boundary", async () => {
     const big = {

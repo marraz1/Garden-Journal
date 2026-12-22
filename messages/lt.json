@@ -615,6 +615,11 @@
     "mapUnavailable": "Žemėlapis šiuo metu neprieinamas. Patikrinkite ryšį ir perkraukite puslapį.",
     "boundaryTooLarge": "Sklypas per didelis. Patikrinkite, ar kontūras atitinka jūsų sklypą.",
     "boundaryTooFar": "Nauja riba per toli nuo pradinės sklypo vietos.",
+    "backgroundUrlInvalid": "Fono paveikslėlis netinkamas. Įkelkite jį iš naujo.",
+    "backgroundScaleInvalid": "Paveikslėlio mastelis netinkamas. Patikrinkite įvestą tikrąjį dydį.",
+    "backgroundTooSmall": "Su nauju masteliu dalis sklypo ar objektų liktų už paveikslėlio ribų.",
+    "ringOutsideImage": "Riba turi likti paveikslėlio viduje.",
+    "notImageGarden": "Šis sodas nenaudoja įkelto paveikslėlio.",
     "alreadyLinked": "Šis sodas jau susietas su žemėlapiu.",
     "linkInvalid": "Plano padėtis netinkama. Patikrinkite langelio dydį ir vietą."
   },
