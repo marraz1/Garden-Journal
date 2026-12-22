@@ -171,3 +171,27 @@ export function geometriesFitFrame(geometries: readonly unknown[], frame: ImageF
 export function toLngLatRing(ring: readonly number[][] | undefined): LngLat[] {
   return (ring ?? []).map((p) => [p[0], p[1]] as const);
 }
+
+/**
+ * The image frame of a garden row, or null for map and V1 gardens (any
+ * background column unset) and for a stored scale that no longer validates.
+ * Object writes call this under the garden lock to know whether to enforce the
+ * frame.
+ */
+export function imageFrameOf(
+  row:
+    | {
+        backgroundWidthPx?: number | null;
+        backgroundHeightPx?: number | null;
+        backgroundMPerPx?: number | null;
+      }
+    | null
+    | undefined,
+): ImageFrame | null {
+  const w = row?.backgroundWidthPx;
+  const h = row?.backgroundHeightPx;
+  const mpp = row?.backgroundMPerPx;
+  if (w == null || h == null || mpp == null) return null;
+  const frame = frameFromScale(mpp, { widthPx: w, heightPx: h });
+  return frame.ok ? frame : null;
+}

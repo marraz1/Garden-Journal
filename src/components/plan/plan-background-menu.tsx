@@ -14,6 +14,7 @@ export function PlanBackgroundMenu({
   onVeilChange,
   showNames,
   onShowNamesChange,
+  image = false,
 }: {
   background: boolean;
   onBackgroundChange: (on: boolean) => void;
@@ -22,6 +23,8 @@ export function PlanBackgroundMenu({
   onVeilChange: (value: number) => void;
   showNames: boolean;
   onShowNamesChange: (on: boolean) => void;
+  /** An uploaded-image plan: image wording, nothing satellite-specific. */
+  image?: boolean;
 }) {
   const t = useTranslations("planShell");
   const objectsT = useTranslations("planObjects");
@@ -35,7 +38,7 @@ export function PlanBackgroundMenu({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={t("backgroundMenu")}
+          aria-label={t(image ? "backgroundMenuImage" : "backgroundMenu")}
           className="pointer-events-auto flex size-11 items-center justify-center rounded-[14px] border border-border/70 glass text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <Layers className="size-5" aria-hidden />
@@ -44,7 +47,7 @@ export function PlanBackgroundMenu({
       <PopoverContent align="end" className="w-72 gap-4 glass p-4 text-base">
         <div className="flex min-h-11 items-center justify-between gap-3">
           <label htmlFor={switchId} className="font-medium">
-            {t("backgroundShow")}
+            {t(image ? "backgroundShowImage" : "backgroundShow")}
           </label>
           <Switch id={switchId} checked={background} onCheckedChange={onBackgroundChange} />
         </div>
@@ -77,7 +80,7 @@ export function PlanBackgroundMenu({
             className="h-11 w-full accent-primary disabled:opacity-50"
           />
           <p id={hintId} className="text-sm text-muted-foreground">
-            {t("veilHint")}
+            {t(image ? "veilHintImage" : "veilHint")}
           </p>
         </div>
       </PopoverContent>

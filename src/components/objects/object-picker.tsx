@@ -15,6 +15,8 @@ import { loadObjectPickerData, type ObjectPickerData } from "@/actions/object-pi
 import { PlanLayerContext } from "@/components/plan/plan-layer-context";
 import { PlanMapLayer } from "@/components/plan/plan-map-layer";
 import { useGoogleCamera } from "@/components/plan/use-google-camera";
+import { ImageViewport } from "@/components/plan/image-viewport";
+import type { ImageCamera } from "@/lib/plan/image-camera";
 import { PlanObjectLayer } from "@/components/plan/plan-object-layer";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MapsConfig } from "@/lib/maps/config";
+import type { PlanCamera } from "@/lib/plan/plan-camera";
 import { buildListItems, filterItems, groupItems, type ListItem } from "@/lib/plan/list-view";
 import { cn } from "@/lib/utils";
 
@@ -78,7 +81,8 @@ export function ObjectPicker({
   const [mode, setMode] = useState<"list" | "map">("list");
   const [query, setQuery] = useState("");
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [map, setMap] = useGoogleCamera();
+  const [googleMap, setMap] = useGoogleCamera();
+  const [imageCamera, setImageCamera] = useState<ImageCamera | null>(null);
   // A saved value needs its name before the dialog is ever opened.
   const [load, setLoad] = useState<Load>(value ? { status: "loading" } : { status: "idle" });
   const alive = useRef(true);
@@ -161,6 +165,24 @@ export function ObjectPicker({
     setActiveId(target.id);
     document.getElementById(optionId(target.id))?.scrollIntoView?.({ block: "nearest" });
   }
+
+  /** The pickable objects over whatever camera is underneath. */
+  const objectLayer = (camera: PlanCamera | null) =>
+    data?.map && (
+      <PlanLayerContext.Provider value={{ map: camera, showNames: true, visibleKinds: null }}>
+        <PlanObjectLayer
+          objects={data.objects.filter((o) => o.kind !== "lawn")}
+          origin={data.map.origin}
+          initialCamera={{
+            center: data.map.center,
+            zoom: data.map.zoom,
+            heading: data.map.heading,
+          }}
+          selectedId={value}
+          onSelect={pick}
+        />
+      </PlanLayerContext.Provider>
+    );
 
   const triggerLabel = selected
     ? selected.title
@@ -306,33 +328,35 @@ export function ObjectPicker({
                     data-testid="object-picker-map"
                     className="relative min-h-0 flex-1 overflow-hidden rounded-xl bg-muted"
                   >
-                    <PlanMapLayer
-                      showBackground
-                      center={data.map.center}
-                      zoom={data.map.zoom}
-                      bearing={data.map.heading}
-                      pinTilt
-                      scaleControl
-                      config={mapsConfig}
-                      onMapChange={setMap}
-                      noticeClassName="left-3 right-3 top-3"
-                    >
-                      <PlanLayerContext.Provider
-                        value={{ map, showNames: true, visibleKinds: null }}
-                      >
-                        <PlanObjectLayer
-                          objects={data.objects.filter((o) => o.kind !== "lawn")}
-                          origin={data.map.origin}
-                          initialCamera={{
-                            center: data.map.center,
-                            zoom: data.map.zoom,
-                            heading: data.map.heading,
-                          }}
-                          selectedId={value}
-                          onSelect={pick}
+                    {data.image ? (
+                      // Image garden: the viewport replaces Google; no Maps code is imported or loaded.
+                      <div className="relative size-full overflow-hidden">
+                        <ImageViewport
+                          src={data.image.src}
+                          widthPx={data.image.widthPx}
+                          heightPx={data.image.heightPx}
+                          mpp={data.image.mpp}
+                          onCamera={setImageCamera}
                         />
-                      </PlanLayerContext.Provider>
-                    </PlanMapLayer>
+                        <div className="pointer-events-none absolute inset-0 z-10">
+                          {objectLayer(imageCamera)}
+                        </div>
+                      </div>
+                    ) : (
+                      <PlanMapLayer
+                        showBackground
+                        center={data.map.center}
+                        zoom={data.map.zoom}
+                        bearing={data.map.heading}
+                        pinTilt
+                        scaleControl
+                        config={mapsConfig}
+                        onMapChange={setMap}
+                        noticeClassName="left-3 right-3 top-3"
+                      >
+                        {objectLayer(googleMap)}
+                      </PlanMapLayer>
+                    )}
                   </div>
                   <Button
                     type="button"

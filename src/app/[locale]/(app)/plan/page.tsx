@@ -19,6 +19,7 @@ import {
 import { shouldShowFirstRun } from "@/lib/plan/first-run";
 import { countKinds } from "@/lib/plan/filters";
 import { resolvePlanCamera } from "@/lib/plan/camera";
+import { IMAGE_PLAN_ORIGIN, resolveImagePlan } from "@/lib/plan/image-garden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
@@ -53,9 +54,12 @@ async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) 
       listPlanObjectFacts(garden.id, locale),
       listPlanObjectInfo(garden.id, locale),
     ]);
-    const bearing = garden.bearingDeg ?? 0;
-    const origin =
-      garden.originLat !== null && garden.originLng !== null
+    // An image garden (uploaded background) never rotates and always sits on the 0/0 origin.
+    const image = resolveImagePlan(garden);
+    const bearing = image ? 0 : (garden.bearingDeg ?? 0);
+    const origin = image
+      ? IMAGE_PLAN_ORIGIN
+      : garden.originLat !== null && garden.originLng !== null
         ? { lat: garden.originLat, lng: garden.originLng }
         : camera.center;
     return (
@@ -64,6 +68,7 @@ async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) 
         center={camera.center}
         zoom={camera.zoom}
         bearing={bearing}
+        image={image ?? undefined}
         gardenVeil={garden.mapVeil}
         kindCounts={countKinds(objects)}
         firstRun={shouldShowFirstRun(objects, can(role, "editContent"))}

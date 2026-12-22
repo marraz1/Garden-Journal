@@ -6,6 +6,8 @@ import { db } from "@/db";
 import { beds, gardenObjects, plantCatalog, plants, tasks, type ObjectKind } from "@/db/schema";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 import { validateObjectInput } from "@/lib/garden-objects";
+import { geometriesFitFrame, imageFrameOf } from "@/lib/garden-image";
+import type { ImageFrame } from "@/lib/image-plan";
 import { requireGardenAccess } from "@/lib/guards";
 import { todayInAppZone } from "@/lib/dates";
 import { plantedYearError, plantedYearMax, radiusFromDiameter } from "@/lib/object-edit";
@@ -58,14 +60,15 @@ class Abort extends Error {
 
 async function transact<T>(
   gardenId: string,
-  fn: (tx: DbTx) => Promise<T>,
+  fn: (tx: DbTx, frame: ImageFrame | null) => Promise<T>,
 ): Promise<ActionResult<T>> {
   try {
     return ok(
       await db.transaction(async (tx) => {
-        // Lock order: garden row first, always (see `lockGarden`).
-        await lockGarden(tx, gardenId);
-        return fn(tx);
+        // Lock order: garden row first, always (see `lockGarden`). The same
+        // read tells an image garden's frame, so the check cannot race a scale change.
+        const locked = await lockGarden(tx, gardenId);
+        return fn(tx, imageFrameOf(locked));
       }),
     );
   } catch (error) {
@@ -107,6 +110,17 @@ function validateItem(item: NewObjectInput, index: number | null): ValidItem {
     name: item.name ?? null,
     catalogId,
   };
+}
+
+/**
+ * Image gardens only (`frame` set): an object whose extent leaves the image is
+ * refused. Map and V1 gardens pass `null` and are not checked. `index` is the
+ * batch position, never any content.
+ */
+function assertInsideImage(frame: ImageFrame | null, geometry: Geometry, index: number | null) {
+  if (frame && !geometriesFitFrame([geometry], frame)) {
+    throw new Abort("objectOutsideImage", index === null ? undefined : { items: [String(index)] });
+  }
 }
 
 /** The plant catalog is global, so existence (not ownership) is what is checked. */
@@ -184,8 +198,9 @@ export async function createObject(
     const parsed = newObjectSchema.safeParse(input);
     if (!parsed.success) return fail("objectInvalid");
 
-    const result = await transact(gardenId, async (tx) => {
+    const result = await transact(gardenId, async (tx, frame) => {
       const item = validateItem(parsed.data, null);
+      assertInsideImage(frame, item.geometry, null);
       const [id] = await insertObjects(tx, gardenId, user.id, [item]);
       return { id };
     });
@@ -212,8 +227,9 @@ export async function createObjects(
       return fail("objectInvalid", idx === undefined ? undefined : { items: [String(idx)] });
     }
 
-    const result = await transact(gardenId, async (tx) => {
+    const result = await transact(gardenId, async (tx, frame) => {
       const items = parsed.data.map((item, i) => validateItem(item, i));
+      items.forEach((item, i) => assertInsideImage(frame, item.geometry, i));
       return { ids: await insertObjects(tx, gardenId, user.id, items) };
     });
     if (result.ok) revalidate();
@@ -232,7 +248,7 @@ export async function updateObject(
     if (!parsed.success) return fail("objectInvalid");
     const patch = parsed.data;
 
-    const result = await transact(gardenId, async (tx) => {
+    const result = await transact(gardenId, async (tx, frame) => {
       // Row lock: serialises concurrent edits of the same object.
       const [row] = await tx
         .select()
@@ -258,6 +274,11 @@ export async function updateObject(
         patch.attributes === undefined ? row.attributes : patch.attributes,
       );
       if (!checked.success) throw new Abort("objectInvalid");
+      // Only a change of shape or size is checked, so renaming an object that
+      // already sits outside a re-scaled image is never blocked by this rule.
+      if (patch.geometry !== undefined || patch.diameterM !== undefined) {
+        assertInsideImage(frame, checked.data.geometry, null);
+      }
       const year = (checked.data.attributes as { plantedYear?: number }).plantedYear;
       if (patch.attributes !== undefined && year !== undefined) {
         const bad = plantedYearError(year, plantedYearMax(todayInAppZone()));

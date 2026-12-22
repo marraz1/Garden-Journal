@@ -19,15 +19,23 @@ export function ImageBackground({
   camera,
   src,
   veil,
+  hidden = false,
 }: {
   camera: ImageCamera;
-  src: string;
+  /** Already-normalised URL (`normalizeBackgroundUrl`); null = it failed to normalise, show the failure state. */
+  src: string | null;
   /** Veil strength 0..100 (`resolveVeil(...).explicit`); undefined = theme default. */
   veil?: number;
+  /**
+   * Hides the image and its veil but keeps them mounted, so the loaded bitmap
+   * and the camera survive a background toggle.
+   */
+  hidden?: boolean;
 }) {
   const t = useTranslations("planShell");
   const img = useRef<HTMLImageElement>(null);
   const [failed, setFailed] = useState(false);
+  const showFailure = !hidden && (failed || src === null);
   const { widthPx, heightPx } = camera.spec.size;
 
   useLayoutEffect(() => {
@@ -40,30 +48,33 @@ export function ImageBackground({
     };
     apply();
     return camera.onMove(apply);
-  }, [camera]);
+  }, [camera, src]);
 
   return (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element -- see component doc */}
-      <img
-        ref={img}
-        src={src}
-        alt=""
-        draggable={false}
-        decoding="async"
-        onError={() => setFailed(true)}
-        onLoad={() => setFailed(false)}
-        data-testid="image-background"
-        className="pointer-events-none absolute top-0 left-0 z-0 max-w-none select-none"
-        style={{
-          width: widthPx,
-          height: heightPx,
-          transformOrigin: "0 0",
-          visibility: "hidden",
-        }}
-      />
-      <MapVeil opacity={veil} attributionSafe={false} />
-      {failed && (
+      {src !== null && (
+        // eslint-disable-next-line @next/next/no-img-element -- see component doc
+        <img
+          ref={img}
+          src={src}
+          alt=""
+          draggable={false}
+          decoding="async"
+          onError={() => setFailed(true)}
+          onLoad={() => setFailed(false)}
+          data-testid="image-background"
+          className="pointer-events-none absolute top-0 left-0 z-0 max-w-none select-none"
+          style={{
+            width: widthPx,
+            height: heightPx,
+            transformOrigin: "0 0",
+            visibility: "hidden",
+            display: hidden ? "none" : undefined,
+          }}
+        />
+      )}
+      {!hidden && <MapVeil opacity={veil} attributionSafe={false} />}
+      {showFailure && (
         <p
           role="alert"
           className="absolute inset-x-4 top-4 z-[2] rounded-[14px] border border-border/70 glass p-3 text-base text-foreground"
