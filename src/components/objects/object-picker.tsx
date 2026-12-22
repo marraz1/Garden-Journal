@@ -316,7 +316,9 @@ export function ObjectPicker({
                       onMapChange={setMap}
                       noticeClassName="left-3 right-3 top-3"
                     >
-                      <PlanLayerContext.Provider value={{ map, showNames: true }}>
+                      <PlanLayerContext.Provider
+                        value={{ map, showNames: true, visibleKinds: null }}
+                      >
                         <PlanObjectLayer
                           objects={data.objects.filter((o) => o.kind !== "lawn")}
                           origin={data.map.origin}
