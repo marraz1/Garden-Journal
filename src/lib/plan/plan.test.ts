@@ -106,3 +106,16 @@ describe("showNames pref", () => {
     expect(next).toEqual({ veil: 30, showNames: true });
   });
 });
+
+describe("hintDismissed pref (R2.9)", () => {
+  it("defaults to absent and only accepts a boolean", () => {
+    expect(parsePlanPrefs(null).hintDismissed).toBeUndefined();
+    expect(parsePlanPrefs('{"hintDismissed":"yes"}').hintDismissed).toBeUndefined();
+    expect(parsePlanPrefs('{"hintDismissed":true}').hintDismissed).toBe(true);
+  });
+
+  it("merges without losing other stored preferences", () => {
+    const next = mergePlanPrefs('{"veil":40,"showNames":true}', { hintDismissed: true });
+    expect(parsePlanPrefs(next)).toEqual({ veil: 40, showNames: true, hintDismissed: true });
+  });
+});

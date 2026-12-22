@@ -389,7 +389,10 @@
     "veilValue": "{value} %",
     "listEmpty": "The object list will appear here.",
     "listTitle": "Garden objects",
-    "filters": "Filter by type"
+    "filters": "Filter by type",
+    "firstRunTitle": "Garden created!",
+    "firstRunBody": "Tap + to mark trees, beds and the greenhouse.",
+    "firstRunDismiss": "Dismiss the hint"
   },
   "objectPicker": {
     "placeholder": "Choose an object",

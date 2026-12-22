@@ -16,6 +16,7 @@ import {
   listPlanObjectInfo,
   listPlanObjects,
 } from "@/lib/queries/plan-objects";
+import { shouldShowFirstRun } from "@/lib/plan/first-run";
 import { countKinds } from "@/lib/plan/filters";
 import { resolvePlanCamera } from "@/lib/plan/camera";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -65,6 +66,7 @@ async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) 
         bearing={bearing}
         gardenVeil={garden.mapVeil}
         kindCounts={countKinds(objects)}
+        firstRun={shouldShowFirstRun(objects, can(role, "editContent"))}
         list={
           <PlanList
             objects={objects}
