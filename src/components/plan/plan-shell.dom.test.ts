@@ -7,6 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import lt from "../../../messages/lt.json";
+import { PlanList } from "./plan-list";
 import { PlanShell } from "./plan-shell";
 
 const h = vi.hoisted(() => ({
@@ -22,6 +23,14 @@ const h = vi.hoisted(() => ({
   },
   toastError: undefined as unknown as (m: string) => void,
 }));
+
+vi.mock("@/i18n/navigation", async () => {
+  const { createElement: h } = await import("react");
+  return {
+    Link: ({ href, children, ...rest }: { href: string; children?: React.ReactNode }) =>
+      h("a", { href, ...rest }, children),
+  };
+});
 
 vi.mock("sonner", () => ({
   toast: {
@@ -284,6 +293,125 @@ describe("veil", () => {
       background: false,
     });
     expect(byLabel(en.planShell.zoomIn)!.disabled).toBe(true);
+  });
+});
+
+describe("type filters (R3.1)", () => {
+  const objs = [
+    {
+      id: "b1",
+      kind: "bed" as const,
+      name: "Bed one",
+      geometry: { type: "point" as const, x: 0, y: 0, r: 1 },
+    },
+    {
+      id: "t1",
+      kind: "tree" as const,
+      name: "Oak",
+      geometry: { type: "point" as const, x: 1, y: 1, r: 1 },
+    },
+    {
+      id: "t2",
+      kind: "tree" as const,
+      name: "Birch",
+      geometry: { type: "point" as const, x: 2, y: 1, r: 1 },
+    },
+  ];
+  const withList = () => ({
+    kindCounts: { bed: 1, tree: 2 },
+    list: createElement(PlanList, { objects: objs, gardenAreaM2: null }),
+  });
+  const chip = (name: string) =>
+    [...container.querySelectorAll<HTMLButtonElement>("[role=group] button[aria-pressed]")].find(
+      (b) => b.textContent?.startsWith(name),
+    )!;
+  const rows = () => [...container.querySelectorAll("li a")].map((a) => a.getAttribute("href"));
+
+  it("shows one chip per present type with its count, all on", async () => {
+    await render(withList());
+    const group = container.querySelector(`[role=group][aria-label="${en.planShell.filters}"]`)!;
+    const chips = [...group.querySelectorAll("button")];
+    expect(chips.map((c) => c.textContent)).toEqual(["Beds1", "Trees2"]);
+    expect(chips.every((c) => c.getAttribute("aria-pressed") === "true")).toBe(true);
+  });
+
+  it("renders no chip row when the garden has no filterable objects", async () => {
+    await render({ kindCounts: {} });
+    expect(container.querySelector(`[aria-label="${en.planShell.filters}"]`)).toBeNull();
+  });
+
+  it("chips toggle independently and hide the type in the list", async () => {
+    await render(withList());
+    await click(byText(en.planShell.viewList));
+    expect(rows()).toEqual(["/objects/b1", "/objects/t2", "/objects/t1"]);
+    await click(chip("Trees"));
+    expect(rows()).toEqual(["/objects/b1"]);
+    expect(chip("Trees").getAttribute("aria-pressed")).toBe("false");
+    await click(chip("Beds"));
+    expect(rows()).toEqual([]);
+    await click(chip("Trees"));
+    expect(rows()).toEqual(["/objects/t2", "/objects/t1"]);
+  });
+
+  it("persists hidden types per garden and restores them after a reload", async () => {
+    await render(withList());
+    await click(chip("Trees"));
+    expect(JSON.parse(window.localStorage.getItem("gj:plan:g1")!)).toEqual({
+      hiddenKinds: ["tree"],
+    });
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await render(withList());
+    expect(chip("Trees").getAttribute("aria-pressed")).toBe("false");
+    expect(chip("Beds").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("starts the list below the chip row so chips never cover the search box", async () => {
+    await render(withList());
+    await click(byText(en.planShell.viewList));
+    const list = container.querySelector("[data-testid=plan-list]")!;
+    expect(list.className).toContain("pt-[11rem]");
+    await render({ kindCounts: {}, list: withList().list });
+    expect(container.querySelector("[data-testid=plan-list]")!.className).toContain("pt-32");
+  });
+
+  it("ignores a stored hidden type that has no objects left", async () => {
+    window.localStorage.setItem("gj:plan:g1", JSON.stringify({ hiddenKinds: ["water"] }));
+    await render(withList());
+    await click(byText(en.planShell.viewList));
+    expect(container.textContent).not.toContain("Filters are on");
+    expect(rows()).toHaveLength(3);
+  });
+
+  it("does not leak into another garden", async () => {
+    window.localStorage.setItem("gj:plan:other", JSON.stringify({ hiddenKinds: ["tree"] }));
+    await render(withList());
+    expect(chip("Trees").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("falls back to everything on for corrupt storage", async () => {
+    window.localStorage.setItem("gj:plan:g1", "{not json");
+    await render(withList());
+    expect(chip("Trees").getAttribute("aria-pressed")).toBe("true");
+    window.localStorage.setItem("gj:plan:g1", JSON.stringify({ hiddenKinds: "tree" }));
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await render(withList());
+    expect(chip("Trees").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("chips meet the 44px tap-target rule and use Lithuanian copy", async () => {
+    await render(withList(), lt as unknown as typeof en, "lt");
+    expect(chip("Medžiai").className).toContain("tap-target");
+    expect(container.querySelector(`[aria-label="${lt.planShell.filters}"]`)).not.toBeNull();
+  });
+
+  it("there is no separate layers sheet: the layers button opens a small popover", async () => {
+    await render(withList());
+    await click(byLabel(en.planShell.backgroundMenu));
+    expect(document.querySelector("[role=dialog]")?.getAttribute("data-slot")).toBe(
+      "popover-content",
+    );
   });
 });
 
