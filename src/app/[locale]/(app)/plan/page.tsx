@@ -6,6 +6,7 @@ import { getGarden } from "@/lib/queries/members";
 import { listBedsWithPlants } from "@/lib/queries/beds";
 import { can } from "@/lib/permissions";
 import { PlanEditor } from "@/components/garden/plan-editor";
+import { V1LinkBanner } from "@/components/migrate/v1-link-banner";
 import { PlanObjects } from "@/components/plan/plan-objects";
 import { PlanList } from "@/components/plan/plan-list";
 import { PlanShell } from "@/components/plan/plan-shell";
@@ -34,7 +35,7 @@ export default async function PlanPage({ params }: { params: Promise<{ locale: s
 }
 
 async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) {
-  const { role } = await requireGardenAccess(gardenId, "view");
+  const { user, role } = await requireGardenAccess(gardenId, "view");
   const [garden, beds] = await Promise.all([
     getGarden(gardenId),
     listBedsWithPlants(gardenId, locale),
@@ -81,14 +82,18 @@ async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) 
     );
   }
 
+  // V1 garden: the owner is invited to move the grid onto the map (V2-31).
   return (
-    <PlanEditor
-      gardenId={garden.id}
-      cols={garden.gridCols}
-      rows={garden.gridRows}
-      beds={beds}
-      canEdit={can(role, "editContent")}
-    />
+    <div className="flex flex-col gap-4">
+      <V1LinkBanner gardenId={garden.id} userId={user.id} role={role} bedCount={beds.length} />
+      <PlanEditor
+        gardenId={garden.id}
+        cols={garden.gridCols}
+        rows={garden.gridRows}
+        beds={beds}
+        canEdit={can(role, "editContent")}
+      />
+    </div>
   );
 }
 

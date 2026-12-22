@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { beds, gardens } from "@/db/schema";
@@ -10,12 +10,18 @@ import { bedPositionSchema, bedSchema } from "@/lib/validation";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 
 async function gardenIdForBed(bedId: string): Promise<string | null> {
+  return (await bedRef(bedId))?.gardenId ?? null;
+}
+
+async function bedRef(
+  bedId: string,
+): Promise<{ gardenId: string; objectId: string | null } | null> {
   const [row] = await db
-    .select({ gardenId: beds.gardenId })
+    .select({ gardenId: beds.gardenId, objectId: beds.objectId })
     .from(beds)
     .where(eq(beds.id, bedId))
     .limit(1);
-  return row?.gardenId ?? null;
+  return row ?? null;
 }
 
 export async function createBed(
@@ -100,9 +106,12 @@ export async function updateBedPosition(input: unknown): Promise<ActionResult> {
     if (!parsed.success) return fail("generic");
     const { id, gridX, gridY, gridW, gridH } = parsed.data;
 
-    const gardenId = await gardenIdForBed(id);
-    if (!gardenId) return fail("notFound");
+    const ref = await bedRef(id);
+    if (!ref) return fail("notFound");
+    const gardenId = ref.gardenId;
     await requireGardenAccess(gardenId, "editContent");
+    // A migrated bed lives on the map now; moving its grid row would desync it from its object.
+    if (ref.objectId) return fail("notFound");
 
     const [garden] = await db
       .select({ cols: gardens.gridCols, rows: gardens.gridRows })
@@ -123,7 +132,7 @@ export async function updateBedPosition(input: unknown): Promise<ActionResult> {
         gridW: width,
         gridH: height,
       })
-      .where(eq(beds.id, id));
+      .where(and(eq(beds.id, id), isNull(beds.objectId)));
 
     revalidatePath("/plan");
     return ok();
@@ -132,11 +141,13 @@ export async function updateBedPosition(input: unknown): Promise<ActionResult> {
 
 export async function deleteBed(bedId: string): Promise<ActionResult> {
   return withAction(async () => {
-    const gardenId = await gardenIdForBed(bedId);
-    if (!gardenId) return fail("notFound");
-    await requireGardenAccess(gardenId, "editContent");
+    const ref = await bedRef(bedId);
+    if (!ref) return fail("notFound");
+    await requireGardenAccess(ref.gardenId, "editContent");
+    // Migrated beds are removed through deleteObject, which also removes the map object.
+    if (ref.objectId) return fail("notFound");
 
-    await db.delete(beds).where(eq(beds.id, bedId));
+    await db.delete(beds).where(and(eq(beds.id, bedId), isNull(beds.objectId)));
 
     revalidatePath("/plan");
     revalidatePath("/");

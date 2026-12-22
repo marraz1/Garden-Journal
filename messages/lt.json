@@ -476,7 +476,9 @@
     "addressNotFound": "Adresas nerastas",
     "mapUnavailable": "Žemėlapis šiuo metu neprieinamas. Patikrinkite ryšį ir perkraukite puslapį.",
     "boundaryTooLarge": "Sklypas per didelis. Patikrinkite, ar kontūras atitinka jūsų sklypą.",
-    "boundaryTooFar": "Nauja riba per toli nuo pradinės sklypo vietos."
+    "boundaryTooFar": "Nauja riba per toli nuo pradinės sklypo vietos.",
+    "alreadyLinked": "Šis sodas jau susietas su žemėlapiu.",
+    "linkInvalid": "Plano padėtis netinkama. Patikrinkite langelio dydį ir vietą."
   },
   "objectEdit": {
     "title": "Redaguoti objektą",
@@ -549,5 +551,24 @@
     "keepEditing": "Tęsti redagavimą",
     "discard": "Atmesti",
     "dangerTitle": "Pavojinga zona"
+  },
+  "migrate": {
+    "bannerTitle": "Naujiena: planas ant žemėlapio",
+    "bannerBody": "Pažymėkite sklypą — jūsų {count, plural, one {# lysvė bus perkelta} few {# lysvės bus perkeltos} other {# lysvių bus perkelta}}, jas galėsite pastumti į tikrą vietą.",
+    "link": "Susieti",
+    "later": "Vėliau",
+    "overlayLabel": "Senas planas žemėlapyje",
+    "blockLabel": "Seno plano blokas",
+    "blockHint": "Tempkite, kad pastumtumėte. Rodyklės judina 0,5 metro, Shift su rodyklėmis — 5 metrus. Pasukti ir keisti dydį galite žemiau esančiais laukais.",
+    "placeTitle": "Uždėkite seną planą",
+    "placeHint": "Tempkite, sukite ir keiskite dydį, kol lysvės atsidurs jūsų sklype.",
+    "cellSize": "Langelio dydis, m",
+    "cellSmaller": "Mažesnis langelis",
+    "cellLarger": "Didesnis langelis",
+    "cellRange": "Įveskite dydį nuo {min} iki {max} m.",
+    "rotation": "Pasukimas",
+    "summary": "Planas {w} × {h} m · {count, plural, one {# lysvė} few {# lysvės} other {# lysvių}}. Po to kiekvieną lysvę galėsite pastumti atskirai.",
+    "saving": "Saugoma…",
+    "linked": "Planas susietas su žemėlapiu"
   }
 }
