@@ -155,9 +155,14 @@ describe("full-screen shell", () => {
     await render();
     const cls = container.querySelector("[data-testid=plan-shell]")!.className;
     expect(cls).toContain("bottom-[calc(5rem+env(safe-area-inset-bottom))]");
-    // floating controls are top-anchored: nothing is positioned from the bottom edge
-    const overlay = container.querySelector("[data-testid=plan-shell] > div.z-30")!;
+    // floating controls are top-anchored: nothing is positioned from the bottom edge,
+    // except the first-run hint (R2.9), which is lifted 3.5rem clear of the logo strip.
+    const overlay = container
+      .querySelector("[data-testid=plan-shell] > div.z-30")!
+      .cloneNode(true) as HTMLElement;
+    overlay.querySelector('[role="status"]')!.remove();
     expect(overlay.innerHTML).not.toMatch(/bottom-/);
+    expect(container.querySelector('[role="status"]')!.className).toContain("bottom-14");
   });
 
   it("renders a satellite map and the floating controls", async () => {
@@ -558,5 +563,64 @@ describe("desktop layout (v2-plan-Desktop, R6.8)", () => {
     const shell = container.querySelector("[data-testid=plan-shell]")!;
     expect(shell.className).toContain("md:left-60");
     expect(shell.className).toContain("md:bottom-0");
+  });
+});
+
+describe("first-run hint (R2.9)", () => {
+  const hint = () => container.querySelector("[data-testid=plan-first-run-hint]");
+
+  it("shows on an empty plan, and a dismissal is stored and sticks after remount", async () => {
+    await render({ firstRun: true });
+    expect(hint()).not.toBeNull();
+    await click(byLabel("Dismiss the hint"));
+    expect(hint()).toBeNull();
+    expect(JSON.parse(window.localStorage.getItem("gj:plan:g1")!).hintDismissed).toBe(true);
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await render({ firstRun: true });
+    expect(hint()).toBeNull();
+  });
+
+  it("is absent when the plan has objects or the user cannot edit", async () => {
+    await render({ firstRun: false });
+    expect(hint()).toBeNull();
+  });
+
+  it("stays away for a garden whose hint was dismissed, but not for another garden", async () => {
+    window.localStorage.setItem("gj:plan:g1", JSON.stringify({ hintDismissed: true }));
+    await render({ firstRun: true });
+    expect(hint()).toBeNull();
+    await render({ firstRun: true, gardenId: "g2" });
+    expect(hint()).not.toBeNull();
+  });
+});
+
+describe("first-run hint visibility (QA)", () => {
+  const hint = () => container.querySelector("[data-testid=plan-first-run-hint]");
+
+  it("hides in list view and returns on the map", async () => {
+    await render({ firstRun: true });
+    expect(hint()).not.toBeNull();
+    await click(byText(en.planShell.viewList));
+    expect(hint()).toBeNull();
+    await click(byText(en.planShell.viewMap));
+    expect(hint()).not.toBeNull();
+  });
+
+  it("hides while a mark or draw mode is active", async () => {
+    const { usePlanMode } = await import("./plan-mode-context");
+    for (const type of ["mark", "draw"] as const) {
+      let set!: (m: ReturnType<typeof usePlanMode>["mode"]) => void;
+      function Probe() {
+        set = usePlanMode().setMode;
+        return null;
+      }
+      await render({ firstRun: true, children: createElement(Probe) });
+      expect(hint()).not.toBeNull();
+      await act(async () => set({ type, kind: "bed" }));
+      expect(hint()).toBeNull();
+      await act(async () => set(null));
+      expect(hint()).not.toBeNull();
+    }
   });
 });

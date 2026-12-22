@@ -82,7 +82,34 @@
     "plantsCount": "{count, plural, one {# augalas} few {# augalai} other {# augalų}}",
     "emptyTitle": "Pradėkime nuo sodo",
     "emptyBody": "Sukurkite pirmą sodą ar sklypą — tada galėsite braižyti lysves ir planuoti darbus.",
-    "createGarden": "Sukurti sodą"
+    "createGarden": "Sukurti sodą",
+    "overviewTitle": "Sodo apžvalga",
+    "mapLabel": "Jūsų sklypo eskizas su objektais. Atidaro planą.",
+    "areaValue": "{area} m²",
+    "lawnArea": "Veja {area} m²",
+    "noObjectsTitle": "Plane dar nieko nėra",
+    "noObjectsBody": "Pažymėkite pirmąją lysvę, medį ar šiltnamį ir jie atsiras čia.",
+    "addFirstObject": "Pridėti pirmąjį objektą",
+    "openPlan": "Atidaryti planą",
+    "harvestInSeason": "sezonas",
+    "startTitle": "Pradėkime nuo sklypo",
+    "startBody": "Pažymėkite savo sklypą žemėlapyje, o plotą apskaičiuosime patys. Tada sudėsite medžius, lysves ir šiltnamį.",
+    "startCta": "Pažymėti sklypą",
+    "haveInvitation": "Turiu kvietimą į sodą",
+    "invitationHint": "Atidarykite jums atsiųstą kvietimo nuorodą. Ji prideda jus prie to sodo.",
+    "kindCount": {
+      "bed": "{count, plural, one {# lysvė} few {# lysvės} other {# lysvių}}",
+      "patch": "{count, plural, one {# daržas} few {# daržai} other {# daržų}}",
+      "tree": "{count, plural, one {# medis} few {# medžiai} other {# medžių}}",
+      "bush": "{count, plural, one {# krūmas} few {# krūmai} other {# krūmų}}",
+      "plant": "{count, plural, one {# augalas} few {# augalai} other {# augalų}}",
+      "greenhouse": "{count, plural, one {# šiltnamis} few {# šiltnamiai} other {# šiltnamių}}",
+      "building": "{count, plural, one {# pastatas} few {# pastatai} other {# pastatų}}",
+      "hedge": "{count, plural, one {# gyvatvorė ar tvora} few {# gyvatvorės ar tvoros} other {# gyvatvorių ar tvorų}}",
+      "path": "{count, plural, one {# takas} few {# takai} other {# takų}}",
+      "water": "{count, plural, one {# tvenkinys} few {# tvenkiniai} other {# tvenkinių}}",
+      "other": "{count, plural, one {# kitas objektas} few {# kiti objektai} other {# kitų objektų}}"
+    }
   },
   "garden": {
     "create": "Naujas sodas",
@@ -389,7 +416,10 @@
     "veilValue": "{value} %",
     "listEmpty": "Čia bus objektų sąrašas.",
     "listTitle": "Sodo objektai",
-    "filters": "Filtruoti pagal tipą"
+    "filters": "Filtruoti pagal tipą",
+    "firstRunTitle": "Sodas sukurtas!",
+    "firstRunBody": "Bakstelėkite +, kad pažymėtumėte medžius, lysves ir šiltnamį.",
+    "firstRunDismiss": "Paslėpti užuominą"
   },
   "objectPicker": {
     "placeholder": "Pasirinkite objektą",

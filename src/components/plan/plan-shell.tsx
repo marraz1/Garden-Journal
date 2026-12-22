@@ -9,6 +9,7 @@ import type { MapsConfig } from "@/lib/maps/config";
 import { resolveVeil } from "@/lib/plan/veil";
 import { PlanBackgroundMenu } from "./plan-background-menu";
 import { cn } from "@/lib/utils";
+import { PlanFirstRunHint } from "./plan-first-run-hint";
 import { PlanFilters } from "./plan-filters";
 import { PlanLayerContext } from "./plan-layer-context";
 import { PlanModeContext, type PlanMode } from "./plan-mode-context";
@@ -27,6 +28,11 @@ export interface PlanShellProps {
   gardenVeil?: number | null;
   /** Objects per type present in the garden; drives the filter chips (R3.1). */
   kindCounts?: KindCounts;
+  /**
+   * True for an editor/owner looking at a plan with no objects (R2.9); the hint
+   * still stays away once the user has dismissed it.
+   */
+  firstRun?: boolean;
   /** Replaces the default placeholder of the list view (R2.5). */
   list?: ReactNode;
   /** Objects drawn over the map. Interactive children need `pointer-events-auto`. */
@@ -54,6 +60,7 @@ export function PlanShell({
   bearing,
   gardenVeil,
   kindCounts,
+  firstRun = false,
   list,
   children,
   mapsConfig,
@@ -159,6 +166,10 @@ export function PlanShell({
                 </div>
               </div>
             )}
+            <PlanFirstRunHint
+              show={firstRun && !placing && !listShown && !prefs.hintDismissed}
+              onDismiss={() => updatePrefs({ hintDismissed: true })}
+            />
             {!listShown && (
               <PlanMapControls
                 map={background ? map : null}

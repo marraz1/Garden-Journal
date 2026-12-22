@@ -82,7 +82,34 @@
     "plantsCount": "{count, plural, one {# plant} other {# plants}}",
     "emptyTitle": "Start with a garden",
     "emptyBody": "Create your first garden or plot — then you can lay out beds and plan the work.",
-    "createGarden": "Create garden"
+    "createGarden": "Create garden",
+    "overviewTitle": "Garden overview",
+    "mapLabel": "Sketch of your plot with its objects. Opens the plan.",
+    "areaValue": "{area} m²",
+    "lawnArea": "Lawn {area} m²",
+    "noObjectsTitle": "Nothing on the plan yet",
+    "noObjectsBody": "Mark your first bed, tree or greenhouse and it will show up here.",
+    "addFirstObject": "Add the first object",
+    "openPlan": "Open the plan",
+    "harvestInSeason": "in season",
+    "startTitle": "Let's start with the plot",
+    "startBody": "Mark your plot on the map and we will work out the area. Then you can place trees, beds and a greenhouse.",
+    "startCta": "Mark the plot",
+    "haveInvitation": "I have an invitation",
+    "invitationHint": "Open the invitation link you were sent. It adds you to that garden.",
+    "kindCount": {
+      "bed": "{count, plural, one {# bed} other {# beds}}",
+      "patch": "{count, plural, one {# vegetable patch} other {# vegetable patches}}",
+      "tree": "{count, plural, one {# tree} other {# trees}}",
+      "bush": "{count, plural, one {# bush} other {# bushes}}",
+      "plant": "{count, plural, one {# plant} other {# plants}}",
+      "greenhouse": "{count, plural, one {# greenhouse} other {# greenhouses}}",
+      "building": "{count, plural, one {# building} other {# buildings}}",
+      "hedge": "{count, plural, one {# hedge or fence} other {# hedges and fences}}",
+      "path": "{count, plural, one {# path} other {# paths}}",
+      "water": "{count, plural, one {# pond} other {# ponds}}",
+      "other": "{count, plural, one {# other object} other {# other objects}}"
+    }
   },
   "garden": {
     "create": "New garden",
@@ -389,7 +416,10 @@
     "veilValue": "{value} %",
     "listEmpty": "The object list will appear here.",
     "listTitle": "Garden objects",
-    "filters": "Filter by type"
+    "filters": "Filter by type",
+    "firstRunTitle": "Garden created!",
+    "firstRunBody": "Tap + to mark trees, beds and the greenhouse.",
+    "firstRunDismiss": "Dismiss the hint"
   },
   "objectPicker": {
     "placeholder": "Choose an object",
