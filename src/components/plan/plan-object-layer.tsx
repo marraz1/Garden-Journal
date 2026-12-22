@@ -12,6 +12,7 @@ import {
 } from "react";
 import type {
   KeyboardEvent as ReactKeyboardEvent,
+  MutableRefObject,
   MouseEvent as ReactMouseEvent,
   ReactNode,
 } from "react";
@@ -34,6 +35,7 @@ import {
   uprightMatrix,
   viewBounds,
   type ObjectCamera,
+  type ObjectTransform,
   type PlanObject,
 } from "@/lib/plan/object-layer";
 import { cn } from "@/lib/utils";
@@ -55,6 +57,18 @@ export interface PlanObjectLayerProps {
   selectedId?: string | null;
   /** Tapping or activating an object. The peek card (V2-20) consumes this. */
   onSelect?: (id: string) => void;
+  /** A tap that hits no object (tap-away). */
+  onClearSelection?: () => void;
+  /**
+   * Written with the live metres->screen transform on every camera change, so
+   * the edit handles can turn pointer deltas into metres without re-rendering.
+   */
+  transformRef?: MutableRefObject<ObjectTransform | null>;
+  /**
+   * Upright, screen-sized children (edit handles) rendered inside the
+   * transformed HTML container; position them with {@link LayerAnchor}.
+   */
+  children?: ReactNode;
 }
 
 const num = (n: number) => String(Math.round(n * 1e4) / 1e4);
@@ -185,7 +199,17 @@ const PointFootprint = memo(function PointFootprint({ object }: { object: PlanOb
  * static transform in metres (not layout, so no 1/64px snapping), and the
  * inner `.gj-up` undoes the container's scale, rotation and flip.
  */
-function Anchor({ x, y, id, children }: { x: number; y: number; id: string; children: ReactNode }) {
+export function LayerAnchor({
+  x,
+  y,
+  id,
+  children,
+}: {
+  x: number;
+  y: number;
+  id: string;
+  children: ReactNode;
+}) {
   return (
     <div
       data-gj-wrap={id}
@@ -225,7 +249,7 @@ const PointItem = memo(function PointItem({
   if (g.type !== "point") return null;
   const Icon = OBJECT_CATALOG[object.kind].icon;
   return (
-    <Anchor id={object.id} x={g.x} y={g.y}>
+    <LayerAnchor id={object.id} x={g.x} y={g.y}>
       <button
         type="button"
         aria-label={label}
@@ -256,7 +280,7 @@ const PointItem = memo(function PointItem({
         </span>
       </button>
       {showName && object.name && <NameText name={object.name} below />}
-    </Anchor>
+    </LayerAnchor>
   );
 });
 
@@ -265,9 +289,9 @@ const ShapeName = memo(function ShapeName({ object }: { object: PlanObject }) {
   if (!object.name) return null;
   const [x, y] = labelAnchor(object.geometry);
   return (
-    <Anchor id={`name-${object.id}`} x={x} y={y}>
+    <LayerAnchor id={`name-${object.id}`} x={x} y={y}>
       <NameText name={object.name} below={false} />
-    </Anchor>
+    </LayerAnchor>
   );
 });
 
@@ -296,6 +320,9 @@ export function PlanObjectLayer({
   initialCamera,
   selectedId = null,
   onSelect,
+  onClearSelection,
+  transformRef: externalTransformRef,
+  children,
 }: PlanObjectLayerProps) {
   const t = useTranslations("planObjects");
   const kinds = useTranslations("objectKinds");
@@ -322,12 +349,16 @@ export function PlanObjectLayer({
   );
 
   const onSelectRef = useRef(onSelect);
+  const onClearRef = useRef(onClearSelection);
+  const externalTrRef = useRef(externalTransformRef);
   const objectsRef = useRef(objects);
   const originRef = useRef(origin);
   const initialRef = useRef(initialCamera);
   const selectedRef = useRef(selectedId);
   useEffect(() => {
     onSelectRef.current = onSelect;
+    onClearRef.current = onClearSelection;
+    externalTrRef.current = externalTransformRef;
     objectsRef.current = objects;
     originRef.current = origin;
     initialRef.current = initialCamera;
@@ -348,6 +379,7 @@ export function PlanObjectLayer({
     };
     const tr = objectTransform(cam, originRef.current);
     transformRef.current = tr;
+    if (externalTrRef.current) externalTrRef.current.current = tr;
     const m = cssMatrix(tr);
     if (groupRef.current) groupRef.current.style.transform = m;
     if (htmlRef.current) {
@@ -355,6 +387,9 @@ export function PlanObjectLayer({
       htmlRef.current.style.setProperty("--gj-up", uprightMatrix(tr));
     }
     el.style.setProperty("--gj-s", String(tr.s));
+    // Unit vector of local east on screen: handles offset themselves along it.
+    el.style.setProperty("--gj-ex", String(Math.round((tr.a / tr.s) * 1e6) / 1e6));
+    el.style.setProperty("--gj-ey", String(Math.round((-tr.b / tr.s) * 1e6) / 1e6));
     // Revealed only now: before the first camera the items would all sit at 0,0.
     el.style.visibility = "visible";
 
@@ -436,6 +471,7 @@ export function PlanObjectLayer({
       const [x, y] = toLocal([ll.lng(), ll.lat()], originRef.current);
       const hit = hitTestObjects(objectsRef.current, x, y, TAP_SLOP_PX / tr.s);
       if (hit) onSelectRef.current?.(hit.id);
+      else onClearRef.current?.();
     });
     return () => l.remove();
   }, [map]);
@@ -451,6 +487,7 @@ export function PlanObjectLayer({
     const [x, y] = screenToLocal(tr, e.clientX - r.left, e.clientY - r.top);
     const hit = hitTestObjects(objectsRef.current, x, y, TAP_SLOP_PX / tr.s);
     if (hit) onSelectRef.current?.(hit.id);
+    else onClearRef.current?.();
   };
 
   // Belt and braces: native Tab focus or find-in-page can still try to scroll.
@@ -549,6 +586,7 @@ export function PlanObjectLayer({
           />
         ))}
         {showNames && areaLike.map((o) => <ShapeName key={o.id} object={o} />)}
+        {children}
       </div>
     </div>
   );
