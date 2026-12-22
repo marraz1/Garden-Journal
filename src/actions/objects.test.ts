@@ -96,6 +96,78 @@ describe("positive controls (the lawn tests below are not failing for a wrong re
   });
 });
 
+describe("updateObject diameter and planting year (V2-25)", () => {
+  const tree = {
+    id: "t1",
+    gardenId: "g1",
+    kind: "tree",
+    geometry: { type: "point", x: 1, y: 2, r: 2 },
+    attributes: {},
+    catalogId: null,
+    name: null,
+  };
+  it("applies diameter to the locked row's radius", async () => {
+    h.row = tree;
+    expect(await updateObject("g1", "t1", { diameterM: 6 })).toMatchObject({ ok: true });
+    expect(h.updates).toBe(1);
+  });
+  it("rejects diameter on a non-point object with a field error", async () => {
+    h.row = { ...tree, kind: "patch", geometry: polygon };
+    expect(await updateObject("g1", "t1", { diameterM: 6 })).toMatchObject({
+      ok: false,
+      error: "objectInvalid",
+      fieldErrors: { diameter: ["invalid"] },
+    });
+    expect(h.updates).toBe(0);
+  });
+  it("rejects out of range diameter in the schema", async () => {
+    h.row = tree;
+    for (const diameterM of [0.01, 51, Number.NaN]) {
+      expect(await updateObject("g1", "t1", { diameterM })).toMatchObject({ ok: false });
+    }
+  });
+  it("rejects planting years outside 1900..this year inline", async () => {
+    h.row = tree;
+    for (const plantedYear of [1899, 2200]) {
+      h.selects = 0;
+      expect(await updateObject("g1", "t1", { attributes: { plantedYear } })).toMatchObject({
+        ok: false,
+        error: "objectInvalid",
+        fieldErrors: { plantedYear: ["outOfRange"] },
+      });
+    }
+    expect(h.updates).toBe(0);
+    h.selects = 0;
+    expect(await updateObject("g1", "t1", { attributes: { plantedYear: 2012 } })).toMatchObject({
+      ok: true,
+    });
+  });
+  it("tree to building needs an area: rejected, nothing written", async () => {
+    h.row = tree;
+    expect(await updateObject("g1", "t1", { kind: "building" })).toMatchObject({
+      ok: false,
+      error: "objectInvalid",
+    });
+    expect(h.updates).toBe(0);
+  });
+  it("tree to bed is kind-locked", async () => {
+    h.row = tree;
+    expect(await updateObject("g1", "t1", { kind: "bed" })).toMatchObject({
+      ok: false,
+      error: "objectKindLocked",
+    });
+  });
+  it("a viewer is rejected before anything is read", async () => {
+    const { ForbiddenError } = await import("@/lib/guards");
+    h.requireGardenAccess.mockRejectedValue(new ForbiddenError());
+    expect(await updateObject("g1", "t1", { name: "x" })).toMatchObject({
+      ok: false,
+      error: "forbidden",
+    });
+    expect(h.selects).toBe(0);
+  });
+});
+
 describe("the derived lawn is never user-writable", () => {
   it("createObject rejects kind lawn and writes nothing", async () => {
     for (const geometry of [polygon, multipolygon]) {

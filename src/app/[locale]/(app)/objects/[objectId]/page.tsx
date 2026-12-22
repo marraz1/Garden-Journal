@@ -130,7 +130,7 @@ export default async function ObjectPage({
       <div className="flex gap-3">
         {canEdit && (
           <Button asChild variant="outline" size="touch" className="flex-1">
-            <Link href={`${planHref}&edit=1`}>
+            <Link href={`/objects/${data.id}/edit`}>
               <Pencil className="size-4" aria-hidden />
               {t("edit")}
             </Link>
