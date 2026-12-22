@@ -23,6 +23,7 @@ vi.mock("@/lib/object-link", () => ({
     h.order.push("objectInGarden");
     return h.inGarden;
   },
+  taskLinksInGarden: async () => true,
 }));
 vi.mock("@/db", () => ({
   db: {

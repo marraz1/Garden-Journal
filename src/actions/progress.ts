@@ -7,7 +7,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { progressLogs, progressPhotos } from "@/db/schema";
 import { requireGardenAccess } from "@/lib/guards";
-import { objectInGarden } from "@/lib/object-link";
+import { objectInGarden, taskLinksInGarden } from "@/lib/object-link";
 import { progressLogSchema } from "@/lib/validation";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 
@@ -25,6 +25,7 @@ export async function createProgressLog(
     const data = parsed.data;
 
     if (data.objectId && !(await objectInGarden(data.objectId, gardenId))) return fail("notFound");
+    if (!(await taskLinksInGarden(gardenId, data))) return fail("notFound");
 
     const logId = await db.transaction(async (tx) => {
       const [log] = await tx
