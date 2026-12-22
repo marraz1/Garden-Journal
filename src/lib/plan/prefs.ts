@@ -20,6 +20,8 @@ export interface PlanPrefs {
    * visible one, so a type that appears later is on by default.
    */
   hiddenKinds?: ObjectKind[];
+  /** The first-run hint (R2.9) was closed; once true it is never shown again for this garden. */
+  hintDismissed?: boolean;
 }
 
 /** The derived lawn is the ground of the plan, not a filterable type. */
@@ -48,6 +50,7 @@ export function parsePlanPrefs(raw: string | null): PlanPrefs {
   }
   if (typeof o.background === "boolean") prefs.background = o.background;
   if (typeof o.showNames === "boolean") prefs.showNames = o.showNames;
+  if (typeof o.hintDismissed === "boolean") prefs.hintDismissed = o.hintDismissed;
   if (Array.isArray(o.hiddenKinds)) {
     const kinds = o.hiddenKinds.filter(
       (k): k is ObjectKind => typeof k === "string" && isFilterableKind(k),

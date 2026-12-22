@@ -416,7 +416,10 @@
     "veilValue": "{value} %",
     "listEmpty": "Čia bus objektų sąrašas.",
     "listTitle": "Sodo objektai",
-    "filters": "Filtruoti pagal tipą"
+    "filters": "Filtruoti pagal tipą",
+    "firstRunTitle": "Sodas sukurtas!",
+    "firstRunBody": "Bakstelėkite +, kad pažymėtumėte medžius, lysves ir šiltnamį.",
+    "firstRunDismiss": "Paslėpti užuominą"
   },
   "objectPicker": {
     "placeholder": "Pasirinkite objektą",
