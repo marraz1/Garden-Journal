@@ -1,7 +1,8 @@
 import "server-only";
-import { and, asc, eq, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { beds, gardenObjects, plantCatalog, plants, type PlantFamily } from "@/db/schema";
+import type { PlanListInfo } from "@/lib/plan/list-view";
 import { requireGardenAccess } from "@/lib/guards";
 import { isDrawableKind, type PlanObject } from "@/lib/plan/object-layer";
 import { dominantFamily } from "@/lib/plant-families";
@@ -78,4 +79,95 @@ export async function listPlanObjects(gardenId: string): Promise<PlanObject[]> {
     });
   }
   return out;
+}
+
+/**
+ * Searchable species/variety facts per object for the list view (R2.5), keyed
+ * by object id. Covers the object's own catalog species and `variety`
+ * attribute, plus the plants living in a bed (via `bed.object_id`) or placed
+ * directly on the object. Two flat queries, scoped by garden; the guard runs
+ * first so another garden's data cannot leak.
+ */
+export async function listPlanObjectInfo(
+  gardenId: string,
+  locale: string,
+): Promise<Record<string, PlanListInfo>> {
+  await requireGardenAccess(gardenId, "view");
+  const en = locale === "en";
+  const info = new Map<
+    string,
+    { species: Set<string>; varieties: Set<string>; terms: Set<string> }
+  >();
+  const entry = (id: string) => {
+    let e = info.get(id);
+    if (!e) {
+      e = { species: new Set(), varieties: new Set(), terms: new Set() };
+      info.set(id, e);
+    }
+    return e;
+  };
+  const addSpecies = (
+    id: string,
+    c: { nameLt: string | null; nameEn: string | null; latin: string | null },
+  ) => {
+    const e = entry(id);
+    const shown = en ? c.nameEn : c.nameLt;
+    const other = en ? c.nameLt : c.nameEn;
+    if (shown) e.species.add(shown);
+    if (other) e.terms.add(other);
+    if (c.latin) e.terms.add(c.latin);
+  };
+  const clean = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+
+  const own = await db
+    .select({
+      id: gardenObjects.id,
+      attributes: gardenObjects.attributes,
+      nameLt: plantCatalog.nameLt,
+      nameEn: plantCatalog.nameEn,
+      latin: plantCatalog.latinName,
+    })
+    .from(gardenObjects)
+    .leftJoin(plantCatalog, eq(plantCatalog.id, gardenObjects.catalogId))
+    .where(eq(gardenObjects.gardenId, gardenId));
+  for (const r of own) {
+    if (r.nameLt || r.nameEn) addSpecies(r.id, r);
+    const variety = clean((r.attributes as Record<string, unknown> | null)?.variety);
+    if (variety) entry(r.id).varieties.add(variety);
+  }
+
+  const inside = await db
+    .select({
+      ownerId: sql<string | null>`coalesce(${beds.objectId}, ${plants.objectId})`,
+      freeform: plants.freeformName,
+      variety: plants.variety,
+      nameLt: plantCatalog.nameLt,
+      nameEn: plantCatalog.nameEn,
+      latin: plantCatalog.latinName,
+    })
+    .from(plants)
+    .leftJoin(beds, eq(beds.id, plants.bedId))
+    .leftJoin(gardenObjects, eq(gardenObjects.id, plants.objectId))
+    .leftJoin(plantCatalog, eq(plantCatalog.id, plants.catalogId))
+    .where(
+      and(
+        ne(plants.status, "removed"),
+        or(eq(beds.gardenId, gardenId), eq(gardenObjects.gardenId, gardenId)),
+      ),
+    );
+  for (const r of inside) {
+    if (!r.ownerId) continue;
+    if (r.nameLt || r.nameEn) addSpecies(r.ownerId, r);
+    const freeform = clean(r.freeform);
+    if (freeform) entry(r.ownerId).species.add(freeform);
+    const variety = clean(r.variety);
+    if (variety) entry(r.ownerId).varieties.add(variety);
+  }
+
+  return Object.fromEntries(
+    [...info].map(([id, e]) => [
+      id,
+      { species: [...e.species], varieties: [...e.varieties], terms: [...e.terms] },
+    ]),
+  );
 }
