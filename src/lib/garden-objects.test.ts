@@ -439,3 +439,40 @@ describe("kind x geometry matrix", () => {
     );
   });
 });
+
+describe("validateObjectInput: self-intersecting polygons (server-side)", () => {
+  const bowTie = {
+    type: "polygon",
+    points: [
+      [0, 0],
+      [4, 4],
+      [4, 0],
+      [0, 4],
+    ],
+  };
+  it("rejects a bow-tie polygon from users for every polygon kind", () => {
+    for (const kind of ["patch", "building", "water", "other"] as const) {
+      expect(validateObjectInput(kind, bowTie)).toEqual({ success: false, error: "objectInvalid" });
+    }
+  });
+  it("still accepts a simple polygon, a crossing LINE, rects and the system lawn", () => {
+    expect(validateObjectInput("patch", polygon).success).toBe(true);
+    const crossing = { type: "line", points: bowTie.points };
+    expect(validateObjectInput("path", crossing).success).toBe(true);
+    expect(validateObjectInput("bed", rect).success).toBe(true);
+    expect(validateObjectInput("lawn", multipolygon, {}, "system").success).toBe(true);
+  });
+  it("lets system writes through (they are not user input)", () => {
+    const lopsided = {
+      type: "polygon",
+      points: [
+        [0, 0],
+        [6, 0],
+        [0, 2],
+        [4, 4],
+      ],
+    };
+    expect(validateObjectInput("patch", lopsided).success).toBe(false);
+    expect(validateObjectInput("patch", lopsided, {}, "system").success).toBe(true);
+  });
+});
