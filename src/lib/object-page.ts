@@ -102,7 +102,10 @@ const ringPath = (pts: readonly XY[], close: boolean) =>
   (close ? "Z" : "");
 const round = (n: number) => Math.round(n * 100) / 100;
 
-function shapePaths(g: Geometry): { paths: SketchPath[]; circle: Sketch["highlight"]["circle"] } {
+export function shapePaths(g: Geometry): {
+  paths: SketchPath[];
+  circle: Sketch["highlight"]["circle"];
+} {
   switch (g.type) {
     case "point":
       return { paths: [], circle: { cx: g.x, cy: -g.y, r: Math.max(g.r ?? 0.5, 0.25) } };
