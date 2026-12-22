@@ -179,6 +179,8 @@
   "tasks": {
     "title": "Darbai",
     "add": "Naujas darbas",
+    "new": "Naujas",
+    "viewSwitch": "Rodinys",
     "titleField": "Ką reikia padaryti?",
     "dueDate": "Data",
     "type": "Tipas",

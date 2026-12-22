@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Pencil, Repeat, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TaskCheckbox } from "./task-checkbox";
+import { TaskObjectTag } from "./task-object-tag";
 import { describeRecurrence } from "@/lib/recurrence";
 import { cn } from "@/lib/utils";
 import type { TaskRow as Task } from "@/lib/queries/tasks";
@@ -54,16 +55,10 @@ export function TaskRow({
         >
           {task.title}
         </p>
-        <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+        <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
           <span>{dateLabel}</span>
           <span>·</span>
           <span>{typeLabel}</span>
-          {task.bedName && (
-            <>
-              <span>·</span>
-              <span className="truncate">{task.bedName}</span>
-            </>
-          )}
           {recurrenceLabel && (
             <span className="inline-flex items-center gap-1 font-medium text-primary">
               <Repeat className="size-3" aria-hidden />
@@ -71,6 +66,7 @@ export function TaskRow({
             </span>
           )}
         </p>
+        {task.tag && <TaskObjectTag tag={task.tag} />}
       </div>
 
       {canEdit && (

@@ -27,7 +27,6 @@ import {
 } from "@/components/ui/select";
 import { todayInAppZone } from "@/lib/dates";
 import type { TaskRow } from "@/lib/queries/tasks";
-import type { TaskTargets } from "@/lib/queries/tasks";
 import type { TaskType } from "@/db/schema";
 
 const TASK_TYPES: TaskType[] = [
@@ -53,14 +52,12 @@ function weekdayLabel(isoDay: number, locale: string): string {
 export function TaskFormDialog({
   gardenId,
   task,
-  targets,
   objectId,
   open,
   onOpenChange,
 }: {
   gardenId: string;
   task?: TaskRow;
-  targets: TaskTargets;
   /** Links a new task to this map object (object page "+ New"). */
   objectId?: string;
   open: boolean;
@@ -81,19 +78,16 @@ export function TaskFormDialog({
   const [showMore, setShowMore] = useState(false);
   const [type, setType] = useState<TaskType>(task?.type ?? "other");
   const [notes, setNotes] = useState(task?.notes ?? "");
-  const [bedId, setBedId] = useState(task?.bedId ?? "none");
-  const [plantId, setPlantId] = useState(task?.plantId ?? "none");
   // A preset `objectId` (object page) is fixed context; otherwise the user may pick one.
-  const [linkedObjectId, setLinkedObjectId] = useState<string | null>(
-    task?.objectId ?? objectId ?? null,
-  );
+  // A task from before V2 may only know its bed: show that bed's object so the
+  // one Object field covers it.
+  const initialObjectId = task?.objectId ?? task?.bedObjectId ?? objectId ?? null;
+  const [linkedObjectId, setLinkedObjectId] = useState<string | null>(initialObjectId);
   const [freq, setFreq] = useState<"none" | "daily" | "weekly" | "monthly">(
     task?.recurrence?.freq ?? "none",
   );
   const [interval, setInterval] = useState(task?.recurrence?.interval ?? 1);
   const [weekdays, setWeekdays] = useState<number[]>(task?.recurrence?.weekdays ?? []);
-
-  const plantOptions = targets.plants.filter((plant) => bedId === "none" || plant.bedId === bedId);
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -103,8 +97,10 @@ export function TaskFormDialog({
       dueDate,
       type,
       notes,
-      bedId: bedId === "none" ? null : bedId,
-      plantId: plantId === "none" ? null : plantId,
+      // The Object field replaces the old bed/plant links. Keep a legacy link while
+      // the object is untouched; once the user changes it, the new choice wins.
+      bedId: linkedObjectId === initialObjectId ? (task?.bedId ?? null) : null,
+      plantId: linkedObjectId === initialObjectId ? (task?.plantId ?? null) : null,
       objectId: linkedObjectId,
       recurrence:
         freq === "none"
@@ -168,10 +164,39 @@ export function TaskFormDialog({
             />
           </div>
 
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="task-type">{t("type")}</Label>
+            <Select value={type} onValueChange={(value) => setType(value as TaskType)}>
+              <SelectTrigger id="task-type" className="h-11">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {TASK_TYPES.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {t(`type${value.charAt(0).toUpperCase()}${value.slice(1)}` as "typeOther")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {!objectId && (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="task-object">{tPick("linkTo")}</Label>
+              <ObjectPicker
+                id="task-object"
+                gardenId={gardenId}
+                value={linkedObjectId}
+                onChange={setLinkedObjectId}
+              />
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => setShowMore((value) => !value)}
-            className="flex items-center gap-1 self-start text-sm font-medium text-muted-foreground hover:text-foreground"
+            aria-expanded={showMore}
+            className="flex min-h-11 items-center gap-1 self-start text-base font-medium text-muted-foreground hover:text-foreground"
           >
             <ChevronDown
               className={`size-4 transition-transform ${showMore ? "rotate-180" : ""}`}
@@ -182,76 +207,6 @@ export function TaskFormDialog({
 
           {showMore && (
             <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <Label>{t("type")}</Label>
-                <Select value={type} onValueChange={(value) => setType(value as TaskType)}>
-                  <SelectTrigger className="h-11">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TASK_TYPES.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {t(`type${value.charAt(0).toUpperCase()}${value.slice(1)}` as "typeOther")}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label>{t("linkToBed")}</Label>
-                <Select
-                  value={bedId}
-                  onValueChange={(value) => {
-                    setBedId(value);
-                    setPlantId("none");
-                  }}
-                >
-                  <SelectTrigger className="h-11">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">{tc("none")}</SelectItem>
-                    {targets.beds.map((bed) => (
-                      <SelectItem key={bed.id} value={bed.id}>
-                        {bed.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {!objectId && (
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="task-object">{tPick("linkTo")}</Label>
-                  <ObjectPicker
-                    id="task-object"
-                    gardenId={gardenId}
-                    value={linkedObjectId}
-                    onChange={setLinkedObjectId}
-                  />
-                </div>
-              )}
-
-              {plantOptions.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <Label>{t("linkToPlant")}</Label>
-                  <Select value={plantId} onValueChange={setPlantId}>
-                    <SelectTrigger className="h-11">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">{tc("none")}</SelectItem>
-                      {plantOptions.map((plant) => (
-                        <SelectItem key={plant.id} value={plant.id}>
-                          {plant.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-
               <fieldset className="flex flex-col gap-3">
                 <legend className="mb-1 text-sm font-medium">{tRec("label")}</legend>
 
