@@ -3,7 +3,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getActiveGarden } from "@/lib/gardens";
 import { requireGardenAccess } from "@/lib/guards";
 import { listProgress } from "@/lib/queries/progress";
-import { listTaskTargets } from "@/lib/queries/tasks";
 import { can } from "@/lib/permissions";
 import { ProgressTimeline } from "@/components/progress/progress-timeline";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,16 +25,12 @@ export default async function ProgressPage({ params }: { params: Promise<{ local
 
 async function Progress({ gardenId, locale }: { gardenId: string; locale: string }) {
   const { user, role } = await requireGardenAccess(gardenId, "view");
-  const [entries, targets] = await Promise.all([
-    listProgress(gardenId, locale),
-    listTaskTargets(gardenId, locale),
-  ]);
+  const entries = await listProgress(gardenId, locale);
 
   return (
     <ProgressTimeline
       gardenId={gardenId}
       entries={entries}
-      targets={targets}
       viewerId={user.id}
       canEdit={can(role, "editContent")}
     />

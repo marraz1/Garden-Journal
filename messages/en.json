@@ -179,6 +179,8 @@
   "tasks": {
     "title": "Tasks",
     "add": "New task",
+    "new": "New",
+    "viewSwitch": "View",
     "titleField": "What needs doing?",
     "dueDate": "Date",
     "type": "Type",
@@ -240,6 +242,9 @@
     "metrics": "Measurements",
     "metricHarvestKg": "Harvest (kg)",
     "metricHeightCm": "Height (cm)",
+    "date": "Date",
+    "object": "Object",
+    "photoLimit": "Limit — {max, plural, one {# photo} other {# photos}}",
     "empty": "No entries yet. Photograph how the garden looks today.",
     "by": "By {name}"
   },

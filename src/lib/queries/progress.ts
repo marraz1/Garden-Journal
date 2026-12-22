@@ -1,7 +1,16 @@
 import "server-only";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { beds, plantCatalog, plants, progressLogs, progressPhotos, users } from "@/db/schema";
+import type { ObjectKind } from "@/db/schema";
+import {
+  beds,
+  gardenObjects,
+  plantCatalog,
+  plants,
+  progressLogs,
+  progressPhotos,
+  users,
+} from "@/db/schema";
 
 export interface ProgressEntry {
   id: string;
@@ -11,6 +20,8 @@ export interface ProgressEntry {
   authorId: string;
   authorName: string | null;
   authorImage: string | null;
+  /** The linked map object (V2); null for old entries or when it was deleted. */
+  object: { id: string; name: string | null; kind: ObjectKind } | null;
   bedName: string | null;
   plantName: string | null;
   photos: { id: string; url: string; width: number | null; height: number | null }[];
@@ -32,12 +43,20 @@ export async function listProgress(
       authorId: users.id,
       authorName: users.name,
       authorImage: users.image,
+      objectId: gardenObjects.id,
+      objectName: gardenObjects.name,
+      objectKind: gardenObjects.kind,
       bedName: beds.name,
       catalogName,
       freeformName: plants.freeformName,
     })
     .from(progressLogs)
     .innerJoin(users, eq(users.id, progressLogs.authorId))
+    // Scoped to this garden so a stray object_id can never surface another garden's name.
+    .leftJoin(
+      gardenObjects,
+      and(eq(gardenObjects.id, progressLogs.objectId), eq(gardenObjects.gardenId, gardenId)),
+    )
     .leftJoin(beds, eq(beds.id, progressLogs.bedId))
     .leftJoin(plants, eq(plants.id, progressLogs.plantId))
     .leftJoin(plantCatalog, eq(plantCatalog.id, plants.catalogId))
@@ -68,6 +87,7 @@ export async function listProgress(
     authorId: log.authorId,
     authorName: log.authorName,
     authorImage: log.authorImage,
+    object: log.objectId ? { id: log.objectId, name: log.objectName, kind: log.objectKind! } : null,
     bedName: log.bedName,
     plantName: log.catalogName ?? log.freeformName ?? null,
     photos: photoRows
