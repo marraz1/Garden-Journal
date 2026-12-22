@@ -26,6 +26,8 @@ const PLAN_PATH = "/plan";
 const SHOWN_ERRORS = new Set([
   "boundaryInvalid",
   "boundaryTooSmall",
+  "boundaryTooLarge",
+  "boundaryTooFar",
   "required",
   "tooLong",
   "signInRequired",

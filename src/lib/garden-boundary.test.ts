@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { toLngLat } from "@/lib/geo";
 import {
+  boundaryLimitError,
+  MAX_BOUNDARY_AREA_M2,
+  MAX_ORIGIN_DISTANCE_M,
   boundarySchema,
   computeBoundary,
   createGardenFromMapSchema,
@@ -193,5 +197,75 @@ describe("originFromRing", () => {
     ]);
     expect(Math.abs(Math.abs(o.lng) - 180)).toBeLessThan(1e-6);
     expect(o.lat).toBeCloseTo(10.0001, 6);
+  });
+});
+
+describe("computeBoundary limits (edited boundary)", () => {
+  const parsedRing = (ring: number[][]) => boundarySchema.parse(poly(ring));
+  const origin = { lat: 54.68, lng: 25.28 };
+  const square = (lng: number, lat: number, d: number) => [
+    [lng, lat],
+    [lng + d, lat],
+    [lng + d, lat + d],
+    [lng, lat + d],
+  ];
+
+  it("accepts a nearby shape when the origin is kept", () => {
+    expect(computeBoundary(parsedRing(sq), origin).ok).toBe(true);
+  });
+  it("rejects a boundary whose centre is far from the kept origin", () => {
+    // ~0.1 deg of latitude is ~11 km.
+    expect(computeBoundary(parsedRing(square(25.28, 54.78, 0.0002)), origin)).toEqual({
+      ok: false,
+      error: "boundaryTooFar",
+    });
+  });
+  it("does not apply the distance rule when there is no origin yet", () => {
+    expect(computeBoundary(parsedRing(square(25.28, 54.78, 0.0002))).ok).toBe(true);
+  });
+  it("rejects an absurdly large area", () => {
+    // ~0.1 deg square is ~ 70 km2.
+    expect(computeBoundary(parsedRing(square(25.2, 54.6, 0.1)))).toEqual({
+      ok: false,
+      error: "boundaryTooLarge",
+    });
+  });
+});
+
+describe("boundaryLimitError exact edges", () => {
+  const ringAt = (lat: number, lng: number) =>
+    [
+      [lng, lat],
+      [lng + 0.0001, lat],
+      [lng + 0.0001, lat + 0.0001],
+    ] as [number, number][];
+  const kept = { lat: 54.68, lng: 25.28 };
+
+  it("accepts an area of exactly 10_000_000 m2 and rejects 10_000_001", () => {
+    expect(boundaryLimitError(ringAt(54.68, 25.28), MAX_BOUNDARY_AREA_M2)).toBeNull();
+    expect(boundaryLimitError(ringAt(54.68, 25.28), MAX_BOUNDARY_AREA_M2 + 1)).toBe(
+      "boundaryTooLarge",
+    );
+  });
+
+  it("accepts a centre at the 5000 m edge (minus float noise) and rejects 5001 m", () => {
+    // Centre 5000 m / 5001 m due north of the kept origin (local frame is exact on this axis).
+    const north = (m: number) => {
+      const [, lat] = toLngLat([0, m], kept);
+      const ring: [number, number][] = [
+        [kept.lng - 0.0001, lat - 0.0001],
+        [kept.lng + 0.0001, lat - 0.0001],
+        [kept.lng + 0.0001, lat + 0.0001],
+        [kept.lng - 0.0001, lat + 0.0001],
+      ];
+      return ring;
+    };
+    expect(boundaryLimitError(north(MAX_ORIGIN_DISTANCE_M - 0.001), 100, kept)).toBeNull();
+    expect(boundaryLimitError(north(MAX_ORIGIN_DISTANCE_M + 1), 100, kept)).toBe("boundaryTooFar");
+  });
+
+  it("skips the distance check without an origin (V1 garden)", () => {
+    expect(boundaryLimitError(ringAt(10, 10), 100, null)).toBeNull();
+    expect(boundaryLimitError(ringAt(10, 10), 100)).toBeNull();
   });
 });

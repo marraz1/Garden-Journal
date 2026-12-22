@@ -411,7 +411,9 @@
     "objectKindLocked": "Šio objekto tipo keisti negalima",
     "resetLinkInvalid": "Nuoroda negalioja arba baigėsi jos galiojimas",
     "addressNotFound": "Adresas nerastas",
-    "mapUnavailable": "Žemėlapis šiuo metu neprieinamas. Patikrinkite ryšį ir perkraukite puslapį."
+    "mapUnavailable": "Žemėlapis šiuo metu neprieinamas. Patikrinkite ryšį ir perkraukite puslapį.",
+    "boundaryTooLarge": "Sklypas per didelis. Patikrinkite, ar kontūras atitinka jūsų sklypą.",
+    "boundaryTooFar": "Nauja riba per toli nuo pradinės sklypo vietos."
   },
   "objectEdit": {
     "title": "Redaguoti objektą",
@@ -449,5 +451,40 @@
     "confirmAction": "Keisti tipą",
     "saving": "Saugoma…",
     "saved": "Išsaugota"
+  },
+  "gardenSettings": {
+    "plotTitle": "Sklypas",
+    "previewLabel": "Sklypo kontūras",
+    "area": "Plotas",
+    "areaValue": "{m2} m² · {ares} a",
+    "perimeter": "Perimetras",
+    "perimeterValue": "{m} m",
+    "corners": "Kampai",
+    "address": "Adresas",
+    "addressNone": "Nenurodytas",
+    "unknown": "Nežinoma",
+    "editBoundary": "Redaguoti ribą",
+    "readOnlyNote": "Sklypą gali keisti tik savininkas.",
+    "rotateTitle": "Pasukti planą",
+    "rotateHint": "Parenka, kuri kryptis rodoma į viršų atidarius planą. Objektai sukasi kartu su žemėlapiu.",
+    "rotateLeft": "Pasukti į kairę",
+    "rotateRight": "Pasukti į dešinę",
+    "rotateReset": "Šiaurė viršuje",
+    "rotateCurrent": "Plano kryptis: {deg}°",
+    "generalTitle": "Bendra",
+    "name": "Pavadinimas",
+    "veilLabel": "Numatytasis žemėlapio ryškumas ({value}%)",
+    "veilHint": "Kaip stipriai žemėlapio fonas uždengiamas plane. Plane tai vis tiek galite keisti.",
+    "saved": "Išsaugota",
+    "saving": "Saugoma…",
+    "editTitle": "Redaguoti ribą",
+    "editHint": "Tempkite kampus, kad atitiktų sklypą. Niekas nesikeis, kol neišsaugosite.",
+    "consequenceLawn": "Veja perskaičiuojama pagal naują ribą.",
+    "consequenceObjects": "Jūsų sudėlioti objektai lieka savo vietose, net jei atsidurtų už ribos.",
+    "boundarySaved": "Riba išsaugota",
+    "discardBody": "Atmesti ribos pakeitimus?",
+    "keepEditing": "Tęsti redagavimą",
+    "discard": "Atmesti",
+    "dangerTitle": "Pavojinga zona"
   }
 }

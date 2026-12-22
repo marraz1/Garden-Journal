@@ -411,7 +411,9 @@
     "objectKindLocked": "Object type cannot be changed for this object",
     "resetLinkInvalid": "This link is invalid or has expired",
     "addressNotFound": "No address found",
-    "mapUnavailable": "The map is unavailable right now. Check your connection and reload the page."
+    "mapUnavailable": "The map is unavailable right now. Check your connection and reload the page.",
+    "boundaryTooLarge": "The plot is too large. Check that the outline matches your plot.",
+    "boundaryTooFar": "The new boundary is too far from the original plot location."
   },
   "objectEdit": {
     "title": "Edit object",
@@ -449,5 +451,40 @@
     "confirmAction": "Change type",
     "saving": "Saving…",
     "saved": "Saved"
+  },
+  "gardenSettings": {
+    "plotTitle": "Plot",
+    "previewLabel": "Outline of the plot",
+    "area": "Area",
+    "areaValue": "{m2} m² · {ares} a",
+    "perimeter": "Perimeter",
+    "perimeterValue": "{m} m",
+    "corners": "Corners",
+    "address": "Address",
+    "addressNone": "Not set",
+    "unknown": "Unknown",
+    "editBoundary": "Edit boundary",
+    "readOnlyNote": "Only the owner can change the plot.",
+    "rotateTitle": "Rotate plan",
+    "rotateHint": "Chooses which direction points up when the plan opens. Objects turn together with the map.",
+    "rotateLeft": "Rotate left",
+    "rotateRight": "Rotate right",
+    "rotateReset": "North up",
+    "rotateCurrent": "Plan heading: {deg}°",
+    "generalTitle": "General",
+    "name": "Name",
+    "veilLabel": "Default map brightness ({value}%)",
+    "veilHint": "How strongly the map background is veiled on the plan. You can still change it there.",
+    "saved": "Saved",
+    "saving": "Saving…",
+    "editTitle": "Edit boundary",
+    "editHint": "Drag the corners to match the plot. Nothing changes until you save.",
+    "consequenceLawn": "The lawn is recalculated from the new boundary.",
+    "consequenceObjects": "Objects you placed stay where they are, even if they end up outside the boundary.",
+    "boundarySaved": "Boundary saved",
+    "discardBody": "Discard the changes to the boundary?",
+    "keepEditing": "Keep editing",
+    "discard": "Discard",
+    "dangerTitle": "Danger zone"
   }
 }
