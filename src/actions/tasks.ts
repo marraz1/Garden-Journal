@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { gardenObjects, tasks } from "@/db/schema";
+import { tasks } from "@/db/schema";
 import { requireGardenAccess } from "@/lib/guards";
+import { objectInGarden } from "@/lib/object-link";
 import { taskSchema } from "@/lib/validation";
 import { nextDueDate, nextOccurrenceValues } from "@/lib/recurrence";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
@@ -36,14 +37,7 @@ export async function createTask(
     const data = parsed.data;
 
     // The object must live in this garden; a foreign id must not link across gardens.
-    if (data.objectId) {
-      const [obj] = await db
-        .select({ id: gardenObjects.id })
-        .from(gardenObjects)
-        .where(and(eq(gardenObjects.id, data.objectId), eq(gardenObjects.gardenId, gardenId)))
-        .limit(1);
-      if (!obj) return fail("notFound");
-    }
+    if (data.objectId && !(await objectInGarden(data.objectId, gardenId))) return fail("notFound");
 
     const [created] = await db
       .insert(tasks)
@@ -84,9 +78,15 @@ export async function updateTask(taskId: string, input: unknown): Promise<Action
     }
     const data = parsed.data;
 
+    // `undefined` leaves the link alone; `null` unlinks; an id must be in this garden.
+    if (data.objectId && !(await objectInGarden(data.objectId, task.gardenId))) {
+      return fail("notFound");
+    }
+
     await db
       .update(tasks)
       .set({
+        ...(data.objectId !== undefined ? { objectId: data.objectId } : {}),
         bedId: data.bedId || null,
         plantId: data.plantId || null,
         title: data.title,

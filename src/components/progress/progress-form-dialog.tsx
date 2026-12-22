@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ChevronDown } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { createProgressLog } from "@/actions/progress";
+import { ObjectPicker } from "@/components/objects/object-picker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -41,6 +42,7 @@ export function ProgressFormDialog({
 }) {
   const t = useTranslations("progress");
   const tc = useTranslations("common");
+  const tPick = useTranslations("objectPicker");
   const tErr = useTranslations("errors");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -50,6 +52,7 @@ export function ProgressFormDialog({
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const [bedId, setBedId] = useState("none");
   const [plantId, setPlantId] = useState("none");
+  const [objectId, setObjectId] = useState<string | null>(null);
   const [harvestKg, setHarvestKg] = useState("");
   const [heightCm, setHeightCm] = useState("");
   const [showMore, setShowMore] = useState(false);
@@ -68,6 +71,7 @@ export function ProgressFormDialog({
       const result = await createProgressLog(gardenId, {
         note,
         occurredAt,
+        objectId,
         bedId: bedId === "none" ? null : bedId,
         plantId: plantId === "none" ? null : plantId,
         metrics: Object.keys(metrics).length > 0 ? metrics : undefined,
@@ -83,6 +87,7 @@ export function ProgressFormDialog({
       setPhotos([]);
       setHarvestKg("");
       setHeightCm("");
+      setObjectId(null);
       onOpenChange(false);
       router.refresh();
     });
@@ -157,6 +162,16 @@ export function ProgressFormDialog({
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="progress-object">{tPick("linkTo")}</Label>
+                <ObjectPicker
+                  id="progress-object"
+                  gardenId={gardenId}
+                  value={objectId}
+                  onChange={setObjectId}
+                />
               </div>
 
               {plantOptions.length > 0 && (
