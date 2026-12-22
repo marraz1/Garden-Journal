@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
 import type { ObjectKind } from "@/db/schema";
 import {
@@ -57,8 +57,27 @@ export async function listProgress(
       gardenObjects,
       and(eq(gardenObjects.id, progressLogs.objectId), eq(gardenObjects.gardenId, gardenId)),
     )
-    .leftJoin(beds, eq(beds.id, progressLogs.bedId))
-    .leftJoin(plants, eq(plants.id, progressLogs.plantId))
+    .leftJoin(beds, and(eq(beds.id, progressLogs.bedId), eq(beds.gardenId, gardenId)))
+    // A plant is in the garden through its bed or, standalone, through its object.
+    .leftJoin(
+      plants,
+      and(
+        eq(plants.id, progressLogs.plantId),
+        or(
+          inArray(
+            plants.bedId,
+            db.select({ id: beds.id }).from(beds).where(eq(beds.gardenId, gardenId)),
+          ),
+          inArray(
+            plants.objectId,
+            db
+              .select({ id: gardenObjects.id })
+              .from(gardenObjects)
+              .where(eq(gardenObjects.gardenId, gardenId)),
+          ),
+        ),
+      ),
+    )
     .leftJoin(plantCatalog, eq(plantCatalog.id, plants.catalogId))
     .where(eq(progressLogs.gardenId, gardenId))
     .orderBy(desc(progressLogs.occurredAt))

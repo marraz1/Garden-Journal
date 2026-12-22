@@ -36,7 +36,7 @@ export async function getDashboardData(gardenId: string, locale: string): Promis
           bedName: beds.name,
         })
         .from(tasks)
-        .leftJoin(beds, eq(beds.id, tasks.bedId))
+        .leftJoin(beds, and(eq(beds.id, tasks.bedId), eq(beds.gardenId, gardenId)))
         .where(
           and(eq(tasks.gardenId, gardenId), eq(tasks.status, "open"), lte(tasks.dueDate, today)),
         )

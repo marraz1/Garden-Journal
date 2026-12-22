@@ -6,7 +6,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { tasks } from "@/db/schema";
 import { requireGardenAccess } from "@/lib/guards";
-import { objectInGarden } from "@/lib/object-link";
+import { objectInGarden, taskLinksInGarden } from "@/lib/object-link";
 import { taskSchema } from "@/lib/validation";
 import { nextDueDate, nextOccurrenceValues } from "@/lib/recurrence";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
@@ -38,6 +38,7 @@ export async function createTask(
 
     // The object must live in this garden; a foreign id must not link across gardens.
     if (data.objectId && !(await objectInGarden(data.objectId, gardenId))) return fail("notFound");
+    if (!(await taskLinksInGarden(gardenId, data))) return fail("notFound");
 
     const [created] = await db
       .insert(tasks)
@@ -82,6 +83,7 @@ export async function updateTask(taskId: string, input: unknown): Promise<Action
     if (data.objectId && !(await objectInGarden(data.objectId, task.gardenId))) {
       return fail("notFound");
     }
+    if (!(await taskLinksInGarden(task.gardenId, data, task))) return fail("notFound");
 
     await db
       .update(tasks)
