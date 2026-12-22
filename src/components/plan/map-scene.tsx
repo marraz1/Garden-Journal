@@ -9,7 +9,7 @@ import { MapVeil } from "./map-veil";
 
 export interface MapSceneProps extends Pick<
   GoogleMapBackgroundProps,
-  "center" | "zoom" | "bearing"
+  "center" | "zoom" | "bearing" | "pinTilt"
 > {
   config: MapsConfig;
   veilOpacity?: number;
@@ -25,6 +25,7 @@ export default function MapScene({
   center,
   zoom,
   bearing,
+  pinTilt,
   veilOpacity,
   scaleControl,
   onMapChange,
@@ -37,6 +38,7 @@ export default function MapScene({
           center={center}
           zoom={zoom}
           bearing={bearing}
+          pinTilt={pinTilt}
           mapId={config.mapId}
           scaleControl={scaleControl}
         />

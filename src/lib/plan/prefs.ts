@@ -10,6 +10,8 @@ export interface PlanPrefs {
   veil?: number;
   /** Map background on/off; absent = on. */
   background?: boolean;
+  /** Show object names on the map (R2.3); absent = off. */
+  showNames?: boolean;
 }
 
 function parseObject(raw: string | null): Record<string, unknown> {
@@ -32,6 +34,7 @@ export function parsePlanPrefs(raw: string | null): PlanPrefs {
     prefs.veil = Math.round(Math.min(100, Math.max(0, o.veil)));
   }
   if (typeof o.background === "boolean") prefs.background = o.background;
+  if (typeof o.showNames === "boolean") prefs.showNames = o.showNames;
   return prefs;
 }
 

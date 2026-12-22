@@ -6,7 +6,9 @@ import { getGarden } from "@/lib/queries/members";
 import { listBedsWithPlants } from "@/lib/queries/beds";
 import { can } from "@/lib/permissions";
 import { PlanEditor } from "@/components/garden/plan-editor";
+import { PlanObjectLayer } from "@/components/plan/plan-object-layer";
 import { PlanShell } from "@/components/plan/plan-shell";
+import { listPlanObjects } from "@/lib/queries/plan-objects";
 import { resolvePlanCamera } from "@/lib/plan/camera";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -37,14 +39,26 @@ async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) 
   // V2 gardens (drawn boundary) get the full-screen map; V1 gardens keep the grid.
   const camera = resolvePlanCamera(garden);
   if (camera) {
+    const objects = await listPlanObjects(garden.id);
+    const bearing = garden.bearingDeg ?? 0;
+    const origin =
+      garden.originLat !== null && garden.originLng !== null
+        ? { lat: garden.originLat, lng: garden.originLng }
+        : camera.center;
     return (
       <PlanShell
         gardenId={garden.id}
         center={camera.center}
         zoom={camera.zoom}
-        bearing={garden.bearingDeg ?? 0}
+        bearing={bearing}
         gardenVeil={garden.mapVeil}
-      />
+      >
+        <PlanObjectLayer
+          objects={objects}
+          origin={origin}
+          initialCamera={{ center: camera.center, zoom: camera.zoom, heading: bearing }}
+        />
+      </PlanShell>
     );
   }
 

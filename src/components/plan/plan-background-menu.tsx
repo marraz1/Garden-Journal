@@ -12,14 +12,20 @@ export function PlanBackgroundMenu({
   onBackgroundChange,
   veil,
   onVeilChange,
+  showNames,
+  onShowNamesChange,
 }: {
   background: boolean;
   onBackgroundChange: (on: boolean) => void;
   /** 0..100 */
   veil: number;
   onVeilChange: (value: number) => void;
+  showNames: boolean;
+  onShowNamesChange: (on: boolean) => void;
 }) {
   const t = useTranslations("planShell");
+  const objectsT = useTranslations("planObjects");
+  const namesId = useId();
   const switchId = useId();
   const sliderId = useId();
   const hintId = useId();
@@ -41,6 +47,12 @@ export function PlanBackgroundMenu({
             {t("backgroundShow")}
           </label>
           <Switch id={switchId} checked={background} onCheckedChange={onBackgroundChange} />
+        </div>
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <label htmlFor={namesId} className="font-medium">
+            {objectsT("showNames")}
+          </label>
+          <Switch id={namesId} checked={showNames} onCheckedChange={onShowNamesChange} />
         </div>
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between gap-3">

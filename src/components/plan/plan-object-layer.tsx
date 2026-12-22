@@ -1,0 +1,555 @@
+"use client";
+
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+  ReactNode,
+} from "react";
+import { useTranslations } from "next-intl";
+import { toLocal } from "@/lib/geo";
+import { OBJECT_CATALOG } from "@/lib/garden-objects";
+import { FAMILY_COLOR_VAR } from "@/lib/plant-families";
+import {
+  cssMatrix,
+  geometryPath,
+  hitTestObjects,
+  inBounds,
+  labelAnchor,
+  lineWidth,
+  objectTransform,
+  pointRadius,
+  screenToLocal,
+  shapeClass,
+  sortForRender,
+  uprightMatrix,
+  viewBounds,
+  type ObjectCamera,
+  type PlanObject,
+} from "@/lib/plan/object-layer";
+import { cn } from "@/lib/utils";
+import { usePlanLayer } from "./plan-layer-context";
+
+/** Minimum touch target for point objects (CLAUDE.md design rule). */
+export const POINT_HIT_PX = 44;
+/** Finger slop when a tap is matched against thin or tiny shapes. */
+const TAP_SLOP_PX = 22;
+/** Icons and names overhang their anchor; points this far off-screen are still kept. */
+const CULL_PAD_PX = 160;
+
+export interface PlanObjectLayerProps {
+  objects: PlanObject[];
+  /** The garden origin local metres are relative to. */
+  origin: { lat: number; lng: number };
+  /** Camera used until the live map exists (and when the background is off). */
+  initialCamera: { center: { lat: number; lng: number }; zoom: number; heading: number };
+  selectedId?: string | null;
+  /** Tapping or activating an object. The peek card (V2-20) consumes this. */
+  onSelect?: (id: string) => void;
+}
+
+const num = (n: number) => String(Math.round(n * 1e4) / 1e4);
+
+function colourOf(o: PlanObject): string {
+  if (o.kind === "bed" && o.family) return FAMILY_COLOR_VAR[o.family];
+  return OBJECT_CATALOG[o.kind].colorVar;
+}
+
+const KEY_ACTIVATE = new Set(["Enter", " "]);
+
+interface ItemProps {
+  object: PlanObject;
+  label: string;
+  selected: boolean;
+  tabStop: boolean;
+  onActivate: (id: string) => void;
+  onFocusItem: (id: string) => void;
+}
+
+/**
+ * Focus indicator: a white halo under a black core, drawn as separate paths so
+ * it never competes with the object's own stroke. One of the two always has
+ * >= 3:1 against any satellite or veil colour.
+ */
+const FOCUS_RING =
+  "pointer-events-none opacity-0 [g:focus-visible>&]:opacity-100 fill-none [stroke-linejoin:round]";
+
+/** Areas, lines and the lawn: drawn in the SVG, focusable. */
+const ShapeItem = memo(function ShapeItem({
+  object,
+  label,
+  selected,
+  tabStop,
+  onActivate,
+  onFocusItem,
+}: ItemProps) {
+  const g = object.geometry;
+  const d = geometryPath(g);
+  if (!d) return null;
+  const colour = colourOf(object);
+  const isLine = g.type === "line";
+  const isLawn = shapeClass(object) === "lawn";
+  return (
+    <g
+      role="button"
+      tabIndex={tabStop ? 0 : -1}
+      aria-label={label}
+      aria-pressed={selected}
+      data-gj-object={object.id}
+      data-kind={object.kind}
+      data-selected={selected || undefined}
+      className="outline-none"
+      onFocus={() => onFocusItem(object.id)}
+      onKeyDown={(e) => {
+        if (KEY_ACTIVATE.has(e.key)) {
+          e.preventDefault();
+          onActivate(object.id);
+        }
+      }}
+      style={{ pointerEvents: "none" }}
+    >
+      <path
+        d={d}
+        fillRule="evenodd"
+        vectorEffect="non-scaling-stroke"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        fill={isLine ? "none" : colour}
+        fillOpacity={isLine ? undefined : isLawn ? 0.22 : selected ? 0.55 : 0.4}
+        stroke={colour}
+        strokeOpacity={isLawn && !selected ? 0.5 : 1}
+        strokeDasharray={isLawn ? "6 5" : undefined}
+        style={{
+          strokeWidth: isLine
+            ? `max(${selected ? 5 : 2}px, calc(var(--gj-s) * ${num(lineWidth(object.kind, g))} * 1px))`
+            : selected
+              ? "3.5px"
+              : isLawn
+                ? "1px"
+                : "2px",
+        }}
+      />
+      <path
+        data-gj-focus="outer"
+        d={d}
+        fillRule="evenodd"
+        vectorEffect="non-scaling-stroke"
+        stroke="#fff"
+        className={FOCUS_RING}
+        style={{ strokeWidth: "9px" }}
+      />
+      <path
+        data-gj-focus="inner"
+        d={d}
+        fillRule="evenodd"
+        vectorEffect="non-scaling-stroke"
+        stroke="#000"
+        className={FOCUS_RING}
+        style={{ strokeWidth: "4px" }}
+      />
+    </g>
+  );
+});
+
+/** True-size footprint of a point (radius `r` metres), purely visual. */
+const PointFootprint = memo(function PointFootprint({ object }: { object: PlanObject }) {
+  const g = object.geometry;
+  if (g.type !== "point") return null;
+  const colour = colourOf(object);
+  return (
+    <circle
+      cx={g.x}
+      cy={g.y}
+      r={pointRadius(object.kind, g)}
+      fill={colour}
+      fillOpacity={0.28}
+      stroke={colour}
+      vectorEffect="non-scaling-stroke"
+      style={{ strokeWidth: "1.5px" }}
+    />
+  );
+});
+
+/**
+ * Anchors an upright, screen-sized child at local metres `(x, y)`. The parent
+ * container carries the one metres->screen matrix; `translate()` here is a
+ * static transform in metres (not layout, so no 1/64px snapping), and the
+ * inner `.gj-up` undoes the container's scale, rotation and flip.
+ */
+function Anchor({ x, y, id, children }: { x: number; y: number; id: string; children: ReactNode }) {
+  return (
+    <div
+      data-gj-wrap={id}
+      className="pointer-events-none absolute top-0 left-0"
+      style={{ transform: `translate(${num(x)}px, ${num(y)}px)` }}
+    >
+      <div className="gj-up pointer-events-none" style={{ transform: "var(--gj-up)" }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// Map labels are 16px (body-text floor); the heavy shadow keeps them legible on imagery.
+const NameText = ({ name, below }: { name: string; below: boolean }) => (
+  <span
+    data-gj-name
+    aria-hidden
+    className="pointer-events-none absolute left-0 max-w-48 truncate text-base font-medium whitespace-nowrap text-white [text-shadow:0_0_3px_rgb(0_0_0/0.9),0_0_6px_rgb(0_0_0/0.6)]"
+    style={{ top: below ? 26 : 0, transform: below ? "translateX(-50%)" : "translate(-50%, -50%)" }}
+  >
+    {name}
+  </span>
+);
+
+/** Point objects: an icon badge with a hit area of at least 44px at every zoom. */
+const PointItem = memo(function PointItem({
+  object,
+  label,
+  selected,
+  showName,
+  tabStop,
+  onActivate,
+  onFocusItem,
+}: ItemProps & { showName: boolean }) {
+  const g = object.geometry;
+  if (g.type !== "point") return null;
+  const Icon = OBJECT_CATALOG[object.kind].icon;
+  return (
+    <Anchor id={object.id} x={g.x} y={g.y}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={selected}
+        tabIndex={tabStop ? 0 : -1}
+        data-gj-object={object.id}
+        data-kind={object.kind}
+        data-selected={selected || undefined}
+        onClick={() => onActivate(object.id)}
+        onFocus={() => onFocusItem(object.id)}
+        className="pointer-events-auto absolute flex items-center justify-center rounded-full outline-none focus-visible:shadow-[0_0_0_3px_#fff,0_0_0_6px_#000]"
+        style={{
+          width: POINT_HIT_PX,
+          height: POINT_HIT_PX,
+          left: -POINT_HIT_PX / 2,
+          top: -POINT_HIT_PX / 2,
+        }}
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "flex size-8 items-center justify-center rounded-full text-white shadow-md ring-2 ring-white/85 dark:text-neutral-900 dark:ring-black/60",
+            selected && "ring-4 ring-ring",
+          )}
+          style={{ backgroundColor: colourOf(object) }}
+        >
+          <Icon className="size-[18px]" />
+        </span>
+      </button>
+      {showName && object.name && <NameText name={object.name} below />}
+    </Anchor>
+  );
+});
+
+/** Names of shapes (areas, lines, lawn), anchored inside the shape. */
+const ShapeName = memo(function ShapeName({ object }: { object: PlanObject }) {
+  if (!object.name) return null;
+  const [x, y] = labelAnchor(object.geometry);
+  return (
+    <Anchor id={`name-${object.id}`} x={x} y={y}>
+      <NameText name={object.name} below={false} />
+    </Anchor>
+  );
+});
+
+/**
+ * The plan's object layer (R2.3, §4): every object drawn from the catalog on
+ * top of the map.
+ *
+ * Rendering: one SVG whose single group carries the local-metre -> screen
+ * matrix, plus ONE HTML container with the same matrix holding point icons and
+ * names (each undoes the matrix, so it stays upright and screen-sized). A
+ * camera change writes two transforms and two variables outside React: pan
+ * costs two style writes however many objects exist, and points far outside
+ * the view are `display: none` (diffed, so only changes touch the DOM).
+ *
+ * Input: with a live map the container is `pointer-events-none`; only point
+ * buttons take events. Areas, lines and the lawn are matched against Maps'
+ * own `click` in metres (`hitTestObjects`), so dragging across a bed still
+ * pans the map. With no map (background off, no key, loading, failed) there
+ * is nothing to pan, so the layer itself takes the tap and runs the same
+ * hit-test. Keyboard users get a roving tab stop with arrow keys, so 300
+ * objects are one Tab stop and never trap focus.
+ */
+export function PlanObjectLayer({
+  objects,
+  origin,
+  initialCamera,
+  selectedId = null,
+  onSelect,
+}: PlanObjectLayerProps) {
+  const t = useTranslations("planObjects");
+  const kinds = useTranslations("objectKinds");
+  const { map, showNames } = usePlanLayer();
+  const hintId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const groupRef = useRef<SVGGElement>(null);
+  const htmlRef = useRef<HTMLDivElement>(null);
+  const sizeRef = useRef({ width: 0, height: 0 });
+  const transformRef = useRef<ReturnType<typeof objectTransform> | null>(null);
+  const culledRef = useRef(new Map<string, { el: HTMLElement; x: number; y: number }>());
+  const [focusId, setFocusId] = useState<string | null>(null);
+
+  const sorted = useMemo(() => sortForRender(objects), [objects]);
+  const areaLike = useMemo(() => sorted.filter((o) => o.geometry.type !== "point"), [sorted]);
+  const points = useMemo(() => sorted.filter((o) => o.geometry.type === "point"), [sorted]);
+  // Keyboard order is reading order of the plan: top-most first.
+  const keyOrder = useMemo(() => [...sorted].reverse().map((o) => o.id), [sorted]);
+  const tabStop = focusId && keyOrder.includes(focusId) ? focusId : (keyOrder[0] ?? null);
+
+  const labelOf = useCallback(
+    (o: PlanObject) => (o.name ? `${o.name}, ${kinds(o.kind)}` : kinds(o.kind)),
+    [kinds],
+  );
+
+  const onSelectRef = useRef(onSelect);
+  const objectsRef = useRef(objects);
+  const originRef = useRef(origin);
+  const initialRef = useRef(initialCamera);
+  const selectedRef = useRef(selectedId);
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+    objectsRef.current = objects;
+    originRef.current = origin;
+    initialRef.current = initialCamera;
+    selectedRef.current = selectedId;
+  });
+
+  const apply = useCallback(() => {
+    const el = rootRef.current;
+    const { width, height } = sizeRef.current;
+    if (!el || width === 0 || height === 0) return;
+    const c = map?.getCenter?.();
+    const cam: ObjectCamera = {
+      width,
+      height,
+      center: c ? { lat: c.lat(), lng: c.lng() } : initialRef.current.center,
+      zoom: map?.getZoom?.() ?? initialRef.current.zoom,
+      heading: map?.getHeading?.() ?? initialRef.current.heading,
+    };
+    const tr = objectTransform(cam, originRef.current);
+    transformRef.current = tr;
+    const m = cssMatrix(tr);
+    if (groupRef.current) groupRef.current.style.transform = m;
+    if (htmlRef.current) {
+      htmlRef.current.style.transform = m;
+      htmlRef.current.style.setProperty("--gj-up", uprightMatrix(tr));
+    }
+    el.style.setProperty("--gj-s", String(tr.s));
+    // Revealed only now: before the first camera the items would all sit at 0,0.
+    el.style.visibility = "visible";
+
+    // Cull points far outside the view. Diffed against the last state so a pan
+    // that changes nothing touches no DOM; the focused/selected one stays.
+    const bounds = viewBounds(tr, width, height, CULL_PAD_PX);
+    for (const [id, item] of culledRef.current) {
+      const keep =
+        inBounds(bounds, item.x, item.y) ||
+        id === selectedRef.current ||
+        item.el.contains(document.activeElement);
+      const hidden = item.el.style.display === "none";
+      if (keep === hidden) item.el.style.display = keep ? "" : "none";
+    }
+  }, [map]);
+
+  // Registry of point wrappers for culling; rebuilt only when the set changes.
+  useLayoutEffect(() => {
+    const reg = culledRef.current;
+    reg.clear();
+    const root = htmlRef.current;
+    if (!root) return;
+    for (const p of points) {
+      if (p.geometry.type !== "point") continue;
+      const el = root.querySelector<HTMLElement>(`[data-gj-wrap="${CSS.escape(p.id)}"]`);
+      if (el) reg.set(p.id, { el, x: p.geometry.x, y: p.geometry.y });
+    }
+    apply();
+  }, [points, apply]);
+
+  // Camera -> transforms, at most once per frame, never through React state.
+  useLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    let frame = 0;
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        apply();
+      });
+    };
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      sizeRef.current = { width: r.width, height: r.height };
+      apply();
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    const listeners: google.maps.MapsEventListener[] = [];
+    if (map) {
+      for (const ev of ["bounds_changed", "center_changed", "zoom_changed", "heading_changed"]) {
+        listeners.push(map.addListener(ev, schedule));
+      }
+      // The projection is flat: keep the camera untilted even if a gesture or
+      // the API slips past `tiltInteractionEnabled: false`.
+      listeners.push(
+        map.addListener("tilt_changed", () => {
+          if ((map.getTilt?.() ?? 0) !== 0) map.setTilt?.(0);
+        }),
+      );
+    }
+    return () => {
+      ro.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+      listeners.forEach((l) => l.remove());
+    };
+  }, [map, apply]);
+
+  // Taps on areas, lines and the lawn arrive as map clicks (the overlay itself
+  // is click-through, so panning over shapes keeps working).
+  useEffect(() => {
+    if (!map) return;
+    const l = map.addListener("click", (e: google.maps.MapMouseEvent) => {
+      const ll = e.latLng;
+      const tr = transformRef.current;
+      if (!ll || !tr) return;
+      const [x, y] = toLocal([ll.lng(), ll.lat()], originRef.current);
+      const hit = hitTestObjects(objectsRef.current, x, y, TAP_SLOP_PX / tr.s);
+      if (hit) onSelectRef.current?.(hit.id);
+    });
+    return () => l.remove();
+  }, [map]);
+
+  // No map: nothing underneath to pan, so the layer takes the tap itself.
+  const onLayerClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (map) return;
+    if ((e.target as Element).closest?.("button")) return;
+    const tr = transformRef.current;
+    const root = rootRef.current;
+    if (!tr || !root) return;
+    const r = root.getBoundingClientRect();
+    const [x, y] = screenToLocal(tr, e.clientX - r.left, e.clientY - r.top);
+    const hit = hitTestObjects(objectsRef.current, x, y, TAP_SLOP_PX / tr.s);
+    if (hit) onSelectRef.current?.(hit.id);
+  };
+
+  // Belt and braces: native Tab focus or find-in-page can still try to scroll.
+  const resetScroll = () => {
+    const el = rootRef.current;
+    if (el && (el.scrollLeft !== 0 || el.scrollTop !== 0)) {
+      el.scrollLeft = 0;
+      el.scrollTop = 0;
+    }
+  };
+
+  const activate = useCallback((id: string) => onSelectRef.current?.(id), []);
+  const onFocusItem = useCallback((id: string) => setFocusId(id), []);
+
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const target = (e.target as Element).closest?.("[data-gj-object]");
+    const id = target?.getAttribute("data-gj-object");
+    if (!id) return;
+    const i = keyOrder.indexOf(id);
+    let next = i;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown")
+      next = Math.min(keyOrder.length - 1, i + 1);
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = Math.max(0, i - 1);
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = keyOrder.length - 1;
+    else return;
+    e.preventDefault();
+    const nodes = rootRef.current?.querySelectorAll<HTMLElement>("[data-gj-object]");
+    const nextEl = [...(nodes ?? [])].find(
+      (n) => n.getAttribute("data-gj-object") === keyOrder[next],
+    );
+    // A culled point is display:none and cannot take focus; show it first.
+    const wrap = nextEl?.closest<HTMLElement>("[data-gj-wrap]");
+    if (wrap) wrap.style.display = "";
+    // preventScroll: focusing a point far off-screen must never scroll the layer.
+    nextEl?.focus({ preventScroll: true });
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      role="group"
+      aria-label={t("layerLabel")}
+      aria-describedby={hintId}
+      data-testid="plan-object-layer"
+      className={cn(
+        // clip (not hidden): a clipped box can never become a scroll container.
+        "absolute inset-0 overflow-clip",
+        map ? "pointer-events-none" : "pointer-events-auto",
+      )}
+      style={{ visibility: "hidden" }}
+      onKeyDown={onKeyDown}
+      onClick={onLayerClick}
+      onScroll={resetScroll}
+      onFocusCapture={resetScroll}
+    >
+      <p id={hintId} className="sr-only">
+        {t("layerHint")}
+      </p>
+      <svg
+        className="pointer-events-none absolute inset-0 size-full overflow-visible"
+        focusable="false"
+      >
+        <g ref={groupRef}>
+          {areaLike.map((o) => (
+            <ShapeItem
+              key={o.id}
+              object={o}
+              label={labelOf(o)}
+              selected={o.id === selectedId}
+              tabStop={o.id === tabStop}
+              onActivate={activate}
+              onFocusItem={onFocusItem}
+            />
+          ))}
+          {points.map((o) => (
+            <PointFootprint key={o.id} object={o} />
+          ))}
+        </g>
+      </svg>
+      <div
+        ref={htmlRef}
+        className="pointer-events-none absolute top-0 left-0 h-0 w-0"
+        style={{ transformOrigin: "0 0" }}
+      >
+        {points.map((o) => (
+          <PointItem
+            key={o.id}
+            object={o}
+            label={labelOf(o)}
+            selected={o.id === selectedId}
+            showName={showNames}
+            tabStop={o.id === tabStop}
+            onActivate={activate}
+            onFocusItem={onFocusItem}
+          />
+        ))}
+        {showNames && areaLike.map((o) => <ShapeName key={o.id} object={o} />)}
+      </div>
+    </div>
+  );
+}

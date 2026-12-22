@@ -94,3 +94,15 @@ describe("resolveVeil", () => {
     expect(resolveVeil({ stored: undefined, garden: 400, dark: false }).value).toBe(100);
   });
 });
+
+describe("showNames pref", () => {
+  it("parses a boolean and ignores junk", () => {
+    expect(parsePlanPrefs('{"showNames":true}').showNames).toBe(true);
+    expect(parsePlanPrefs('{"showNames":"yes"}').showNames).toBeUndefined();
+  });
+
+  it("merges without losing other keys", () => {
+    const next = JSON.parse(mergePlanPrefs('{"veil":30}', { showNames: true }));
+    expect(next).toEqual({ veil: 30, showNames: true });
+  });
+});
