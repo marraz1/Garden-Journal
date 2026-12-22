@@ -129,6 +129,9 @@ export const taskSchema = z.object({
 });
 export type TaskInput = z.infer<typeof taskSchema>;
 
+/** Photos per progress entry; the uploader and the schema share this one number. */
+export const MAX_PROGRESS_PHOTOS = 10;
+
 export const progressLogSchema = z
   .object({
     note: z.string().trim().max(2000).optional().or(z.literal("")),
@@ -147,7 +150,7 @@ export const progressLogSchema = z
           height: z.coerce.number().int().positive().optional(),
         }),
       )
-      .max(10)
+      .max(MAX_PROGRESS_PHOTOS)
       .default([]),
   })
   // An entry with neither a note nor a photo carries no information.

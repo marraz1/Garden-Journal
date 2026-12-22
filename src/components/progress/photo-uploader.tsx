@@ -7,6 +7,7 @@ import { Camera, ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { prepareImage } from "@/lib/images";
+import { MAX_PROGRESS_PHOTOS as MAX_PHOTOS } from "@/lib/validation";
 
 export interface UploadedPhoto {
   url: string;
@@ -23,8 +24,6 @@ interface Draft {
   failed?: boolean;
 }
 
-const MAX_PHOTOS = 10;
-
 /**
  * Camera-first photo picker: compresses in the browser, uploads straight to
  * blob storage with a real progress bar, and previews before the entry is saved.
@@ -37,7 +36,6 @@ export function PhotoUploader({
   onChange: (photos: UploadedPhoto[]) => void;
 }) {
   const t = useTranslations("progress");
-  const tc = useTranslations("common");
   const tErr = useTranslations("errors");
 
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -213,11 +211,7 @@ export function PhotoUploader({
         </ul>
       )}
 
-      {drafts.length >= MAX_PHOTOS && (
-        <p className="text-xs text-muted-foreground">
-          {tc("more")}: {MAX_PHOTOS}
-        </p>
-      )}
+      <p className="text-sm text-muted-foreground">{t("photoLimit", { max: MAX_PHOTOS })}</p>
     </div>
   );
 }
