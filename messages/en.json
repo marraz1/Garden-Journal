@@ -611,6 +611,11 @@
     "mapUnavailable": "The map is unavailable right now. Check your connection and reload the page.",
     "boundaryTooLarge": "The plot is too large. Check that the outline matches your plot.",
     "boundaryTooFar": "The new boundary is too far from the original plot location.",
+    "backgroundUrlInvalid": "The background image is not valid. Upload it again.",
+    "backgroundScaleInvalid": "The image scale is not valid. Check the real size you entered.",
+    "backgroundTooSmall": "The new scale would leave part of your plot or objects outside the image.",
+    "ringOutsideImage": "The boundary must stay inside the image.",
+    "notImageGarden": "This garden does not use an uploaded image.",
     "alreadyLinked": "This garden is already on the map.",
     "linkInvalid": "The plan placement is not valid. Check the cell size and position."
   },

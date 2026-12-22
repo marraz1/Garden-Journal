@@ -1,0 +1,6 @@
+ALTER TABLE "garden" ADD COLUMN "background_url" text;--> statement-breakpoint
+ALTER TABLE "garden" ADD COLUMN "background_pathname" text;--> statement-breakpoint
+ALTER TABLE "garden" ADD COLUMN "background_width_px" integer;--> statement-breakpoint
+ALTER TABLE "garden" ADD COLUMN "background_height_px" integer;--> statement-breakpoint
+ALTER TABLE "garden" ADD COLUMN "background_m_per_px" double precision;--> statement-breakpoint
+ALTER TABLE "garden" ADD CONSTRAINT "garden_background_chk" CHECK (("garden"."background_url" IS NULL AND "garden"."background_pathname" IS NULL AND "garden"."background_width_px" IS NULL AND "garden"."background_height_px" IS NULL AND "garden"."background_m_per_px" IS NULL) OR ("garden"."background_url" IS NOT NULL AND "garden"."background_pathname" IS NOT NULL AND "garden"."background_width_px" IS NOT NULL AND "garden"."background_height_px" IS NOT NULL AND "garden"."background_m_per_px" IS NOT NULL AND "garden"."background_width_px" > 0 AND "garden"."background_height_px" > 0 AND "garden"."background_m_per_px" > 0 AND "garden"."background_m_per_px" < 'Infinity'::double precision));

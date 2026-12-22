@@ -270,7 +270,10 @@ describe("isAllowedBackgroundUrl (AC-6)", () => {
   const good = "https://abc123.public.blob.vercel-storage.com/backgrounds/user1/map-x.png";
   it("accepts a conforming URL", () => {
     expect(isAllowedBackgroundUrl(good, prefix)).toBe(true);
-    expect(isAllowedBackgroundUrl(good + "?v=1", prefix)).toBe(true);
+    // A query/fragment is rejected: it would alias the same blob under another string.
+    for (const suffix of ["?v=1", "?x=1#f", "#f", "?", "#"]) {
+      expect(isAllowedBackgroundUrl(good + suffix, prefix), suffix).toBe(false);
+    }
   });
   it("rejects non-https", () => {
     expect(isAllowedBackgroundUrl(good.replace("https", "http"), prefix)).toBe(false);
