@@ -242,6 +242,9 @@
     "metrics": "Matavimai",
     "metricHarvestKg": "Derlius (kg)",
     "metricHeightCm": "Aukštis (cm)",
+    "date": "Data",
+    "object": "Objektas",
+    "photoLimit": "Limitas — {max, plural, one {# nuotrauka} few {# nuotraukos} other {# nuotraukų}}",
     "empty": "Įrašų dar nėra. Nufotografuokite, kaip atrodo sodas šiandien.",
     "by": "Įrašė {name}"
   },
