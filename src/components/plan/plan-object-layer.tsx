@@ -377,13 +377,13 @@ export function PlanObjectLayer({
     const el = rootRef.current;
     const { width, height } = sizeRef.current;
     if (!el || width === 0 || height === 0) return;
-    const c = map?.getCenter?.();
+    const c = map?.getCenter();
     const cam: ObjectCamera = {
       width,
       height,
-      center: c ? { lat: c.lat(), lng: c.lng() } : initialRef.current.center,
-      zoom: map?.getZoom?.() ?? initialRef.current.zoom,
-      heading: map?.getHeading?.() ?? initialRef.current.heading,
+      center: c ?? initialRef.current.center,
+      zoom: map?.getZoom() ?? initialRef.current.zoom,
+      heading: map?.getHeading() ?? initialRef.current.heading,
     };
     const tr = objectTransform(cam, originRef.current);
     transformRef.current = tr;
@@ -448,23 +448,11 @@ export function PlanObjectLayer({
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    const listeners: google.maps.MapsEventListener[] = [];
-    if (map) {
-      for (const ev of ["bounds_changed", "center_changed", "zoom_changed", "heading_changed"]) {
-        listeners.push(map.addListener(ev, schedule));
-      }
-      // The projection is flat: keep the camera untilted even if a gesture or
-      // the API slips past `tiltInteractionEnabled: false`.
-      listeners.push(
-        map.addListener("tilt_changed", () => {
-          if ((map.getTilt?.() ?? 0) !== 0) map.setTilt?.(0);
-        }),
-      );
-    }
+    const offMove = map?.onMove(schedule);
     return () => {
       ro.disconnect();
       if (frame) cancelAnimationFrame(frame);
-      listeners.forEach((l) => l.remove());
+      offMove?.();
     };
   }, [map, apply]);
 
@@ -472,11 +460,10 @@ export function PlanObjectLayer({
   // is click-through, so panning over shapes keeps working).
   useEffect(() => {
     if (!map) return;
-    const l = map.addListener("click", (e: google.maps.MapMouseEvent) => {
-      const ll = e.latLng;
+    return map.onClick((ll) => {
       const tr = transformRef.current;
-      if (!ll || !tr) return;
-      const [x, y] = toLocal([ll.lng(), ll.lat()], originRef.current);
+      if (!tr) return;
+      const [x, y] = toLocal([ll.lng, ll.lat], originRef.current);
       if (onPlaceRef.current) {
         onPlaceRef.current(x, y);
         return;
@@ -485,7 +472,6 @@ export function PlanObjectLayer({
       if (hit) onSelectRef.current?.(hit.id);
       else onClearRef.current?.();
     });
-    return () => l.remove();
   }, [map]);
 
   // No map: nothing underneath to pan, so the layer takes the tap itself.

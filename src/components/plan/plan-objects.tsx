@@ -120,8 +120,8 @@ export function PlanObjects({
     if (tr && r && r.width > 0 && r.height > 0) {
       return { centre: screenToLocal(tr, r.width / 2, r.height * 0.3), pxPerM: tr.s };
     }
-    const c = map?.getCenter?.();
-    const ll = c ? { lat: c.lat(), lng: c.lng() } : initialCamera.center;
+    const c = map?.getCenter();
+    const ll = c ?? initialCamera.center;
     return { centre: toLocal([ll.lng, ll.lat], origin) };
   }, [map, origin, initialCamera.center]);
   const draw = useDrawShape({
@@ -253,8 +253,8 @@ export function PlanObjects({
 
   const placeAtCentre = () => {
     if (!marking) return;
-    const c = map?.getCenter?.();
-    const ll = c ? { lat: c.lat(), lng: c.lng() } : initialCamera.center;
+    const c = map?.getCenter();
+    const ll = c ?? initialCamera.center;
     const [x, y] = toLocal([ll.lng, ll.lat], origin);
     const step = Math.max(
       0.5,
@@ -275,9 +275,9 @@ export function PlanObjects({
       const [x, y] = screenToLocal(tr, r.width / 2, r.height * AIM_Y);
       draw.place(x, y);
     } else if (map) {
-      const c = map.getCenter?.();
+      const c = map.getCenter();
       if (c) {
-        const [x, y] = toLocal([c.lng(), c.lat()], origin);
+        const [x, y] = toLocal([c.lng, c.lat], origin);
         draw.place(x, y);
       }
     } else if (draw.cursor) {
