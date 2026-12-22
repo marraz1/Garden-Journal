@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { ImageViewport } from "@/components/plan/image-viewport";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +33,7 @@ import { WizardActions, WizardNav } from "./wizard-nav";
  * measurement on this step is in image pixels.
  */
 const PROVISIONAL_MPP = 1;
+const noop = () => {};
 
 /** Message values for every `scaleErrors.*` string, so none can be missing a placeholder. */
 const ERROR_VALUES = {
@@ -60,8 +61,13 @@ export function ScaleStep({
   onWidth,
   onBack,
   onNext,
+  className,
+  nav,
+  notice,
+  footer,
 }: {
-  image: PreparedBackground;
+  /** Only what is drawn: Settings passes the stored picture, which has no `File`. */
+  image: Pick<PreparedBackground, "previewUrl" | "widthPx" | "heightPx">;
   mode: ScaleMode;
   line: ReferenceLine | null;
   lengthText: string;
@@ -71,8 +77,16 @@ export function ScaleStep({
   onLine: (line: ReferenceLine) => void;
   onLength: (text: string) => void;
   onWidth: (text: string) => void;
-  onBack: () => void;
-  onNext: () => void;
+  onBack?: () => void;
+  onNext?: () => void;
+  /** Overrides the wizard's fixed height (Settings fills its own dialog). */
+  className?: string;
+  /** Replaces the "Step 2 of 4" header. */
+  nav?: ReactNode;
+  /** Extra message in the scrolling part, after the scale's own errors. */
+  notice?: ReactNode;
+  /** Replaces the Back/Next row; stays pinned below the scrolling part. */
+  footer?: ReactNode;
 }) {
   const t = useTranslations("imageWizard.scale");
   const tErr = useTranslations("imageWizard.scaleErrors");
@@ -105,7 +119,7 @@ export function ScaleStep({
   }
 
   return (
-    <div className="flex h-[calc(100dvh-9rem)] min-h-[30rem] flex-col gap-3">
+    <div className={cn("flex h-[calc(100dvh-9rem)] min-h-[30rem] flex-col gap-3", className)}>
       <div className="relative min-h-40 flex-1 overflow-hidden rounded-3xl bg-muted">
         <ImageViewport
           src={image.previewUrl}
@@ -129,7 +143,7 @@ export function ScaleStep({
       <div className="flex max-h-[50%] flex-col gap-3 rounded-3xl border border-border/70 bg-card p-4 shadow-xl">
         {/* Only this part scrolls; Back/Next stay pinned below it. */}
         <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
-          <WizardNav step="scale" />
+          {nav === undefined ? <WizardNav step="scale" /> : nav}
           <h1 className="text-xl font-semibold">{t("title")}</h1>
 
           <div role="group" aria-label={t("modeLabel")} className="grid grid-cols-2 gap-2">
@@ -237,8 +251,11 @@ export function ScaleStep({
               {tErr(error, ERROR_VALUES)}
             </p>
           )}
+          {notice}
         </div>
-        <WizardActions onBack={onBack} onNext={onNext} nextDisabled={!scale.ok} />
+        {footer ?? (
+          <WizardActions onBack={onBack} onNext={onNext ?? noop} nextDisabled={!scale.ok} />
+        )}
       </div>
     </div>
   );
