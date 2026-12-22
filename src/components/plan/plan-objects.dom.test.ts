@@ -88,12 +88,14 @@ class FakeRO {
 let container: HTMLDivElement;
 let root: Root;
 
+let visibleKinds: ReadonlySet<string> | null = null;
+
 function tree(canEdit: boolean, messages: typeof en = en, locale = "en") {
   return createElement(NextIntlClientProvider, {
     locale,
     messages,
     children: createElement(PlanLayerContext.Provider, {
-      value: { map: null, showNames: false } as never,
+      value: { map: null, showNames: false, visibleKinds } as never,
       children: createElement(PlanObjects, {
         gardenId: "g1",
         objects,
@@ -110,6 +112,7 @@ const render = (canEdit: boolean, messages: typeof en = en, locale = "en") =>
   act(async () => root.render(tree(canEdit, messages, locale)));
 
 beforeEach(() => {
+  visibleKinds = null;
   updateObject.mockReset();
   toastError.mockReset();
   push.mockReset();
@@ -157,6 +160,39 @@ const pointer = (el: Element, type: string, x: number, y: number) =>
 const wrapPos = (id: string) => q(`[data-gj-wrap="${id}"]`)!.style.transform;
 const tr = () =>
   objectTransform({ width: 400, height: 600, center: origin, zoom: 20, heading: 0 }, origin);
+
+describe("type filters", () => {
+  it("draws only the visible types and always keeps the lawn", async () => {
+    visibleKinds = new Set(["bed", "lawn"]);
+    await render(true);
+    expect(q("button[data-gj-object=tree1]")).toBeNull();
+    expect(q("[data-gj-object=bed1]")).not.toBeNull();
+    expect(q("[data-gj-object=lawn1]")).not.toBeNull();
+  });
+
+  it("closes the card of an object whose type is switched off", async () => {
+    await render(true);
+    await tap("tree1");
+    expect(card()).not.toBeNull();
+    visibleKinds = new Set(["bed", "lawn"]);
+    await render(true);
+    expect(card()).toBeNull();
+    expect(q("[data-testid^=handle-]")).toBeNull();
+  });
+
+  it("does not reopen the card when the type is switched back on (QA)", async () => {
+    await render(true);
+    await tap("tree1");
+    expect(card()).not.toBeNull();
+    visibleKinds = new Set(["bed", "lawn"]);
+    await render(true);
+    visibleKinds = null;
+    await render(true);
+    expect(q("button[data-gj-object=tree1]")).not.toBeNull();
+    expect(card()).toBeNull();
+    expect(q("[data-testid^=handle-]")).toBeNull();
+  });
+});
 
 describe("peek card", () => {
   it("opens on tap with icon, name, kind, dimensions, counts, harvest and the actions", async () => {

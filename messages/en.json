@@ -383,7 +383,8 @@
     "veilHint": "Fades the satellite image so the plan stands out.",
     "veilValue": "{value} %",
     "listEmpty": "The object list will appear here.",
-    "listTitle": "Garden objects"
+    "listTitle": "Garden objects",
+    "filters": "Filter by type"
   },
   "objectPicker": {
     "placeholder": "Choose an object",

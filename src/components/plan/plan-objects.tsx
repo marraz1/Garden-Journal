@@ -9,6 +9,7 @@ import { EMPTY_FACTS, type ObjectFacts } from "@/lib/plan/object-facts";
 import { patchForChange } from "@/lib/plan/object-gestures";
 import type { ObjectTransform, PlanObject } from "@/lib/plan/object-layer";
 import type { Geometry } from "@/lib/validation";
+import { usePlanLayer } from "./plan-layer-context";
 import { PlanObjectCard } from "./plan-object-card";
 import { PlanObjectHandles } from "./plan-object-handles";
 import { PlanObjectLayer, type PlanObjectLayerProps } from "./plan-object-layer";
@@ -75,10 +76,16 @@ export function PlanObjects({
     });
   }
 
+  const { visibleKinds } = usePlanLayer();
   const shown = useMemo(
-    () => objects.map((o) => (overrides[o.id] ? { ...o, geometry: overrides[o.id].geometry } : o)),
-    [objects, overrides],
+    () =>
+      objects
+        .filter((o) => !visibleKinds || visibleKinds.has(o.kind))
+        .map((o) => (overrides[o.id] ? { ...o, geometry: overrides[o.id].geometry } : o)),
+    [objects, overrides, visibleKinds],
   );
+  // A type switched off while its object is open closes the card and handles.
+  if (selectedId && !shown.some((o) => o.id === selectedId)) setSelectedId(null);
   const selected = selectedId ? (shown.find((o) => o.id === selectedId) ?? null) : null;
 
   const fail = useRef<(id: string, error: string) => void>(() => {});
