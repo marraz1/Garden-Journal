@@ -30,7 +30,10 @@ export function PlanFilters({
     <div
       role="group"
       aria-label={t("filters")}
-      className={cn("pointer-events-auto flex gap-2 overflow-x-auto pb-1", className)}
+      className={cn(
+        "pointer-events-auto flex [scrollbar-width:none] gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden",
+        className,
+      )}
     >
       {kinds.map((kind) => {
         const on = !hidden.includes(kind);

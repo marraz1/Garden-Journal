@@ -22,6 +22,8 @@ const h = vi.hoisted(() => ({
     panTo: undefined as unknown as (c: unknown) => void,
   },
   toastError: undefined as unknown as (m: string) => void,
+  theme: undefined as string | undefined,
+  apiStatus: "LOADED" as string,
 }));
 
 vi.mock("@/i18n/navigation", async () => {
@@ -31,6 +33,10 @@ vi.mock("@/i18n/navigation", async () => {
       h("a", { href, ...rest }, children),
   };
 });
+
+vi.mock("next-themes", () => ({
+  useTheme: () => ({ resolvedTheme: h.theme }),
+}));
 
 vi.mock("sonner", () => ({
   toast: {
@@ -43,7 +49,7 @@ vi.mock("@vis.gl/react-google-maps", async () => {
   return {
     APIProvider: (props: { children?: React.ReactNode }) =>
       React.createElement(React.Fragment, null, props.children),
-    useApiLoadingStatus: () => "LOADED",
+    useApiLoadingStatus: () => h.apiStatus,
     useMap: () => h.fakeMap,
     Map: () => {
       React.useEffect(() => {
@@ -113,6 +119,8 @@ beforeEach(() => {
   });
   h.fakeMap.panTo = vi.fn();
   h.toastError = vi.fn();
+  h.theme = undefined;
+  h.apiStatus = "LOADED";
   window.localStorage.clear();
 });
 
@@ -429,6 +437,132 @@ describe("copy", () => {
     await render({}, lt as unknown as typeof en, "lt");
     expect(byLabel(lt.planShell.zoomIn)).not.toBeNull();
     expect(byText(lt.planShell.viewList)).not.toBeNull();
+  });
+});
+
+describe("dark theme (v2-plan-Dark)", () => {
+  const veilOpacity = () =>
+    container.querySelector<HTMLElement>("[data-testid=map-veil]")!.style.opacity;
+
+  it("uses the 35 % default veil: slider reads 35 and the CSS variable (not an inline value) drives the layer", async () => {
+    h.theme = "dark";
+    await render({ gardenVeil: 55 });
+    expect(veilOpacity()).toBe("");
+    await click(byLabel(en.planShell.backgroundMenu));
+    expect(document.querySelector<HTMLInputElement>("input[type=range]")!.value).toBe("35");
+  });
+
+  it("light theme still reads 55", async () => {
+    h.theme = "light";
+    await render({ gardenVeil: null });
+    await click(byLabel(en.planShell.backgroundMenu));
+    expect(document.querySelector<HTMLInputElement>("input[type=range]")!.value).toBe("55");
+  });
+
+  it("an explicit user veil beats the dark default", async () => {
+    h.theme = "dark";
+    window.localStorage.setItem("gj:plan:g1", JSON.stringify({ veil: 80 }));
+    await render();
+    expect(veilOpacity()).toBe("0.8");
+  });
+});
+
+describe("no-map state (v2-plan-NoMap)", () => {
+  const child = createElement("span", { "data-testid": "objects" }, "OBJECTS");
+
+  it.each([
+    ["no key", { mapsConfig: null }],
+    ["Maps API failed to load", {}],
+  ])(
+    "%s: objects, chips and notice stay; notice does not cover the map controls",
+    async (name, extra) => {
+      h.apiStatus = name === "no key" ? "LOADED" : "FAILED";
+      await render({ ...extra, kindCounts: { bed: 1 }, children: child });
+      expect(container.querySelector("[data-testid=objects]")).not.toBeNull();
+      expect(container.textContent).toContain(en.map.unavailableNotice);
+      expect(
+        container.querySelector(`[role=group][aria-label="${en.planShell.filters}"]`),
+      ).not.toBeNull();
+      const notice = container.querySelector("[role=status]")!.parentElement!;
+      // stays left of the zoom column on mobile, and is not stretched across the panel on desktop
+      expect(notice.className).toContain("right-16");
+      expect(notice.className).toContain("md:max-w-md");
+      expect(byLabel(en.planShell.zoomIn)!.disabled).toBe(true);
+    },
+  );
+
+  it("offline at load shows the plan without a map and without throwing", async () => {
+    h.apiStatus = "NOT_LOADED";
+    const spy = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      await render({ kindCounts: { bed: 1 }, children: child });
+      expect(container.querySelector("[data-testid=objects]")).not.toBeNull();
+      expect(container.textContent).toContain(en.map.unavailableNotice);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("background switched off: objects stay and no error notice is shown", async () => {
+    window.localStorage.setItem("gj:plan:g1", JSON.stringify({ background: false }));
+    await render({ children: child });
+    expect(container.querySelector("[data-testid=objects]")).not.toBeNull();
+    expect(container.textContent).not.toContain(en.map.unavailableNotice);
+  });
+});
+
+describe("desktop layout (v2-plan-Desktop, R6.8)", () => {
+  it("switch, chips and layers menu share ONE row from md up; chips wrap below on mobile", async () => {
+    await render({ kindCounts: { bed: 1, tree: 2 } });
+    const toggle = container.querySelector(
+      `[role=group][aria-label="${en.planShell.viewSwitch}"]`,
+    )!;
+    const chips = container.querySelector(`[role=group][aria-label="${en.planShell.filters}"]`)!;
+    const menu = byLabel(en.planShell.backgroundMenu)!;
+    const row = toggle.parentElement!;
+    expect(chips.parentElement).toBe(row);
+    expect(row.contains(menu)).toBe(true);
+    expect(row.className).toContain("md:flex-nowrap");
+    expect(row.className).toContain("flex-wrap");
+    // chips: own row on mobile, between switch and menu (order) and flexible on md+
+    expect(chips.className).toContain("order-last");
+    expect(chips.className).toContain("md:order-none");
+    expect(chips.className).toContain("md:flex-1");
+    // D3: DOM order = visual order at md+ (switch, chips, menu); mobile reorders via order-last only
+    expect(toggle.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chips.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(row.innerHTML).not.toContain("md:order-2");
+  });
+
+  it("D1: without chips the layers menu stays pinned right (ml-auto), at every size", async () => {
+    await render({ kindCounts: {} });
+    const menu = byLabel(en.planShell.backgroundMenu)!;
+    expect(menu.parentElement!.className).toContain("ml-auto");
+    expect(menu.parentElement!.className).not.toContain("md:ml-0");
+    expect(
+      container.querySelector(`[role=group][aria-label="${en.planShell.filters}"]`),
+    ).toBeNull();
+  });
+
+  it("D2: the chip row hides its scrollbar so it cannot overlap the notice or controls", async () => {
+    await render({ kindCounts: { bed: 1 } });
+    const chips = container.querySelector(`[role=group][aria-label="${en.planShell.filters}"]`)!;
+    expect(chips.className).toContain("[scrollbar-width:none]");
+    expect(chips.className).toContain("[&::-webkit-scrollbar]:hidden");
+  });
+
+  it("map controls and list clear the single desktop row", async () => {
+    await render({ kindCounts: { bed: 1 } });
+    expect(byLabel(en.planShell.zoomIn)!.parentElement!.className).toContain("md:top-[8rem]");
+    await click(byText(en.planShell.viewList));
+    expect(container.querySelector("[data-testid=plan-list]")!.className).toContain("md:pt-32");
+  });
+
+  it("starts right of the side nav and the map box ends above nothing that covers the attribution strip", async () => {
+    await render();
+    const shell = container.querySelector("[data-testid=plan-shell]")!;
+    expect(shell.className).toContain("md:left-60");
+    expect(shell.className).toContain("md:bottom-0");
   });
 });
 

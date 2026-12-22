@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
   mapProps: [] as Record<string, unknown>[],
   mapMounts: 0,
   mapUnmounts: 0,
+  liveMap: { id: "live" } as unknown,
 }));
 
 vi.mock("@vis.gl/react-google-maps", async () => {
@@ -29,6 +30,7 @@ vi.mock("@vis.gl/react-google-maps", async () => {
       return React.createElement(React.Fragment, null, props.children);
     },
     useApiLoadingStatus: () => h.apiStatus,
+    useMap: () => h.liveMap,
     Map: (props: Record<string, unknown>) => {
       h.mapProps.push(props);
       React.useEffect(() => {
@@ -168,6 +170,29 @@ describe("gm_authFailure (bad key / referrer denied)", () => {
     expect(window.gm_authFailure).toBe(previous);
     root = createRoot(container); // so afterEach can unmount
     delete window.gm_authFailure;
+  });
+});
+
+describe("map rejected after it was created", () => {
+  it("hides the dead map, reports no map and keeps the objects and notice", async () => {
+    const onMapChange = vi.fn();
+    await render({ onMapChange });
+    expect(onMapChange).toHaveBeenLastCalledWith(h.liveMap);
+    expect(container.querySelector("[data-testid=map]")!.closest(".invisible")).toBeNull();
+
+    await act(async () => window.gm_authFailure!());
+    expect(onMapChange).toHaveBeenLastCalledWith(null);
+    expect(container.querySelector("[data-testid=map]")!.closest(".invisible")).not.toBeNull();
+    expect(container.textContent).toContain(en.map.unavailableNotice);
+    expect(container.querySelector("[data-testid=objects]")).not.toBeNull();
+  });
+
+  it("a failed script load reports no map either", async () => {
+    h.apiStatus = "FAILED";
+    const onMapChange = vi.fn();
+    await render({ onMapChange });
+    expect(onMapChange).not.toHaveBeenCalledWith(h.liveMap);
+    expect(container.textContent).toContain(en.map.unavailableNotice);
   });
 });
 

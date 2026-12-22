@@ -117,7 +117,7 @@ export function PlanShell({
             scaleControl
             config={mapsConfig}
             onMapChange={setMap}
-            noticeClassName="left-3 right-16 top-[10.5rem]"
+            noticeClassName="left-3 right-16 top-[10.5rem] md:top-[8rem] md:right-auto md:max-w-md"
           >
             {children}
           </PlanMapLayer>
@@ -129,7 +129,7 @@ export function PlanShell({
               className={cn(
                 "absolute inset-0 z-[25] overflow-y-auto overscroll-contain bg-background px-4 pb-6",
                 // Chips end at 168px; without them the view switch row ends at 128px.
-                hasChips ? "pt-[11rem]" : "pt-32",
+                hasChips ? "pt-[11rem] md:pt-32" : "pt-32",
               )}
             >
               {list ?? (
@@ -139,28 +139,32 @@ export function PlanShell({
           )}
 
           <div className="pointer-events-none absolute inset-0 z-30">
+            {/* Mobile: switch + layers share a row, chips wrap onto their own row below.
+                md+: all three sit on one row (R6.8, v2-plan-Desktop); chips scroll sideways. */}
             {!placing && (
-              <div className="absolute inset-x-3 top-[4.5rem] flex items-start justify-between gap-2">
+              <div className="absolute inset-x-3 top-[4.5rem] flex flex-wrap items-start gap-x-2 md:flex-nowrap">
                 <PlanViewToggle view={view} onChange={setView} />
-                <PlanBackgroundMenu
-                  background={background}
-                  onBackgroundChange={(on) => updatePrefs({ background: on })}
-                  veil={veil.value}
-                  onVeilChange={(value) => updatePrefs({ veil: value })}
-                  showNames={showNames}
-                  onShowNamesChange={(on) => updatePrefs({ showNames: on })}
-                />
+                {kindCounts && (
+                  <PlanFilters
+                    counts={kindCounts}
+                    hidden={hiddenKinds ?? []}
+                    onToggle={(kind) =>
+                      updatePrefs({ hiddenKinds: toggleHidden(hiddenKinds ?? [], kind) })
+                    }
+                    className="order-last w-full md:order-none md:w-auto md:min-w-0 md:flex-1"
+                  />
+                )}
+                <div className="ml-auto">
+                  <PlanBackgroundMenu
+                    background={background}
+                    onBackgroundChange={(on) => updatePrefs({ background: on })}
+                    veil={veil.value}
+                    onVeilChange={(value) => updatePrefs({ veil: value })}
+                    showNames={showNames}
+                    onShowNamesChange={(on) => updatePrefs({ showNames: on })}
+                  />
+                </div>
               </div>
-            )}
-            {kindCounts && !placing && (
-              <PlanFilters
-                counts={kindCounts}
-                hidden={hiddenKinds ?? []}
-                onToggle={(kind) =>
-                  updatePrefs({ hiddenKinds: toggleHidden(hiddenKinds ?? [], kind) })
-                }
-                className="absolute inset-x-3 top-[7.5rem]"
-              />
             )}
             <PlanFirstRunHint
               show={firstRun && !placing && !listShown && !prefs.hintDismissed}
@@ -169,7 +173,7 @@ export function PlanShell({
             {!listShown && (
               <PlanMapControls
                 map={background ? map : null}
-                className="absolute top-[10.5rem] right-3"
+                className="absolute top-[10.5rem] right-3 md:top-[8rem]"
               />
             )}
           </div>

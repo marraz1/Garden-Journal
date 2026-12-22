@@ -75,7 +75,7 @@ Then note the budget name in the V2-09 ticket.
 | No key | env empty | notice, no Maps code loaded |
 | Script blocked / network error | loader status `FAILED` | notice |
 | Offline before load | `navigator.onLine` | notice |
-| Bad key, referrer denied, API not enabled | `window.gm_authFailure` (installed by `MapProvider`; the library does not report it) | notice; Google's own error overlay may still be visible under it |
+| Bad key, referrer denied, API not enabled | `window.gm_authFailure` (installed by `MapProvider`; the library does not report it) | notice; the map is hidden (`PlanMapLayer`) and reported as no map, so Google's error overlay is not shown and the plan runs as in the no-map state |
 | Quota / billing exhausted (OverQuotaMapError) | **not verified**: not known to call `gm_authFailure` | possibly no notice; needs a real-key check |
 
 There is no automatic retry. After a load failure (offline, blocked script, bad
