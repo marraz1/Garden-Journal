@@ -13,13 +13,26 @@ import { PlanFirstRunHint } from "./plan-first-run-hint";
 import { PlanFilters } from "./plan-filters";
 import { PlanLayerContext } from "./plan-layer-context";
 import { PlanModeContext, type PlanMode } from "./plan-mode-context";
-import { PlanMapControls } from "./plan-map-controls";
+import { mapControlButtonClass, PlanMapControls } from "./plan-map-controls";
 import { PlanMapLayer } from "./plan-map-layer";
+import { ImageViewport } from "./image-viewport";
 import { useGoogleCamera } from "./use-google-camera";
-import type { PlanLatLng } from "@/lib/plan/plan-camera";
+import { Maximize } from "lucide-react";
+import type { ImageCamera } from "@/lib/plan/image-camera";
+import type { PlanCamera, PlanLatLng } from "@/lib/plan/plan-camera";
 import { PlanViewToggle, type PlanView } from "./plan-view-toggle";
 import { usePageScrollLock } from "./use-page-scroll-lock";
 import { usePlanPrefs } from "./use-plan-prefs";
+
+/** An uploaded-image garden: the viewport replaces the Google map and no Google code runs. */
+export interface PlanShellImage {
+  /** The `normalizeBackgroundUrl` result; null when the stored URL did not normalise. */
+  src: string | null;
+  widthPx: number;
+  heightPx: number;
+  /** Metres per image pixel. */
+  mpp: number;
+}
 
 export interface PlanShellProps {
   gardenId: string;
@@ -39,6 +52,8 @@ export interface PlanShellProps {
   list?: ReactNode;
   /** Objects drawn over the map. Interactive children need `pointer-events-auto`. */
   children?: ReactNode;
+  /** Set for an image garden: shows the image viewport instead of the map. */
+  image?: PlanShellImage;
   /** Override for tests; defaults to the NEXT_PUBLIC_GOOGLE_MAPS_* env. */
   mapsConfig?: MapsConfig | null;
 }
@@ -65,6 +80,7 @@ export function PlanShell({
   firstRun = false,
   list,
   children,
+  image,
   mapsConfig,
 }: PlanShellProps) {
   const t = useTranslations("planShell");
@@ -76,7 +92,10 @@ export function PlanShell({
   // Quick mark (and later the draw modes) own the screen: the map is always shown
   // and the browse chrome (view switch, filters, background menu) steps aside.
   const placing = mode !== null;
-  const [map, setMap] = useGoogleCamera();
+  const [googleMap, setMap] = useGoogleCamera();
+  // Kept after the background is switched off, so pan, zoom and objects carry on.
+  const [imageCamera, setImageCamera] = useState<ImageCamera | null>(null);
+  const map: PlanCamera | null = image ? imageCamera : googleMap;
   const [prefs, updatePrefs] = usePlanPrefs(gardenId);
   const { resolvedTheme } = useTheme();
 
@@ -108,21 +127,39 @@ export function PlanShell({
           data-testid="plan-shell"
           className="fixed inset-x-0 top-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 overscroll-none bg-muted md:bottom-0 md:left-60"
         >
-          <PlanMapLayer
-            showBackground={background}
-            backgroundHidden={listShown}
-            center={center}
-            zoom={zoom}
-            bearing={bearing}
-            pinTilt
-            veilOpacity={veil.explicit}
-            scaleControl
-            config={mapsConfig}
-            onMapChange={setMap}
-            noticeClassName="left-3 right-16 top-[10.5rem] md:top-[8rem] md:right-auto md:max-w-md"
-          >
-            {children}
-          </PlanMapLayer>
+          {image ? (
+            <div className="relative size-full overflow-hidden">
+              <ImageViewport
+                src={image.src}
+                widthPx={image.widthPx}
+                heightPx={image.heightPx}
+                mpp={image.mpp}
+                veil={veil.explicit}
+                backgroundHidden={!background}
+                doubleTapZoom={!placing}
+                onCamera={setImageCamera}
+                showControls={false}
+              />
+              {/* Beside the viewport, not inside it: object taps and handles never reach its pan gestures. */}
+              <div className="pointer-events-none absolute inset-0 z-10">{children}</div>
+            </div>
+          ) : (
+            <PlanMapLayer
+              showBackground={background}
+              backgroundHidden={listShown}
+              center={center}
+              zoom={zoom}
+              bearing={bearing}
+              pinTilt
+              veilOpacity={veil.explicit}
+              scaleControl
+              config={mapsConfig}
+              onMapChange={setMap}
+              noticeClassName="left-3 right-16 top-[10.5rem] md:top-[8rem] md:right-auto md:max-w-md"
+            >
+              {children}
+            </PlanMapLayer>
+          )}
 
           {listShown && (
             <section
@@ -164,6 +201,7 @@ export function PlanShell({
                     onVeilChange={(value) => updatePrefs({ veil: value })}
                     showNames={showNames}
                     onShowNamesChange={(on) => updatePrefs({ showNames: on })}
+                    image={!!image}
                   />
                 </div>
               </div>
@@ -174,9 +212,22 @@ export function PlanShell({
             />
             {!listShown && (
               <PlanMapControls
-                map={background ? map : null}
+                map={image ? imageCamera : background ? map : null}
+                showLocate={!image}
                 className="absolute top-[10.5rem] right-3 md:top-[8rem]"
-              />
+              >
+                {image && (
+                  <button
+                    type="button"
+                    className={mapControlButtonClass}
+                    aria-label={t("imageFit")}
+                    disabled={!imageCamera}
+                    onClick={() => imageCamera?.fit()}
+                  >
+                    <Maximize className="size-5" aria-hidden />
+                  </button>
+                )}
+              </PlanMapControls>
             )}
           </div>
         </div>

@@ -3,6 +3,7 @@
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 import { requireGardenAccess } from "@/lib/guards";
 import { resolvePlanCamera } from "@/lib/plan/camera";
+import { IMAGE_PLAN_ORIGIN, resolveImagePlan, type ImagePlan } from "@/lib/plan/image-garden";
 import type { PlanListInfo } from "@/lib/plan/list-view";
 import type { PlanObject } from "@/lib/plan/object-layer";
 import { getGarden } from "@/lib/queries/members";
@@ -18,6 +19,8 @@ export interface ObjectPickerData {
     zoom: number;
     heading: number;
   } | null;
+  /** Set for an image garden: the picker shows the image instead of Google (no Maps code runs). */
+  image?: ImagePlan | null;
 }
 
 /**
@@ -42,17 +45,19 @@ export async function loadObjectPickerData(
     ]);
 
     const camera = resolvePlanCamera(garden);
+    const image = resolveImagePlan(garden);
     const map = camera
       ? {
-          origin:
-            garden.originLat !== null && garden.originLng !== null
+          origin: image
+            ? IMAGE_PLAN_ORIGIN
+            : garden.originLat !== null && garden.originLng !== null
               ? { lat: garden.originLat, lng: garden.originLng }
               : camera.center,
           center: camera.center,
           zoom: camera.zoom,
-          heading: garden.bearingDeg ?? 0,
+          heading: image ? 0 : (garden.bearingDeg ?? 0),
         }
       : null;
-    return ok({ objects, info, map });
+    return ok({ objects, info, map, image });
   });
 }

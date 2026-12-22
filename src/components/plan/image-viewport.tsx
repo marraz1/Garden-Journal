@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -13,8 +14,16 @@ import {
 import { useTranslations } from "next-intl";
 import { Maximize } from "lucide-react";
 import { zoomBy } from "@/lib/maps/controls";
-import { createImageCamera, type ImageCamera, type Pt } from "@/lib/plan/image-camera";
 import {
+  createImageCamera,
+  localToScreen,
+  screenToLocal,
+  type ImageCamera,
+  type Pt,
+} from "@/lib/plan/image-camera";
+import type { LocalPoint } from "@/lib/geo";
+import {
+  DOUBLE_TAP_MS,
   exceedsSlop,
   isDoubleTap,
   keyCommand,
@@ -41,13 +50,22 @@ function capture(el: HTMLElement, id: number, on: boolean) {
 }
 
 export interface ImageViewportProps {
-  src: string;
+  /** The `normalizeBackgroundUrl` result; null (it did not normalise) shows the failure state. */
+  src: string | null;
   widthPx: number;
   heightPx: number;
   /** Metres per image pixel. */
   mpp: number;
   /** Veil strength 0..100; undefined = theme default. */
   veil?: number;
+  /** Hides the image and veil but keeps the camera, so pan, zoom and objects carry on. */
+  backgroundHidden?: boolean;
+  /**
+   * Double-tap zoom, and with it the ~300 ms wait that tells a tap from a
+   * double-tap. Turn it OFF while the plan is placing (quick mark, draw): taps
+   * then arrive at once, and two quick taps are two taps, never a zoom.
+   */
+  doubleTapZoom?: boolean;
   /** Hands the camera to the plan layers (object layer, shell). Called with null on unmount. */
   onCamera?: (camera: ImageCamera | null) => void;
   /** Rendered above the veil, e.g. the object layer. May be a function of the camera. */
@@ -74,6 +92,8 @@ export function ImageViewport({
   heightPx,
   mpp,
   veil,
+  backgroundHidden = false,
+  doubleTapZoom = true,
   onCamera,
   children,
   showControls = true,
@@ -113,12 +133,46 @@ export function ImageViewport({
     return () => ro.disconnect();
   }, [camera]);
 
+  const lastTap = useRef<TapRecord | null>(null);
+  /**
+   * With double-tap zoom on, a tap is reported only after the double-tap window
+   * passes without a second one, so double-tapping to zoom never also places,
+   * selects or draws (Google Maps does the same on touch: ~300 ms). At most one
+   * tap waits; it is remembered in LOCAL METRES, so it is reported at the spot
+   * that was tapped even if the camera has moved since (wheel, +/-, fit).
+   * Every tap that is not half of a double-tap is delivered, in order.
+   */
+  const pending = useRef<{ timer: ReturnType<typeof setTimeout>; at: LocalPoint } | null>(null);
+  const deliverPending = useCallback(() => {
+    const p = pending.current;
+    if (!p) return;
+    clearTimeout(p.timer);
+    pending.current = null;
+    lastTap.current = null;
+    const at = localToScreen(camera.getState(), camera.getViewport(), p.at);
+    camera.tap(at);
+  }, [camera]);
+  // Placing starts: nothing may still be waiting.
+  useEffect(() => {
+    if (!doubleTapZoom) deliverPending();
+  }, [doubleTapZoom, deliverPending]);
+  // Unmount DROPS a waiting tap: the layers that would receive it are going away too.
+  useEffect(
+    () => () => {
+      if (pending.current) clearTimeout(pending.current.timer);
+      pending.current = null;
+      lastTap.current = null;
+    },
+    [camera],
+  );
+
   // Wheel must be non-passive to stop the page scrolling under the plan.
   useEffect(() => {
     const el = surface.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      deliverPending();
       const r = el.getBoundingClientRect();
       camera.zoomAround(wheelZoomDelta(e.deltaY, e.deltaMode, e.ctrlKey), {
         x: e.clientX - r.left,
@@ -127,12 +181,10 @@ export function ImageViewport({
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [camera]);
+  }, [camera, deliverPending]);
 
   const pointers = useRef(new Map<number, Active>());
   const gesture = useRef({ moved: false, multi: false });
-  const lastTap = useRef<TapRecord | null>(null);
-
   const local = (e: { clientX: number; clientY: number }): Pt => {
     const r = surface.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -157,11 +209,13 @@ export function ImageViewport({
       a.pos = next;
       camera.pinch(prev, [first[1].pos, second[1].pos]);
       gesture.current.moved = true;
+      deliverPending();
       return;
     }
     if (!gesture.current.moved) {
       if (!exceedsSlop(next.x - a.start.x, next.y - a.start.y)) return;
       gesture.current.moved = true;
+      deliverPending();
       a.pos = a.start; // include the slop distance so the first drag step does not jump
     }
     camera.dragBy(next.x - a.pos.x, next.y - a.pos.y);
@@ -178,14 +232,26 @@ export function ImageViewport({
     const g = gesture.current;
     if (cancelled || g.moved || g.multi || pointers.current.size > 0) return;
     const at = local(e);
+    if (!doubleTapZoom) {
+      deliverPending();
+      camera.tap(at);
+      return;
+    }
     const tap: TapRecord = { t: e.timeStamp, x: at.x, y: at.y };
-    if (isDoubleTap(lastTap.current, tap)) {
+    if (pending.current && isDoubleTap(lastTap.current, tap)) {
+      // The one tap that is consumed: the pair is a zoom, not two taps.
+      clearTimeout(pending.current.timer);
+      pending.current = null;
       lastTap.current = null;
       camera.zoomAround(1, at, true);
-    } else {
-      lastTap.current = tap;
-      camera.tap(at);
+      return;
     }
+    deliverPending(); // an earlier tap that is not part of this one goes out first
+    lastTap.current = tap;
+    pending.current = {
+      at: screenToLocal(camera.getState(), camera.getViewport(), at.x, at.y),
+      timer: setTimeout(deliverPending, DOUBLE_TAP_MS),
+    };
   }
 
   function onKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
@@ -194,6 +260,7 @@ export function ImageViewport({
     const cmd = keyCommand(e.key, e.shiftKey);
     if (!cmd) return;
     e.preventDefault();
+    deliverPending();
     if (cmd.type === "pan") camera.nudgeView(cmd.dx, cmd.dy);
     else if (cmd.type === "zoom") zoomBy(camera, cmd.delta);
     else camera.fit();
@@ -221,8 +288,8 @@ export function ImageViewport({
         }}
         onKeyDown={onKeyDown}
       >
-        <ImageBackground camera={camera} src={src} veil={veil} />
-        <div className="absolute inset-0 z-[2]">
+        <ImageBackground camera={camera} src={src} veil={veil} hidden={backgroundHidden} />
+        <div className="pointer-events-none absolute inset-0 z-[2]">
           {typeof children === "function" ? children(camera) : children}
         </div>
       </div>

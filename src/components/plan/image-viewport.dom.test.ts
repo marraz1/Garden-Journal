@@ -108,6 +108,12 @@ function pointer(
   });
 }
 
+/** A tap is reported once the double-tap window (300 ms) has passed without a second one. */
+const tapSettled = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 350));
+  });
+
 describe("ImageViewport", () => {
   it("renders a decorative <img> from the given src, fitted on load", async () => {
     await mount();
@@ -155,7 +161,50 @@ describe("ImageViewport", () => {
 
     pointer(surface(), "pointerdown", 2, 200, 200);
     pointer(surface(), "pointerup", 2, 200, 200);
+    await tapSettled();
     expect(clicks).toHaveBeenCalledTimes(1);
+  });
+
+  it("IMG-07: a double tap zooms and reports no tap (the tap waits out the double-tap window)", async () => {
+    await mount();
+    const clicks = vi.fn();
+    camera!.onClick(clicks);
+    pointer(surface(), "pointerdown", 1, 400, 300, 1000);
+    pointer(surface(), "pointerup", 1, 400, 300, 1030);
+    expect(clicks).not.toHaveBeenCalled(); // deferred, not fired before the zoom
+    pointer(surface(), "pointerdown", 2, 402, 301, 1150);
+    pointer(surface(), "pointerup", 2, 402, 301, 1180);
+    await tapSettled();
+    expect(clicks).not.toHaveBeenCalled();
+  });
+
+  it("IMG-07: a tap that is followed by a drag is still delivered (flushed before the drag)", async () => {
+    await mount();
+    act(() => camera!.zoomAround(1.5, { x: 400, y: 300 }));
+    const clicks = vi.fn();
+    camera!.onClick(clicks);
+    pointer(surface(), "pointerdown", 1, 400, 300, 1000);
+    pointer(surface(), "pointerup", 1, 400, 300, 1030);
+    pointer(surface(), "pointerdown", 2, 600, 300, 1100);
+    pointer(surface(), "pointermove", 2, 500, 300, 1110);
+    pointer(surface(), "pointerup", 2, 500, 300, 1120);
+    await tapSettled();
+    expect(clicks).toHaveBeenCalledTimes(1);
+  });
+
+  it("IMG-07: no src (it did not normalise) shows the failure state and no <img>", async () => {
+    await mount({ src: null });
+    expect(img()).toBeNull();
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(en.planShell.imageFailed);
+  });
+
+  it("IMG-07: backgroundHidden hides the image and veil but keeps the camera working", async () => {
+    await mount({ backgroundHidden: true });
+    expect(img().style.display).toBe("none");
+    expect(container.querySelector('[data-testid="map-veil"]')).toBeNull();
+    const z0 = camera!.getZoom()!;
+    act(() => camera!.zoomAround(1, { x: 400, y: 300 }));
+    expect(camera!.getZoom()!).toBeGreaterThan(z0);
   });
 
   it("AC2: two pointers pinch-zoom", async () => {
@@ -342,6 +391,7 @@ describe("ImageViewport", () => {
     // The left button still works.
     pointer(surface(), "pointerdown", 1, 400, 300, 0, { pointerType: "mouse" });
     pointer(surface(), "pointerup", 1, 400, 300, 0, { pointerType: "mouse" });
+    await tapSettled();
     expect(clicks).toHaveBeenCalledTimes(1);
   });
 
@@ -359,6 +409,7 @@ describe("ImageViewport", () => {
     // The tracker was cleared: a fresh tap works.
     pointer(surface(), "pointerdown", 2, 400, 300);
     pointer(surface(), "pointerup", 2, 400, 300);
+    await tapSettled();
     expect(clicks).toHaveBeenCalledTimes(1);
   });
 

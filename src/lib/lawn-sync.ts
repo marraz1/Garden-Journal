@@ -25,8 +25,20 @@ export type SyncLawnResult = {
  * same transaction deadlocks (40P01) against a concurrent one. One lock order
  * everywhere: garden row, then object rows.
  */
-export async function lockGarden(tx: DbTx, gardenId: string): Promise<void> {
-  await tx.select({ id: gardens.id }).from(gardens).where(eq(gardens.id, gardenId)).for("update");
+export async function lockGarden(tx: DbTx, gardenId: string) {
+  // The background columns ride along for free: an image garden's object writes
+  // must be checked against its frame under this same lock (IMG-07).
+  const [row] = await tx
+    .select({
+      id: gardens.id,
+      backgroundWidthPx: gardens.backgroundWidthPx,
+      backgroundHeightPx: gardens.backgroundHeightPx,
+      backgroundMPerPx: gardens.backgroundMPerPx,
+    })
+    .from(gardens)
+    .where(eq(gardens.id, gardenId))
+    .for("update");
+  return row;
 }
 
 /**
