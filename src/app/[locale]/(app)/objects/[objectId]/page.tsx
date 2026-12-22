@@ -8,7 +8,6 @@ import { APP_TIME_ZONE } from "@/lib/dates";
 import { can } from "@/lib/permissions";
 import { OBJECT_CATALOG } from "@/lib/garden-objects";
 import { getObjectGardenId, getObjectPage } from "@/lib/queries/object-page";
-import { listTaskTargets } from "@/lib/queries/tasks";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { TaskCheckbox } from "@/components/tasks/task-checkbox";
@@ -47,7 +46,6 @@ export default async function ObjectPage({
   ]);
 
   const canEdit = can(role, "editContent");
-  const targets = canEdit ? await listTaskTargets(gardenId, locale) : null;
   const def = OBJECT_CATALOG[data.kind];
   const Icon = def.icon;
   const title = data.name ?? data.catalogName ?? tKinds(data.kind);
@@ -167,7 +165,7 @@ export default async function ObjectPage({
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">{t("tasks")}</h2>
-          {targets && <ObjectNewTask gardenId={gardenId} objectId={data.id} targets={targets} />}
+          {canEdit && <ObjectNewTask gardenId={gardenId} objectId={data.id} />}
         </div>
         {data.tasks.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("tasksEmpty")}</p>

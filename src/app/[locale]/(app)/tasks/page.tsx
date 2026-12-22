@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getActiveGarden } from "@/lib/gardens";
 import { requireGardenAccess } from "@/lib/guards";
-import { listTasks, listTaskTargets } from "@/lib/queries/tasks";
+import { listTasks } from "@/lib/queries/tasks";
 import { can } from "@/lib/permissions";
 import { todayInAppZone } from "@/lib/dates";
 import { TasksView } from "@/components/tasks/tasks-view";
@@ -26,16 +26,12 @@ export default async function TasksPage({ params }: { params: Promise<{ locale: 
 
 async function Tasks({ gardenId, locale }: { gardenId: string; locale: string }) {
   const { role } = await requireGardenAccess(gardenId, "view");
-  const [tasks, targets] = await Promise.all([
-    listTasks(gardenId),
-    listTaskTargets(gardenId, locale),
-  ]);
+  const tasks = await listTasks(gardenId, locale);
 
   return (
     <TasksView
       gardenId={gardenId}
       tasks={tasks}
-      targets={targets}
       today={todayInAppZone()}
       canEdit={can(role, "editContent")}
     />

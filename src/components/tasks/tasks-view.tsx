@@ -9,7 +9,7 @@ import { deleteTask } from "@/actions/tasks";
 import { Button } from "@/components/ui/button";
 import { bucketForDueDate, type DueBucket } from "@/lib/dates";
 import { useQuickAddDialog } from "@/hooks/use-quick-add";
-import type { TaskRow as Task, TaskTargets } from "@/lib/queries/tasks";
+import type { TaskRow as Task } from "@/lib/queries/tasks";
 import { TaskRow } from "./task-row";
 import { TaskCalendar } from "./task-calendar";
 import { TaskFormDialog } from "./task-form-dialog";
@@ -19,13 +19,11 @@ const BUCKET_ORDER: DueBucket[] = ["overdue", "today", "thisWeek", "later"];
 export function TasksView({
   gardenId,
   tasks,
-  targets,
   today,
   canEdit,
 }: {
   gardenId: string;
   tasks: Task[];
-  targets: TaskTargets;
   today: string;
   canEdit: boolean;
 }) {
@@ -79,46 +77,50 @@ export function TasksView({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
 
-        <div className="flex items-center gap-2">
-          <div className="flex rounded-xl bg-muted p-1" role="tablist">
-            <Button
-              variant={view === "list" ? "secondary" : "ghost"}
-              size="sm"
-              role="tab"
-              aria-selected={view === "list"}
-              onClick={() => setView("list")}
-            >
-              <List className="size-4" aria-hidden />
-              {t("listView")}
-            </Button>
-            <Button
-              variant={view === "calendar" ? "secondary" : "ghost"}
-              size="sm"
-              role="tab"
-              aria-selected={view === "calendar"}
-              onClick={() => setView("calendar")}
-            >
-              <CalendarDays className="size-4" aria-hidden />
-              {t("calendarView")}
-            </Button>
-          </div>
+        {canEdit && (
+          <Button
+            size="touch"
+            onClick={() => {
+              setEditing(undefined);
+              quickAdd.setOpen(true);
+            }}
+          >
+            <Plus className="size-4" aria-hidden />
+            {t("new")}
+          </Button>
+        )}
+      </div>
 
-          {canEdit && (
-            <Button
-              size="touch"
-              onClick={() => {
-                setEditing(undefined);
-                quickAdd.setOpen(true);
-              }}
-            >
-              <Plus className="size-4" aria-hidden />
-              {t("add")}
-            </Button>
-          )}
-        </div>
+      <div
+        className="flex w-full rounded-xl bg-muted p-1"
+        role="tablist"
+        aria-label={t("viewSwitch")}
+      >
+        <Button
+          variant={view === "list" ? "secondary" : "ghost"}
+          size="touch"
+          role="tab"
+          aria-selected={view === "list"}
+          onClick={() => setView("list")}
+          className="flex-1"
+        >
+          <List className="size-4" aria-hidden />
+          {t("listView")}
+        </Button>
+        <Button
+          variant={view === "calendar" ? "secondary" : "ghost"}
+          size="touch"
+          role="tab"
+          aria-selected={view === "calendar"}
+          onClick={() => setView("calendar")}
+          className="flex-1"
+        >
+          <CalendarDays className="size-4" aria-hidden />
+          {t("calendarView")}
+        </Button>
       </div>
 
       {view === "list" ? (
@@ -172,7 +174,6 @@ export function TasksView({
         key={editing?.id ?? "new"}
         gardenId={gardenId}
         task={editing}
-        targets={targets}
         open={quickAdd.open}
         onOpenChange={quickAdd.setOpen}
       />
