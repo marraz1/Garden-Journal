@@ -204,7 +204,8 @@ function lineLength(points: readonly XY[]): number {
 
 // Every variant is strict: a stray key (r on a rect, width on a polygon) is a
 // client bug, not something to store or silently drop. Self-intersection is
-// deliberately not checked here; the geometry helpers own that.
+// not a schema rule (the schema stays a pure shape check); `validateObjectInput`
+// rejects it for user-submitted polygons using the geometry helpers.
 export const pointGeometrySchema = z.strictObject({
   type: z.literal("point"),
   x: coord,
