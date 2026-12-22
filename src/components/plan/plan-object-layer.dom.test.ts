@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import lt from "../../../messages/lt.json";
 import { localToScreen, objectTransform, type PlanObject } from "@/lib/plan/object-layer";
+import { googlePlanCamera } from "@/lib/maps/google-camera";
 import { PlanLayerContext } from "./plan-layer-context";
 import { PlanObjectLayer } from "./plan-object-layer";
 
@@ -105,7 +106,11 @@ function tree(
     locale,
     messages,
     children: createElement(PlanLayerContext.Provider, {
-      value: ctx as never,
+      // The Google-shaped fake goes through the adapter, exactly as PlanShell wires the live map.
+      value: {
+        ...ctx,
+        map: ctx.map ? googlePlanCamera(ctx.map as google.maps.Map) : null,
+      } as never,
       children: createElement(PlanObjectLayer, { objects, origin, initialCamera, ...props }),
     }),
   });

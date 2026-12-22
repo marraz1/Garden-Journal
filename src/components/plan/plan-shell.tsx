@@ -15,13 +15,15 @@ import { PlanLayerContext } from "./plan-layer-context";
 import { PlanModeContext, type PlanMode } from "./plan-mode-context";
 import { PlanMapControls } from "./plan-map-controls";
 import { PlanMapLayer } from "./plan-map-layer";
+import { useGoogleCamera } from "./use-google-camera";
+import type { PlanLatLng } from "@/lib/plan/plan-camera";
 import { PlanViewToggle, type PlanView } from "./plan-view-toggle";
 import { usePageScrollLock } from "./use-page-scroll-lock";
 import { usePlanPrefs } from "./use-plan-prefs";
 
 export interface PlanShellProps {
   gardenId: string;
-  center: google.maps.LatLngLiteral;
+  center: PlanLatLng;
   zoom: number;
   bearing?: number;
   /** The garden's stored `map_veil` (percent); null/55 = use the theme default. */
@@ -74,7 +76,7 @@ export function PlanShell({
   // Quick mark (and later the draw modes) own the screen: the map is always shown
   // and the browse chrome (view switch, filters, background menu) steps aside.
   const placing = mode !== null;
-  const [map, setMap] = useState<google.maps.Map | null>(null);
+  const [map, setMap] = useGoogleCamera();
   const [prefs, updatePrefs] = usePlanPrefs(gardenId);
   const { resolvedTheme } = useTheme();
 
