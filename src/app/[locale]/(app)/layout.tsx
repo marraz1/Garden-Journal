@@ -3,7 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import { auth } from "@/lib/auth";
 import { getActiveGarden, listGardensForUser } from "@/lib/gardens";
 import { getGarden } from "@/lib/queries/members";
-import { resolvePlanCamera } from "@/lib/plan/camera";
+import { hasPlanSurface } from "@/lib/plan/image-garden";
 import { AppShell } from "@/components/shell/app-shell";
 import { localizedPath } from "@/i18n/paths";
 
@@ -25,9 +25,9 @@ export default async function AppLayout({
     getActiveGarden(),
   ]);
 
-  // V2 = a garden with a drawn boundary; the add sheet falls back to the legacy menu otherwise.
+  // V2 = exactly when the plan shows the V2 surface (same resolver as the plan page); the add sheet falls back to the legacy menu otherwise.
   const garden = activeGarden ? await getGarden(activeGarden.id) : null;
-  const activeIsV2 = garden ? resolvePlanCamera(garden) !== null : false;
+  const activeIsV2 = garden ? hasPlanSurface(garden) : false;
 
   return (
     <AppShell

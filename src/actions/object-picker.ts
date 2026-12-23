@@ -2,7 +2,12 @@
 
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 import { requireGardenAccess } from "@/lib/guards";
-import { IMAGE_PLAN_ORIGIN, resolvePlanSurface, type ImagePlan } from "@/lib/plan/image-garden";
+import {
+  IMAGE_PLAN_ORIGIN,
+  objectsReachM,
+  resolvePlanSurface,
+  type ImagePlan,
+} from "@/lib/plan/image-garden";
 import type { PlanListInfo } from "@/lib/plan/list-view";
 import type { PlanObject } from "@/lib/plan/object-layer";
 import { getGarden } from "@/lib/queries/members";
@@ -45,7 +50,8 @@ export async function loadObjectPickerData(
       listPlanObjectInfo(gardenId, lang),
     ]);
 
-    const surface = resolvePlanSurface(garden);
+    // Same inputs as the plan page, so the picker frames the plan identically.
+    const surface = resolvePlanSurface(garden, objectsReachM(objects.map((o) => o.geometry)));
     const map = surface
       ? {
           origin: IMAGE_PLAN_ORIGIN,
