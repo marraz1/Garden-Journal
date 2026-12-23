@@ -164,6 +164,13 @@ describe("ObjectEditForm", () => {
     expect(input("Planting year").getAttribute("aria-invalid")).toBe("true");
   });
 
+  it("formats the out-of-range diameter message per locale", async () => {
+    await mount(TREE, "lt");
+    await type(input("Skersmuo"), "99");
+    await submit();
+    expect(host.textContent).toContain("nuo 0,1 iki 50 m");
+  });
+
   it("keeps state when the call throws", async () => {
     h.update.mockRejectedValue(new Error("net"));
     await mount();
@@ -228,6 +235,13 @@ describe("ObjectEditForm", () => {
     expect(host.textContent).toContain("Sodinimo metai");
     expect(host.textContent).toContain("Išsaugoti");
   });
+
+  it("formats the diameter hint with the locale's decimal separator", async () => {
+    await mount(TREE, "lt");
+    expect(host.textContent).toContain("Nuo 0,1 iki 50 m");
+    await mount(TREE, "en");
+    expect(host.textContent).toContain("Between 0.1 and 50 m");
+  });
 });
 
 describe("species combobox", () => {
@@ -264,6 +278,35 @@ describe("species combobox", () => {
       expect(h.update).toHaveBeenCalledWith("g1", "o1", { catalogId: "c8" });
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("scrolls the active option into view as the arrow keys move it", async () => {
+    vi.useFakeTimers();
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      h.search.mockResolvedValue([
+        { id: "c9", name: "Pear", latinName: null },
+        { id: "c8", name: "Plum", latinName: null },
+      ]);
+      await mount();
+      const box = host.querySelector<HTMLInputElement>('[role="combobox"]')!;
+      await act(async () => box.focus());
+      await type(box, "p");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(300);
+      });
+      scroll.mockClear();
+      await act(async () => {
+        box.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+      });
+      expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+      expect(scroll.mock.contexts.at(-1)).toBe(host.querySelectorAll('[role="option"]')[1]);
+    } finally {
+      vi.useRealTimers();
+      // @ts-expect-error jsdom does not implement it; restore the absence
+      delete Element.prototype.scrollIntoView;
     }
   });
 

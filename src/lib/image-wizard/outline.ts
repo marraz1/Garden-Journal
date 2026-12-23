@@ -32,6 +32,11 @@ export type OutlineError =
   | "boundaryTooFar"
   | "ringOutsideImage";
 
+/** Outline colour for an error: too small is not a crossing, so it keeps the normal tone. */
+export function outlineTone(error: OutlineError | null): "default" | "invalid" {
+  return error && error !== "boundaryTooSmall" ? "invalid" : "default";
+}
+
 export type OutlineAssessment =
   | { status: "none" }
   | { status: "error"; error: OutlineError }
