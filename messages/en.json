@@ -28,6 +28,10 @@
     "themeSystem": "System",
     "language": "Language"
   },
+  "meta": {
+    "shortName": "Garden",
+    "description": "Plan your beds, track the work and record your harvest."
+  },
   "nav": {
     "dashboard": "Home",
     "plan": "Plan",
