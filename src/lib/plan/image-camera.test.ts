@@ -620,3 +620,50 @@ describe("limits, clamps and cleanup (mutants)", () => {
     expect(click).not.toHaveBeenCalled();
   });
 });
+
+describe("getInteractionCount", () => {
+  it("counts every call that moves the view on purpose", () => {
+    const cam = ready(SPECS[0]);
+    const n = () => cam.getInteractionCount();
+    expect(n()).toBe(0);
+    cam.dragBy(5, 5);
+    expect(n()).toBe(1);
+    cam.nudgeView(5, 0);
+    expect(n()).toBe(2);
+    cam.zoomAround(0.5, { x: 100, y: 100 });
+    expect(n()).toBe(3);
+    cam.pinch(
+      [
+        { x: 100, y: 100 },
+        { x: 200, y: 100 },
+      ],
+      [
+        { x: 90, y: 100 },
+        { x: 210, y: 100 },
+      ],
+    );
+    expect(n()).toBe(4);
+    cam.setZoom(cam.getZoom()! + 1);
+    expect(n()).toBe(5);
+    cam.panTo({ lat: 0, lng: 0.0001 });
+    expect(n()).toBe(6);
+    cam.fit(false);
+    expect(n()).toBe(7);
+  });
+
+  it("does not count a resize, a tap or a read", () => {
+    const cam = ready(SPECS[0]);
+    cam.setViewport(500, 700);
+    cam.tap({ x: 10, y: 10 });
+    cam.getCenter();
+    cam.getZoom();
+    expect(cam.getInteractionCount()).toBe(0);
+  });
+
+  it("does not count calls made before the camera has a viewport", () => {
+    const cam = createImageCamera({ spec: SPECS[0] });
+    cam.dragBy(5, 5);
+    cam.setZoom(3);
+    expect(cam.getInteractionCount()).toBe(0);
+  });
+});

@@ -98,7 +98,7 @@ export async function getBedDetail(bedId: string, locale: string): Promise<BedDe
         and(eq(progressPhotos.logId, progressLogs.id), eq(progressPhotos.isCover, true)),
       )
       .where(and(eq(progressLogs.bedId, bedId), eq(progressLogs.gardenId, bed.gardenId)))
-      .orderBy(desc(progressLogs.occurredAt))
+      .orderBy(desc(progressLogs.occurredAt), desc(progressLogs.createdAt), desc(progressLogs.id))
       .limit(12),
   ]);
 

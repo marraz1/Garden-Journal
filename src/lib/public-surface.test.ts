@@ -70,7 +70,8 @@ describe("public surface carries no coordinates", () => {
   // deliberately absent: adding one must be a conscious edit of this list.
   const ALLOWED_IMPORTS = [
     /^@\/lib\/auth$/,
-    /^@\/lib\/queries\/invites$/,
+    /^@\/lib\/queries\/(invites|reset-token)$/,
+    /^@\/lib\/invite-state$/,
     /^@\/lib\/passwords$/,
     /^@\/actions\/(auth|invites)$/,
     /^@\/components\/(ui\/[\w-]+|auth\/[\w-]+|garden\/join-button|google-icon|theme-provider)$/,

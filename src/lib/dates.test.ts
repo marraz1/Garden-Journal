@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDaysIso, bucketForDueDate, todayInAppZone, weekBounds } from "./dates";
+import { addDaysIso, bucketForDueDate, formatAppDate, todayInAppZone, weekBounds } from "./dates";
 
 describe("todayInAppZone", () => {
   it("uses the Vilnius calendar day, not UTC", () => {
@@ -45,5 +45,24 @@ describe("bucketForDueDate", () => {
     expect(bucketForDueDate("2026-05-13", today)).toBe("today");
     expect(bucketForDueDate("2026-05-17", today)).toBe("thisWeek");
     expect(bucketForDueDate("2026-05-18", today)).toBe("later");
+  });
+});
+
+describe("formatAppDate", () => {
+  it("uses the Vilnius calendar day and the UI locale, not the device", () => {
+    // 22:30 UTC on 5 Jan is already 6 Jan in Vilnius (UTC+2).
+    const instant = new Date("2027-01-05T22:30:00Z");
+    // A device zone far from Vilnius must not leak into the output.
+    const previousTz = process.env.TZ;
+    process.env.TZ = "America/Los_Angeles";
+    try {
+      expect(formatAppDate(instant, "en", { day: "numeric", month: "long", year: "numeric" })).toBe(
+        "January 6, 2027",
+      );
+      expect(formatAppDate(instant, "lt")).toMatch(/2027 m\. sausio 6 d\./);
+    } finally {
+      if (previousTz === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTz;
+    }
   });
 });

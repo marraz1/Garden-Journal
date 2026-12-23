@@ -82,6 +82,16 @@ export function useDrawShape({
   const [busy, setBusy] = useState<DrawBusy>(null);
   const [error, setError] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<PlaceRefusal | null>(null);
+  /**
+   * A handle drag has begun on this draft. `dirty` only flips when a drag is committed, so this is
+   * what keeps the camera (and refit) away from a rectangle under the user's finger.
+   */
+  const [handled, setHandled] = useState(false);
+  const handledRef = useRef(false);
+  const markHandled = useCallback(() => {
+    handledRef.current = true;
+    setHandled(true);
+  }, []);
 
   const draftRef = useRef<DrawDraft | null>(null);
   /** Rect geometry at the last finished gesture: where a cancelled drag returns to. */
@@ -172,6 +182,7 @@ export function useDrawShape({
       setCursor(null);
       setError(null);
       setRefusal(null);
+      setHandled(false);
     }
   }
 
@@ -193,6 +204,8 @@ export function useDrawShape({
     const fresh = newDraft(kind, start.centre, start.pxPerM, start.fit);
     if (!fresh) return;
     settledRect.current = fresh.rect;
+    handledRef.current = false;
+    setHandled(false);
     setDraft(fresh);
     setCursor([start.centre[0], start.centre[1]]);
   }, [active, kind, setDraft, leaveDraft]);
@@ -200,21 +213,23 @@ export function useDrawShape({
   /**
    * Re-aims an untouched starting rectangle once the real chrome is measured
    * (the draw bar and sheet do not exist when the session starts). A draft the
-   * user has changed, or one that is saving, is never moved.
+   * user has changed, or one that is saving, is never moved. Returns the rectangle it replaced
+   * (null when nothing moved), so a caller can tell a draft that is about to change from a settled one.
    */
-  const refit = useCallback(() => {
+  const refit = useCallback((): Geometry | null => {
     const d = draftRef.current;
     const k = draftKindRef.current;
-    if (!d || !k || d.dirty || d.cls !== "rect" || saveRunning()) return;
+    if (!d || !k || d.dirty || handledRef.current || d.cls !== "rect" || saveRunning()) return null;
     const start = getStartRef.current();
-    if (!start.fit) return;
+    if (!start.fit) return null;
     const fresh = newDraft(k, start.centre, start.pxPerM, start.fit);
-    if (!fresh?.rect) return;
+    if (!fresh?.rect) return null;
     const a = d.rect;
     const b = fresh.rect;
-    if (a && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h) return;
+    if (a && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h) return null;
     settledRect.current = fresh.rect;
     setDraft(fresh);
+    return a;
   }, [setDraft]);
 
   const update = useCallback(
@@ -272,7 +287,13 @@ export function useDrawShape({
   );
 
   /** Live geometry of a corner / move drag. */
-  const previewRect = useCallback((g: Geometry) => update((d) => withRect(d, g, false)), [update]);
+  const previewRect = useCallback(
+    (g: Geometry) => {
+      markHandled();
+      update((d) => withRect(d, g, false));
+    },
+    [update, markHandled],
+  );
   const commitRect = useCallback(
     (g: Geometry) =>
       update((d) => {
@@ -368,6 +389,7 @@ export function useDrawShape({
   return {
     draft,
     cursor,
+    handled,
     busy,
     error,
     refusal,

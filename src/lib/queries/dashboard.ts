@@ -45,7 +45,12 @@ export async function getDashboardData(gardenId: string): Promise<DashboardData>
       .from(progressPhotos)
       .innerJoin(progressLogs, eq(progressLogs.id, progressPhotos.logId))
       .where(eq(progressLogs.gardenId, gardenId))
-      .orderBy(desc(progressLogs.occurredAt), asc(progressPhotos.sortOrder))
+      .orderBy(
+        desc(progressLogs.occurredAt),
+        desc(progressLogs.createdAt),
+        desc(progressLogs.id),
+        asc(progressPhotos.sortOrder),
+      )
       .limit(1),
 
     // The V1 list only: a V2 bed detail row (object_id set) is a map object, counted by the plan summary.
