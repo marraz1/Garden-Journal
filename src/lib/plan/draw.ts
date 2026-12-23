@@ -101,12 +101,18 @@ export function measuredBand(
   topBottoms: readonly number[],
   sheetTop: number | null,
   margin: number,
-): { top: number; bottom: number } | null {
+  /** A sheet docked to the right: the band ends at its bottom and `right` is its left edge. */
+  dock?: { left: number; top: number; bottom: number } | null,
+): { top: number; bottom: number; right?: number } | null {
   if (!(layerH > 0) || topBottoms.length === 0 || sheetTop === null) return null;
   if (![...topBottoms, sheetTop].every(Number.isFinite)) return null;
-  const top = Math.max(...topBottoms) + margin;
-  const bottom = sheetTop - margin;
+  const top = (dock ? dock.top : Math.max(...topBottoms)) + margin;
+  const bottom = (dock ? dock.bottom : sheetTop) - margin;
   if (top < 0 || bottom > layerH || bottom - top < MIN_BAND_PX) return null;
+  if (dock) {
+    const right = dock.left - margin;
+    return right < MIN_BAND_PX ? null : { top, bottom, right };
+  }
   return { top, bottom };
 }
 

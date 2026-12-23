@@ -612,6 +612,64 @@ describe("small screens and the aim mark", () => {
     expect(q('[data-testid="draw-bar"]')!.contains(button("Cancel"))).toBe(true);
   });
 
+  it("stacks bar, hint and sheet in one right column in short landscape (#217)", async () => {
+    await render({ start: { type: "draw", kind: "patch" } });
+    const chrome = q('[data-testid="draw-chrome"]')!;
+    // Portrait: the wrapper adds no box, so the three pieces float exactly as before.
+    expect(chrome.className).toContain("contents");
+    for (const c of [
+      "landscape-short:absolute",
+      "landscape-short:right-0",
+      "landscape-short:bottom-10",
+      "landscape-short:flex-col",
+      "landscape-short:w-[min(24rem,50%)]",
+    ])
+      expect(chrome.className).toContain(c);
+    for (const id of ["draw-bar", "draw-hint", "draw-sheet"]) {
+      const el = q(`[data-testid="${id}"]`)!;
+      expect(chrome.contains(el)).toBe(true);
+      if (id !== "draw-hint") expect(el.className).toContain("landscape-short:static");
+    }
+    // The hint leaves the column (it would eat the sheet's height) and reappears in the sheet body.
+    expect(q('[data-testid="draw-hint"]')!.className).toContain("landscape-short:hidden");
+    expect(
+      q('[data-testid="draw-sheet-body"]')!.contains(q('[data-testid="draw-hint-inline"]')),
+    ).toBe(true);
+    expect(q('[data-testid="draw-hint-inline"]')!.className).toContain("landscape-short:block");
+    expect(q('[data-testid="draw-hint-inline"]')!.className).toMatch(/(^| )hidden( |$)/);
+    // Portrait classes are still there.
+    expect(q('[data-testid="draw-sheet"]')!.className).toContain("max-h-[45%]");
+    expect(q('[data-testid="draw-sheet"]')!.className).toContain("landscape-short:flex-1");
+  });
+
+  it("lets the action row wrap in the docked column so Save never leaves it (lt Path/Pond) and keeps a field visible (#217)", async () => {
+    await render({ start: { type: "draw", kind: "path" } });
+    const actions = q('[data-testid="draw-actions"]')!;
+    expect(actions.className).toContain("landscape-short:flex-wrap");
+    expect(actions.contains(button("Save"))).toBe(true);
+    // The undo label is read out but not drawn in the column, so the row fits in lt as well as en.
+    const undo = [...actions.querySelectorAll("button")][0]!;
+    expect(undo.querySelector(".landscape-short\\:sr-only")).not.toBeNull();
+    // Under 20 rem the column itself scrolls (the sheet is no longer squeezed to nothing).
+    const V = "landscape-short:[@media(max-height:20rem)]";
+    expect(q('[data-testid="draw-chrome"]')!.className).toContain(`${V}:overflow-y-auto`);
+    expect(q('[data-testid="draw-sheet"]')!.className).toContain(`${V}:flex-none`);
+    // Very short screens (<= 20 rem) drop the inline hint so a field fits in the sheet body.
+    expect(q('[data-testid="draw-hint-inline"]')!.className).toContain(
+      "landscape-short:[@media(max-height:20rem)]:hidden",
+    );
+  });
+
+  it("stacks Length and Width in the docked column so the inputs stay wide (#217)", async () => {
+    await render({ start: { type: "draw", kind: "greenhouse" } });
+    const row = q("input")!.closest(".flex.gap-3")!;
+    // One row per side with the label in a 4.5 rem column: the input keeps >= 4.5 rem at 568 px.
+    expect(row.className).toContain("landscape-short:flex-col");
+    expect(row.firstElementChild!.className).toContain(
+      "landscape-short:grid-cols-[4.5rem_minmax(0,1fr)]",
+    );
+  });
+
   it("collinear taps get their own message", async () => {
     await render({ start: { type: "draw", kind: "patch" } });
     await tapAll([

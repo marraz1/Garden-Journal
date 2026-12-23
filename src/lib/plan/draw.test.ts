@@ -382,4 +382,14 @@ describe("measuredBand", () => {
     expect(measuredBand(667, [100], 700, 28)).toBeNull();
     expect(measuredBand(667, [100], 150, 28)).toBeNull();
   });
+  it("docked to the right (#217): the column's own top and bottom, and its left edge as right", () => {
+    // Real numbers: bar to 130, hint to 202, sheet from 255: undocked, no usable band.
+    expect(measuredBand(295, [130, 202], 255, 28)).toBeNull();
+    expect(measuredBand(295, [130, 202], 255, 28, { left: 334, top: 72, bottom: 255 })).toEqual({
+      top: 100,
+      bottom: 227,
+      right: 306,
+    });
+    expect(measuredBand(295, [130, 202], 255, 28, { left: 40, top: 72, bottom: 255 })).toBeNull();
+  });
 });

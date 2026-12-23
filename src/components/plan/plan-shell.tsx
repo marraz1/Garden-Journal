@@ -189,7 +189,11 @@ export function PlanShell({
             {!listShown && (
               <PlanMapControls
                 map={imageCamera}
-                className="absolute top-[10.5rem] right-3 md:top-[8rem]"
+                className={cn(
+                  "absolute top-[10.5rem] right-3 md:top-[8rem]",
+                  // The draw sheet is docked to the right in short landscape: stay left of it.
+                  mode?.type === "draw" && "landscape-short:right-[calc(min(24rem,50%)+0.75rem)]",
+                )}
               >
                 <button
                   type="button"

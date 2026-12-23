@@ -85,7 +85,7 @@ function SideField({
   const [text, setText] = useState<string | null>(null);
 
   return (
-    <div className="min-w-0 flex-1">
+    <div className="min-w-0 flex-1 landscape-short:grid landscape-short:grid-cols-[4.5rem_minmax(0,1fr)] landscape-short:items-center landscape-short:gap-2">
       <label htmlFor={id} className="block text-base text-muted-foreground">
         {label}
       </label>
@@ -198,44 +198,6 @@ export function PlanDraw({
 
   return (
     <>
-      <div
-        role="region"
-        aria-label={t("barLabel")}
-        data-testid="draw-bar"
-        className="pointer-events-auto absolute inset-x-3 top-[4.5rem] flex items-center gap-2 rounded-2xl border border-border/70 glass p-1.5 pl-3"
-      >
-        <span
-          aria-hidden
-          className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white dark:text-neutral-900"
-          style={{ backgroundColor: OBJECT_CATALOG[kind].colorVar }}
-        >
-          <Icon className="size-5" />
-        </span>
-        <p className="min-w-0 flex-1 truncate text-base leading-tight font-medium">
-          {t(`title.${kind}`)}
-        </p>
-        <Button type="button" variant="outline" size="touch" disabled={saving} onClick={onCancel}>
-          {t("cancel")}
-        </Button>
-      </div>
-
-      {problem ? (
-        <p
-          role="alert"
-          data-testid="draw-problem"
-          className="pointer-events-auto absolute top-[8.5rem] right-16 left-3 z-30 max-h-[30%] overflow-y-auto rounded-2xl border border-destructive/50 glass p-3 text-base text-destructive"
-        >
-          {problem}
-        </p>
-      ) : (
-        <p
-          data-testid="draw-hint"
-          className="pointer-events-none absolute top-[8.5rem] right-16 left-3 rounded-2xl border border-border/70 glass px-3 py-2 text-base"
-        >
-          {hint}
-        </p>
-      )}
-
       {aim && !isRect && (
         <span
           aria-hidden
@@ -246,142 +208,197 @@ export function PlanDraw({
         </span>
       )}
 
+      {/* Portrait: the bar, hint and sheet float on their own. Short landscape: one column on the
+          right, so the map keeps the whole left side and every handle can be reached (#217). */}
       <div
-        role="group"
-        aria-label={t("dimensions")}
-        data-testid="draw-sheet"
-        className="pointer-events-auto absolute inset-x-0 bottom-10 flex max-h-[45%] flex-col rounded-t-3xl border border-border/70 glass"
+        data-testid="draw-chrome"
+        className="pointer-events-none contents landscape-short:absolute landscape-short:top-[4.5rem] landscape-short:right-0 landscape-short:bottom-10 landscape-short:flex landscape-short:w-[min(24rem,50%)] landscape-short:flex-col landscape-short:gap-2 landscape-short:[@media(max-height:20rem)]:pointer-events-auto landscape-short:[@media(max-height:20rem)]:overflow-y-auto"
       >
-        {/* Only this part scrolls: the action row below is always on screen. */}
         <div
-          data-testid="draw-sheet-body"
-          className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-3 pb-1"
+          role="region"
+          aria-label={t("barLabel")}
+          data-testid="draw-bar"
+          className="pointer-events-auto absolute inset-x-3 top-[4.5rem] flex items-center gap-2 rounded-2xl border border-border/70 glass p-1.5 pl-3 landscape-short:static landscape-short:mx-3 landscape-short:shrink-0"
         >
-          {similar.length > 1 && (
-            <div
-              role="group"
-              aria-label={t("types")}
-              data-testid="draw-types"
-              className="flex gap-2 overflow-x-auto"
-            >
-              {similar.map((k) => {
-                const KindIcon = OBJECT_CATALOG[k].icon;
-                const on = k === kind;
-                return (
-                  <button
-                    key={k}
-                    type="button"
-                    aria-pressed={on}
-                    disabled={saving}
-                    onClick={() => onKind(k)}
-                    style={on ? { borderColor: OBJECT_CATALOG[k].colorVar } : undefined}
-                    className={cn(
-                      "flex tap-target shrink-0 items-center gap-1.5 rounded-2xl border px-3 text-base font-medium whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50",
-                      on
-                        ? "border-2 bg-card text-foreground"
-                        : "border-border/70 text-muted-foreground",
-                    )}
-                  >
-                    <KindIcon aria-hidden className="size-5" />
-                    {kinds(k)}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <p
-            role="status"
-            aria-live="polite"
-            data-testid="draw-metrics"
-            className="text-base font-medium tabular-nums"
+          <span
+            aria-hidden
+            className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white dark:text-neutral-900"
+            style={{ backgroundColor: OBJECT_CATALOG[kind].colorVar }}
           >
-            {metricText}
+            <Icon className="size-5" />
+          </span>
+          <p className="min-w-0 flex-1 truncate text-base leading-tight font-medium">
+            {t(`title.${kind}`)}
           </p>
-          {progress && (
-            <p data-testid="draw-progress" className="text-base text-muted-foreground">
-              {progress}
-            </p>
-          )}
-
-          {isRect && draft.rect && (
-            <div className="flex gap-3">
-              <SideField
-                label={t("length")}
-                value={draft.rect.w}
-                disabled={saving}
-                downLabel={t("lengthDown")}
-                upLabel={t("lengthUp")}
-                onStep={(d) => onStep("w", d)}
-                onChange={(m) => onSide("w", m)}
-              />
-              <SideField
-                label={t("width")}
-                value={draft.rect.h}
-                disabled={saving}
-                downLabel={t("widthDown")}
-                upLabel={t("widthUp")}
-                onStep={(d) => onStep("h", d)}
-                onChange={(m) => onSide("h", m)}
-              />
-            </div>
-          )}
-
-          <div>
-            <label htmlFor={nameId} className="block text-base text-muted-foreground">
-              {t("name")}
-            </label>
-            <input
-              id={nameId}
-              type="text"
-              autoComplete="off"
-              maxLength={MAX_NAME_LENGTH}
-              disabled={saving}
-              value={draft.name}
-              onChange={(e) => onName(e.target.value)}
-              className="h-11 w-full rounded-xl border border-input bg-background px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
-            />
-          </div>
+          <Button type="button" variant="outline" size="touch" disabled={saving} onClick={onCancel}>
+            {t("cancel")}
+          </Button>
         </div>
 
-        <div
-          data-testid="draw-actions"
-          className="flex shrink-0 items-center gap-2 border-t border-border/50 p-3 pt-2"
-        >
-          {!isRect && (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="touch"
-                disabled={saving || draft.points.length === 0}
-                onClick={onUndo}
-              >
-                <Undo2 aria-hidden />
-                {draft.cls === "polygon" ? t("undoCorner") : t("undoPoint")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-touch"
-                disabled={saving}
-                aria-label={crosshair ? t("addAtCrosshair") : t("addAtCentre")}
-                title={crosshair ? t("addAtCrosshair") : t("addAtCentre")}
-                onClick={onAddPoint}
-              >
-                <Crosshair aria-hidden />
-              </Button>
-            </>
-          )}
-          <Button
-            type="button"
-            size="touch"
-            className="ml-auto"
-            disabled={saving || issue !== null}
-            onClick={onSave}
+        {problem ? (
+          <p
+            role="alert"
+            data-testid="draw-problem"
+            className="pointer-events-auto absolute top-[8.5rem] right-16 left-3 z-30 max-h-[30%] overflow-y-auto rounded-2xl border border-destructive/50 glass p-3 text-base text-destructive landscape-short:static landscape-short:mx-3 landscape-short:shrink-0"
           >
-            {saving ? t("saving") : t("save")}
-          </Button>
+            {problem}
+          </p>
+        ) : (
+          <p
+            data-testid="draw-hint"
+            className="pointer-events-none absolute top-[8.5rem] right-16 left-3 rounded-2xl border border-border/70 glass px-3 py-2 text-base landscape-short:hidden"
+          >
+            {hint}
+          </p>
+        )}
+
+        <div
+          role="group"
+          aria-label={t("dimensions")}
+          data-testid="draw-sheet"
+          className="pointer-events-auto absolute inset-x-0 bottom-10 flex max-h-[45%] flex-col rounded-t-3xl border border-border/70 glass landscape-short:static landscape-short:mx-0 landscape-short:max-h-none landscape-short:min-h-0 landscape-short:flex-1 landscape-short:rounded-l-3xl landscape-short:rounded-tr-none landscape-short:[@media(max-height:20rem)]:flex-none"
+        >
+          {/* Only this part scrolls: the action row below is always on screen. */}
+          <div
+            data-testid="draw-sheet-body"
+            className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-3 pb-1"
+          >
+            {!problem && (
+              <p
+                data-testid="draw-hint-inline"
+                className="hidden text-base text-muted-foreground landscape-short:block landscape-short:[@media(max-height:20rem)]:hidden"
+              >
+                {hint}
+              </p>
+            )}
+            {similar.length > 1 && (
+              <div
+                role="group"
+                aria-label={t("types")}
+                data-testid="draw-types"
+                className="flex gap-2 overflow-x-auto"
+              >
+                {similar.map((k) => {
+                  const KindIcon = OBJECT_CATALOG[k].icon;
+                  const on = k === kind;
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={on}
+                      disabled={saving}
+                      onClick={() => onKind(k)}
+                      style={on ? { borderColor: OBJECT_CATALOG[k].colorVar } : undefined}
+                      className={cn(
+                        "flex tap-target shrink-0 items-center gap-1.5 rounded-2xl border px-3 text-base font-medium whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50",
+                        on
+                          ? "border-2 bg-card text-foreground"
+                          : "border-border/70 text-muted-foreground",
+                      )}
+                    >
+                      <KindIcon aria-hidden className="size-5" />
+                      {kinds(k)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <p
+              role="status"
+              aria-live="polite"
+              data-testid="draw-metrics"
+              className="text-base font-medium tabular-nums"
+            >
+              {metricText}
+            </p>
+            {progress && (
+              <p data-testid="draw-progress" className="text-base text-muted-foreground">
+                {progress}
+              </p>
+            )}
+
+            {isRect && draft.rect && (
+              <div className="flex gap-3 landscape-short:flex-col">
+                <SideField
+                  label={t("length")}
+                  value={draft.rect.w}
+                  disabled={saving}
+                  downLabel={t("lengthDown")}
+                  upLabel={t("lengthUp")}
+                  onStep={(d) => onStep("w", d)}
+                  onChange={(m) => onSide("w", m)}
+                />
+                <SideField
+                  label={t("width")}
+                  value={draft.rect.h}
+                  disabled={saving}
+                  downLabel={t("widthDown")}
+                  upLabel={t("widthUp")}
+                  onStep={(d) => onStep("h", d)}
+                  onChange={(m) => onSide("h", m)}
+                />
+              </div>
+            )}
+
+            <div>
+              <label htmlFor={nameId} className="block text-base text-muted-foreground">
+                {t("name")}
+              </label>
+              <input
+                id={nameId}
+                type="text"
+                autoComplete="off"
+                maxLength={MAX_NAME_LENGTH}
+                disabled={saving}
+                value={draft.name}
+                onChange={(e) => onName(e.target.value)}
+                className="h-11 w-full rounded-xl border border-input bg-background px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+              />
+            </div>
+          </div>
+
+          <div
+            data-testid="draw-actions"
+            className="flex shrink-0 items-center gap-2 border-t border-border/50 p-3 pt-2 landscape-short:flex-wrap landscape-short:p-2"
+          >
+            {!isRect && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="touch"
+                  disabled={saving || draft.points.length === 0}
+                  onClick={onUndo}
+                >
+                  <Undo2 aria-hidden />
+                  <span className="landscape-short:sr-only">
+                    {draft.cls === "polygon" ? t("undoCorner") : t("undoPoint")}
+                  </span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-touch"
+                  disabled={saving}
+                  aria-label={crosshair ? t("addAtCrosshair") : t("addAtCentre")}
+                  title={crosshair ? t("addAtCrosshair") : t("addAtCentre")}
+                  onClick={onAddPoint}
+                >
+                  <Crosshair aria-hidden />
+                </Button>
+              </>
+            )}
+            <Button
+              type="button"
+              size="touch"
+              className="ml-auto"
+              disabled={saving || issue !== null}
+              onClick={onSave}
+            >
+              {saving ? t("saving") : t("save")}
+            </Button>
+          </div>
         </div>
       </div>
     </>
