@@ -28,7 +28,7 @@ export function HarvestSoon({ items, today }: { items: HarvestItem[]; today: str
       className="col-span-2 flex flex-col gap-1.5 rounded-2xl border border-border/70 bg-card p-4 shadow-sm transition-colors hover:border-primary/40 sm:col-span-2"
     >
       <Leaf className="size-4 text-muted-foreground" aria-hidden />
-      <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      <h2 className="text-base font-semibold tracking-wide text-muted-foreground uppercase">
         {t("upcomingHarvest")}
       </h2>
       {items.length === 0 ? (
@@ -49,7 +49,7 @@ export function HarvestSoon({ items, today }: { items: HarvestItem[]; today: str
                   )}
                   <span className="truncate">{h.name ?? (h.kind ? tKinds(h.kind) : "")}</span>
                 </span>
-                <span className="shrink-0 text-sm font-semibold text-harvest">{when(h)}</span>
+                <span className="shrink-0 text-base font-semibold text-harvest">{when(h)}</span>
               </li>
             );
           })}

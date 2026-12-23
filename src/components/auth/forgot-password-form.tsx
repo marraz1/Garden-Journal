@@ -39,7 +39,7 @@ export function ForgotPasswordForm() {
       <div className="flex flex-col items-center gap-3 rounded-2xl border border-border/70 bg-card p-6 text-center">
         <MailCheck className="size-8 text-primary" aria-hidden />
         <p className="font-medium">{t("resetSentTitle")}</p>
-        <p className="text-sm text-balance text-muted-foreground">{t("resetSentBody")}</p>
+        <p className="text-base text-balance text-muted-foreground">{t("resetSentBody")}</p>
       </div>
     );
   }

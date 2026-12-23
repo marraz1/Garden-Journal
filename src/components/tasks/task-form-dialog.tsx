@@ -208,7 +208,7 @@ export function TaskFormDialog({
           {showMore && (
             <div className="flex flex-col gap-4">
               <fieldset className="flex flex-col gap-3">
-                <legend className="mb-1 text-sm font-medium">{tRec("label")}</legend>
+                <legend className="mb-1 text-base font-medium">{tRec("label")}</legend>
 
                 <Select value={freq} onValueChange={(value) => setFreq(value as typeof freq)}>
                   <SelectTrigger className="h-11">
@@ -224,7 +224,7 @@ export function TaskFormDialog({
 
                 {freq !== "none" && (
                   <div className="flex items-center gap-2">
-                    <Label htmlFor="task-interval" className="text-sm">
+                    <Label htmlFor="task-interval" className="text-base">
                       {tRec("interval")}
                     </Label>
                     <Input
@@ -254,7 +254,7 @@ export function TaskFormDialog({
                               active ? current.filter((d) => d !== day) : [...current, day],
                             )
                           }
-                          className={`size-11 tap-target rounded-xl border text-sm font-medium transition-colors ${
+                          className={`size-11 tap-target rounded-xl border text-base font-medium transition-colors ${
                             active
                               ? "border-transparent bg-primary text-primary-foreground"
                               : "border-border hover:bg-accent"

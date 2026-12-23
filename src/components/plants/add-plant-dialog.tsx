@@ -141,17 +141,15 @@ export function AddPlantDialog({
                       }}
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[0.95rem] font-medium">
-                        {option.name}
-                      </span>
+                      <span className="block truncate text-base font-medium">{option.name}</span>
                       {option.latinName && (
-                        <span className="block truncate text-xs text-muted-foreground italic">
+                        <span className="block truncate text-base text-muted-foreground italic">
                           {option.latinName}
                         </span>
                       )}
                     </span>
                     {option.daysToMaturity && (
-                      <span className="shrink-0 text-xs text-muted-foreground">
+                      <span className="shrink-0 text-base text-muted-foreground">
                         {option.daysToMaturity} d.
                       </span>
                     )}
@@ -161,7 +159,7 @@ export function AddPlantDialog({
             </ul>
 
             {selected?.careNotes && (
-              <p className="rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">
+              <p className="rounded-xl bg-muted/60 p-3 text-base text-muted-foreground">
                 {selected.careNotes}
               </p>
             )}

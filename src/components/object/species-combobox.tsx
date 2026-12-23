@@ -125,7 +125,7 @@ export function SpeciesCombobox({
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
       />
-      <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+      <p id={`${id}-hint`} className="text-base text-muted-foreground">
         {t("speciesHint")}
       </p>
 
@@ -153,7 +153,7 @@ export function SpeciesCombobox({
           >
             <span className="font-medium">{o.name}</span>
             {o.latinName && (
-              <span className="text-sm text-muted-foreground italic">{o.latinName}</span>
+              <span className="text-base text-muted-foreground italic">{o.latinName}</span>
             )}
           </li>
         ))}

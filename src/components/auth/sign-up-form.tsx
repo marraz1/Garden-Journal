@@ -86,7 +86,7 @@ export function SignUpForm({ callbackUrl }: { callbackUrl: string }) {
           onChange={setPassword}
           autoComplete="new-password"
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-base text-muted-foreground">
           {t("passwordHint", { min: PASSWORD_MIN_LENGTH })}
         </p>
       </div>

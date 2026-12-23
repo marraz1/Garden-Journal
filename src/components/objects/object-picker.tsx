@@ -278,7 +278,7 @@ export function ObjectPicker({
                       <div key={g.kind} role="group" aria-labelledby={headingId}>
                         <p
                           id={headingId}
-                          className="px-2 pt-3 pb-1 text-sm font-medium text-muted-foreground"
+                          className="px-2 pt-3 pb-1 text-base font-medium text-muted-foreground"
                         >
                           {tGroups(g.kind)} · {g.items.length}
                         </p>
@@ -390,7 +390,7 @@ function Option({
     >
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{item.title}</span>
-        {sub && <span className="block truncate text-sm text-muted-foreground">{sub}</span>}
+        {sub && <span className="block truncate text-base text-muted-foreground">{sub}</span>}
       </span>
       {chosen && <Check className="size-4 shrink-0 text-primary" aria-hidden />}
     </div>

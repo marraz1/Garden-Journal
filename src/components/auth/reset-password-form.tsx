@@ -61,7 +61,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
           autoComplete="new-password"
           autoFocus
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-base text-muted-foreground">
           {t("passwordHint", { min: PASSWORD_MIN_LENGTH })}
         </p>
       </div>
@@ -70,7 +70,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         {pending ? "…" : t("resetSubmit")}
       </Button>
 
-      <Link href="/sign-in" className="text-center text-sm text-muted-foreground hover:underline">
+      <Link href="/sign-in" className="text-center text-base text-muted-foreground hover:underline">
         {t("backToSignIn")}
       </Link>
     </form>

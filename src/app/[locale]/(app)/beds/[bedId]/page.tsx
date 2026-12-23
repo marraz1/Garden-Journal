@@ -71,7 +71,7 @@ export default async function BedPage({
 
         <h1 className="text-2xl font-semibold">{detail.bed.name}</h1>
 
-        <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+        <p className="flex flex-wrap items-center gap-3 text-base text-muted-foreground">
           <span>
             {detail.bed.gridW} × {detail.bed.gridH}
           </span>
@@ -84,7 +84,7 @@ export default async function BedPage({
           {detail.bed.soilType && <span>{detail.bed.soilType}</span>}
         </p>
 
-        {detail.bed.notes && <p className="text-sm">{detail.bed.notes}</p>}
+        {detail.bed.notes && <p className="text-base">{detail.bed.notes}</p>}
       </header>
 
       <Separator />
@@ -95,7 +95,7 @@ export default async function BedPage({
         <h2 className="text-lg font-semibold">{tTasks("title")}</h2>
 
         {detail.tasks.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{tTasks("empty")}</p>
+          <p className="text-base text-muted-foreground">{tTasks("empty")}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {detail.tasks.map((task) => (
@@ -104,8 +104,8 @@ export default async function BedPage({
                 className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card p-3"
               >
                 <TaskCheckbox taskId={task.id} readOnly={!canEdit} />
-                <span className="min-w-0 flex-1 truncate text-[0.95rem]">{task.title}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">
+                <span className="min-w-0 flex-1 truncate text-base">{task.title}</span>
+                <span className="shrink-0 text-base text-muted-foreground">
                   {formatDay(task.dueDate)}
                 </span>
               </li>
@@ -118,7 +118,7 @@ export default async function BedPage({
         <h2 className="text-lg font-semibold">{tProgress("title")}</h2>
 
         {detail.entries.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{tProgress("empty")}</p>
+          <p className="text-base text-muted-foreground">{tProgress("empty")}</p>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {detail.entries.map((entry) => (
@@ -138,10 +138,10 @@ export default async function BedPage({
                   </div>
                 )}
                 <div className="flex flex-col gap-1 p-3">
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-base text-muted-foreground">
                     {dateFormatter.format(entry.occurredAt)}
                   </span>
-                  {entry.note && <p className="line-clamp-3 text-sm">{entry.note}</p>}
+                  {entry.note && <p className="line-clamp-3 text-base">{entry.note}</p>}
                 </div>
               </li>
             ))}

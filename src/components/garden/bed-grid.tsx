@@ -111,7 +111,7 @@ export function BedGrid({ cols, rows, beds, canEdit, onSelect }: BedGridProps) {
   return (
     <div className="flex flex-col gap-3">
       {canEdit && items.length > 0 && (
-        <p className="text-sm text-muted-foreground">{t("dragHint")}</p>
+        <p className="text-base text-muted-foreground">{t("dragHint")}</p>
       )}
 
       <DndContext
@@ -196,9 +196,9 @@ function DraggableBed({
         aria-label={`${t("openBed")}: ${bed.name}`}
         className="flex size-full flex-col items-start justify-start overflow-hidden rounded-lg px-1 text-left"
       >
-        <span className="line-clamp-2 text-[0.8rem] leading-tight font-semibold">{bed.name}</span>
+        <span className="line-clamp-2 text-base leading-tight font-semibold">{bed.name}</span>
         {bed.plants.length > 0 && (
-          <span className="mt-0.5 line-clamp-2 text-[0.7rem] leading-tight text-muted-foreground">
+          <span className="mt-0.5 line-clamp-2 text-sm leading-tight text-muted-foreground">
             {bed.plants.map((plant) => plant.name).join(", ")}
           </span>
         )}

@@ -124,7 +124,7 @@ export function ProgressFormDialog({
           <button
             type="button"
             onClick={() => setShowMore((value) => !value)}
-            className="flex min-h-11 items-center gap-1 self-start text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="flex min-h-11 items-center gap-1 self-start text-base font-medium text-muted-foreground hover:text-foreground"
           >
             <ChevronDown
               className={`size-4 transition-transform ${showMore ? "rotate-180" : ""}`}
@@ -147,7 +147,7 @@ export function ProgressFormDialog({
               </div>
 
               <fieldset className="grid grid-cols-2 gap-3">
-                <legend className="mb-2 text-sm font-medium">{t("metrics")}</legend>
+                <legend className="mb-2 text-base font-medium">{t("metrics")}</legend>
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="metric-harvest">{t("metricHarvestKg")}</Label>
                   <Input

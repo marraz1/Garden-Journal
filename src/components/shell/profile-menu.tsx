@@ -52,7 +52,7 @@ export function ProfileMenu({
       <DropdownMenuContent align="end" className="min-w-60">
         <DropdownMenuLabel className="flex flex-col gap-0.5">
           <span className="truncate font-medium">{name ?? tAuth("signedInAs", { name: "" })}</span>
-          {email && <span className="truncate text-xs text-muted-foreground">{email}</span>}
+          {email && <span className="truncate text-sm text-muted-foreground">{email}</span>}
         </DropdownMenuLabel>
 
         <DropdownMenuSeparator />
@@ -64,7 +64,7 @@ export function ProfileMenu({
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+        <DropdownMenuLabel className="text-sm font-normal text-muted-foreground">
           {t("theme")}
         </DropdownMenuLabel>
         {(
@@ -77,13 +77,13 @@ export function ProfileMenu({
           <DropdownMenuItem key={value} onSelect={() => setTheme(value)} className="gap-2">
             <Icon className="size-4" aria-hidden />
             {label}
-            {theme === value && <span className="ml-auto text-xs text-primary">●</span>}
+            {theme === value && <span className="ml-auto text-sm text-primary">●</span>}
           </DropdownMenuItem>
         ))}
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+        <DropdownMenuLabel className="text-sm font-normal text-muted-foreground">
           {t("language")}
         </DropdownMenuLabel>
         {locales.map((code) => (
@@ -94,7 +94,7 @@ export function ProfileMenu({
           >
             <Languages className="size-4" aria-hidden />
             {LOCALE_LABELS[code]}
-            {locale === code && <span className="ml-auto text-xs text-primary">●</span>}
+            {locale === code && <span className="ml-auto text-sm text-primary">●</span>}
           </DropdownMenuItem>
         ))}
 

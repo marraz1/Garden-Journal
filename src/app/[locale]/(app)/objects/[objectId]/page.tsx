@@ -109,7 +109,7 @@ export default async function ObjectPage({
           </span>
           <div className="min-w-0">
             <h1 className="truncate text-2xl font-semibold">{title}</h1>
-            <p className="truncate text-sm text-muted-foreground">
+            <p className="truncate text-base text-muted-foreground">
               {tKinds(data.kind)}
               {data.latinName && <span className="italic"> · {data.latinName}</span>}
             </p>
@@ -147,12 +147,12 @@ export default async function ObjectPage({
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">{t("facts")}</h2>
         {facts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("noFacts")}</p>
+          <p className="text-base text-muted-foreground">{t("noFacts")}</p>
         ) : (
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-border/70 bg-card p-4">
             {facts.map((fact) => (
               <div key={fact.label} className="flex flex-col">
-                <dt className="text-xs text-muted-foreground uppercase">{fact.label}</dt>
+                <dt className="text-base text-muted-foreground uppercase">{fact.label}</dt>
                 <dd className="font-medium">{fact.value}</dd>
               </div>
             ))}
@@ -168,7 +168,7 @@ export default async function ObjectPage({
           {canEdit && <ObjectNewTask gardenId={gardenId} objectId={data.id} />}
         </div>
         {data.tasks.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("tasksEmpty")}</p>
+          <p className="text-base text-muted-foreground">{t("tasksEmpty")}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {data.tasks.map((task) => (
@@ -177,8 +177,8 @@ export default async function ObjectPage({
                 className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card p-3"
               >
                 <TaskCheckbox taskId={task.id} readOnly={!canEdit} />
-                <span className="min-w-0 flex-1 truncate text-[0.95rem]">{task.title}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">
+                <span className="min-w-0 flex-1 truncate text-base">{task.title}</span>
+                <span className="shrink-0 text-base text-muted-foreground">
                   {formatDay(task.dueDate)}
                 </span>
               </li>
@@ -206,7 +206,7 @@ export default async function ObjectPage({
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">{t("entries")}</h2>
         {data.entries.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("entriesEmpty")}</p>
+          <p className="text-base text-muted-foreground">{t("entriesEmpty")}</p>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {data.entries.map((entry) => (
@@ -226,10 +226,10 @@ export default async function ObjectPage({
                   </div>
                 )}
                 <div className="flex flex-col gap-1 p-3">
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-base text-muted-foreground">
                     {dayFormatter.format(entry.occurredAt)}
                   </span>
-                  {entry.note && <p className="line-clamp-3 text-sm">{entry.note}</p>}
+                  {entry.note && <p className="line-clamp-3 text-base">{entry.note}</p>}
                 </div>
               </li>
             ))}

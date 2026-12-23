@@ -133,7 +133,7 @@ export function TasksView({
             grouped[bucket].length === 0 ? null : (
               <section key={bucket} className="flex flex-col gap-2">
                 <h2
-                  className={`text-xs font-semibold tracking-wide uppercase ${
+                  className={`text-base font-semibold tracking-wide uppercase ${
                     bucket === "overdue" ? "text-destructive" : "text-muted-foreground"
                   }`}
                 >

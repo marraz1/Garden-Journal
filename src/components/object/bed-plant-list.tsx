@@ -28,7 +28,7 @@ export async function BedPlantList({
       <h2 className="text-lg font-semibold">{tPlants("title")}</h2>
 
       {plants.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{tPlants("empty")}</p>
+        <p className="text-base text-muted-foreground">{tPlants("empty")}</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {plants.map((plant) => (
@@ -51,10 +51,10 @@ export async function BedPlantList({
               </div>
 
               {plant.latinName && (
-                <p className="text-xs text-muted-foreground italic">{plant.latinName}</p>
+                <p className="text-base text-muted-foreground italic">{plant.latinName}</p>
               )}
 
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-base text-muted-foreground">
                 {plant.plantedDate && (
                   <Fact label={tPlants("plantedDate")} value={formatDay(plant.plantedDate)} />
                 )}
@@ -69,7 +69,7 @@ export async function BedPlantList({
 
               {/* Catalog facts already read as full sentences, so they render
                   as chips rather than label/value pairs. */}
-              <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <p className="flex flex-wrap gap-x-3 gap-y-1 text-base text-muted-foreground">
                 <span>{tPlants(FAMILY_MESSAGE_KEY[plant.family] as "familyOther")}</span>
                 {plant.spacingCm && <span>{tPlants("spacing", { cm: plant.spacingCm })}</span>}
                 {plant.daysToMaturity && (
@@ -78,7 +78,7 @@ export async function BedPlantList({
               </p>
 
               {plant.careNotes && (
-                <p className="rounded-xl bg-muted/60 p-3 text-sm">{plant.careNotes}</p>
+                <p className="rounded-xl bg-muted/60 p-3 text-base">{plant.careNotes}</p>
               )}
             </li>
           ))}

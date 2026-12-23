@@ -104,13 +104,13 @@ export function BedSheet({
           </SheetHeader>
 
           <div className="flex flex-col gap-4 px-4">
-            {bed.notes && <p className="text-sm text-muted-foreground">{bed.notes}</p>}
+            {bed.notes && <p className="text-base text-muted-foreground">{bed.notes}</p>}
 
             <section className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold">{tPlants("title")}</h3>
+              <h3 className="text-base font-semibold">{tPlants("title")}</h3>
 
               {bed.plants.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{tPlants("empty")}</p>
+                <p className="text-base text-muted-foreground">{tPlants("empty")}</p>
               ) : (
                 <ul className="flex flex-col gap-2">
                   {bed.plants.map((plant) => (
@@ -122,7 +122,7 @@ export function BedSheet({
                         className="size-2.5 shrink-0 rounded-full"
                         style={{ backgroundColor: FAMILY_COLOR_VAR[plant.family] }}
                       />
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                      <span className="min-w-0 flex-1 truncate text-base font-medium">
                         {plant.name}
                       </span>
 

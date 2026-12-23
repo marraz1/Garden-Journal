@@ -59,7 +59,7 @@ async function DashboardGrid({ gardenId, locale }: { gardenId: string; locale: s
         <TileTitle>{t("weekTasks")}</TileTitle>
         <TileNumber>{data.weekTaskCount}</TileNumber>
         {data.overdueCount > 0 && (
-          <span className="text-sm font-medium text-destructive">
+          <span className="text-base font-medium text-destructive">
             {tTasks("overdue")}: {data.overdueCount}
           </span>
         )}
@@ -111,7 +111,7 @@ function Tile({
 
 function TileTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+    <h2 className="text-base font-semibold tracking-wide text-muted-foreground uppercase">
       {children}
     </h2>
   );

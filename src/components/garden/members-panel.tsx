@@ -122,7 +122,7 @@ export function MembersPanel({
                       )
                     }
                   >
-                    <SelectTrigger className="h-9 w-32" aria-label={t("changeRole")}>
+                    <SelectTrigger className="w-36" aria-label={t("changeRole")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
