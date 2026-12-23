@@ -62,23 +62,21 @@ const button = (label: string) =>
   [...host.querySelectorAll("button")].find((b) => b.textContent?.includes(label));
 
 describe("V1BannerCard", () => {
-  it("shows the title, bed count, a Link to the flow and Later", async () => {
+  it("shows the title, bed count, ONE link (to the picture flow) and Later", async () => {
     await render(createElement(V1BannerCard, { gardenId: "g1", bedCount: 8 }));
-    expect(host.textContent).toContain("New: plan on map");
+    expect(host.textContent).toContain("New: plan on a picture");
     expect(host.textContent).toContain("8 beds");
-    expect(host.querySelector("a")?.getAttribute("href")).toBe("/plan/link");
-    expect(host.querySelector("a")?.textContent).toBe("Link");
-    // The picture route needs no Google key (IMG-09).
+    // The old map link is gone (IMG-11): the picture is the only way to link.
     const links = [...host.querySelectorAll("a")];
-    expect(links.map((a) => a.getAttribute("href"))).toContain("/plan/link/image");
-    expect(links.map((a) => a.textContent)).toContain("Link using a picture");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/plan/link/image"]);
+    expect(links.map((a) => a.textContent)).toEqual(["Link using a picture"]);
     expect(button("Later")).toBeTruthy();
   });
   it("speaks Lithuanian with the design wording", async () => {
     await render(createElement(V1BannerCard, { gardenId: "g1", bedCount: 8 }), lt, "lt");
-    expect(host.textContent).toContain("Naujiena: planas ant žemėlapio");
+    expect(host.textContent).toContain("Naujiena: planas paveikslėlyje");
     expect(host.textContent).toContain("8 lysvės bus perkeltos");
-    expect(host.querySelector("a")?.textContent).toBe("Susieti");
+    expect(host.querySelector("a")?.textContent).toBe("Susieti naudojant paveikslėlį");
     expect(button("Vėliau")).toBeTruthy();
   });
   it("Later calls the action for this garden, hides the card and refreshes", async () => {
@@ -96,7 +94,7 @@ describe("V1BannerCard", () => {
     await act(async () => {
       button("Later")!.click();
     });
-    expect(host.textContent).toContain("New: plan on map");
+    expect(host.textContent).toContain("New: plan on a picture");
     expect(m.toastError).toHaveBeenCalledWith(en.errors.generic);
   });
   it("uses 44px touch targets", async () => {

@@ -1,6 +1,5 @@
 /**
- * Pure helpers for editing an image garden in Settings (no I/O, no React, no
- * Google). The server stays the authority (`updateGardenBoundary`,
+ * Pure helpers for editing an image garden in Settings (no I/O, no React). The server stays the authority (`updateGardenBoundary`,
  * `updateGardenBackground` re-validate everything); these only let the form
  * say "no" early and send the right payload.
  */

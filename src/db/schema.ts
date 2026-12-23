@@ -161,8 +161,7 @@ export const gardens = pgTable(
     sizeM2: integer("size_m2"),
     // V2 map fields (app_requirements/sodo-app-v2-zemelapio-planas.md §5.1).
     // `location`/`size_m2` are kept for V1 callers until they are migrated;
-    // the migration backfills `address`/`area_m2` from them. Nothing derived
-    // from Google imagery is ever stored here.
+    // the migration backfills `address`/`area_m2` from them.
     boundary: jsonb("boundary").$type<{ type: "Polygon"; coordinates: number[][][] }>(),
     areaM2: numeric("area_m2"),
     address: text("address"),

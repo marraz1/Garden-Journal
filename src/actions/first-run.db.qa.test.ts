@@ -50,30 +50,39 @@ describe.skipIf(!enabled)("V2-23 first run on a real new garden (dev branch)", (
   }, 60_000);
 
   it("fresh garden -> bed -> delete bed", async () => {
-    const { createGardenFromMap } = await import("@/actions/gardens");
+    const { syncLawn } = await import("@/lib/lawn-sync");
     const { createObject, deleteObject } = await import("@/actions/objects");
     const { listPlanObjects } = await import("@/lib/queries/plan-objects");
     const { shouldShowFirstRun, isEmptyPlan } = await import("@/lib/plan/first-run");
     const { can } = await import("@/lib/permissions");
 
     h.session = { user: { id: userIds.owner } };
-    const r = await createGardenFromMap({
-      name: `${TAG}-g`,
-      boundary: {
-        type: "Polygon",
-        coordinates: [
-          [
-            [25.28, 54.68],
-            [25.2801, 54.68],
-            [25.2801, 54.6801],
-            [25.28, 54.6801],
-            [25.28, 54.68],
+    // A map-era garden (outline, no picture): the plan page still opens it.
+    const [garden] = await db
+      .insert(S.gardens)
+      .values({
+        ownerId: userIds.owner,
+        name: `${TAG}-g`,
+        boundary: {
+          type: "Polygon",
+          coordinates: [
+            [
+              [25.28, 54.68],
+              [25.2801, 54.68],
+              [25.2801, 54.6801],
+              [25.28, 54.6801],
+              [25.28, 54.68],
+            ],
           ],
-        ],
-      },
-    });
-    expect(r.ok).toBe(true);
-    gardenId = (r as { data: { id: string } }).data.id;
+        },
+        areaM2: "50",
+        originLat: 54.68005,
+        originLng: 25.28005,
+      })
+      .returning({ id: S.gardens.id });
+    gardenId = garden.id;
+    await db.insert(S.gardenMembers).values({ gardenId, userId: userIds.owner, role: "owner" });
+    await db.transaction((tx) => syncLawn(tx, gardenId));
     await db.insert(S.gardenMembers).values([
       { gardenId, userId: userIds.editor, role: "editor" },
       { gardenId, userId: userIds.viewer, role: "viewer" },

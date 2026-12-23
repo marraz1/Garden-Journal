@@ -11,13 +11,7 @@ const h = vi.hoisted(() => ({ load: vi.fn() }));
 vi.mock("@/actions/object-picker", () => ({
   loadObjectPickerData: (...a: unknown[]) => h.load(...a),
 }));
-vi.mock("@/components/plan/plan-map-layer", async () => {
-  const React = await import("react");
-  return {
-    PlanMapLayer: (p: { children?: React.ReactNode }) =>
-      React.createElement("div", null, p.children),
-  };
-});
+vi.mock("@/components/plan/image-viewport", () => ({ ImageViewport: () => null }));
 vi.mock("@/components/plan/plan-object-layer", async () => {
   const React = await import("react");
   return {
@@ -49,7 +43,14 @@ const data = {
     { id: "l1", kind: "lawn", name: null, geometry: pt, family: null },
   ],
   info: {},
-  map: { origin: { lat: 1, lng: 1 }, center: { lat: 1, lng: 1 }, zoom: 18, heading: 0 },
+  map: {
+    origin: { lat: 0, lng: 0 },
+    center: { lat: 0, lng: 0 },
+    zoom: 18,
+    heading: 0,
+    image: { src: null, widthPx: 2000, heightPx: 2000, mpp: 0.05 },
+    blank: true,
+  },
 };
 
 let container: HTMLDivElement;

@@ -1,55 +1,32 @@
 "use client";
 
-import { PencilIcon, RotateCcwIcon, RotateCwIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useRef, useState, useTransition } from "react";
-import { toast } from "sonner";
-import { updatePlanRotation } from "@/actions/garden-settings";
-import { useRouter } from "@/i18n/navigation";
-import { Button } from "@/components/ui/button";
-import { BEARING_STEP_DEG, rotateBearing } from "@/lib/garden-settings";
+import { useMemo } from "react";
 import { assessBoundary, formatMetrics } from "@/lib/garden-wizard/boundary-metrics";
 import { plotPreview } from "@/lib/garden-wizard/plot-preview";
-import type { GeoOrigin, LngLat } from "@/lib/geo";
-import type { MapsConfig } from "@/lib/maps/config";
-import { BoundaryEditSheet } from "./boundary-edit-sheet";
+import type { LngLat } from "@/lib/geo";
 
 /**
- * "Plot" section of Settings for V2 gardens: static preview (no Maps load),
- * area, perimeter, corners, address, rotation, and for owners the entry to
- * the boundary editor. Everyone with access sees the summary; the server
- * enforces `manageGarden` on every write regardless of what is rendered.
+ * "Plot" section of Settings for a garden that began on the old satellite map
+ * and has no picture: static preview, area, perimeter, corners and address.
+ * The outline cannot be edited without a picture to draw it on, so owners get a
+ * note instead of the editor; everything else about the garden keeps working.
+ * Everyone with access sees the summary.
  */
 export function PlotSection({
-  gardenId,
   ring,
   areaM2,
   address,
-  origin,
-  bearingDeg,
   canManage,
-  mapsConfig,
 }: {
-  gardenId: string;
   ring: LngLat[];
   /** Stored, server-computed area (m²), or null if missing. */
   areaM2: number | null;
   address: string | null;
-  origin: GeoOrigin | null;
-  bearingDeg: number;
   canManage: boolean;
-  /** Test override for the editor's map config. */
-  mapsConfig?: MapsConfig | null;
 }) {
   const t = useTranslations("gardenSettings");
-  const tErr = useTranslations("errors");
   const locale = useLocale();
-  const router = useRouter();
-  const [editing, setEditing] = useState(false);
-  const [pending, startTransition] = useTransition();
-  const [heading, setHeading] = useState(bearingDeg);
-  const rotating = useRef(false);
-  const editButton = useRef<HTMLButtonElement>(null);
 
   const preview = useMemo(() => plotPreview(ring), [ring]);
   const assessment = useMemo(() => assessBoundary(ring), [ring]);
@@ -57,38 +34,6 @@ export function PlotSection({
     assessment.status === "ok"
       ? formatMetrics({ ...assessment, areaM2: areaM2 ?? assessment.areaM2 }, locale)
       : null;
-
-  function rotate(next: number) {
-    // Ref guard: two quick taps must not interleave two saves.
-    if (rotating.current) return;
-    rotating.current = true;
-    const previous = heading;
-    setHeading(next);
-    startTransition(async () => {
-      try {
-        const result = await updatePlanRotation(gardenId, { bearingDeg: next });
-        if (!result.ok) {
-          setHeading(previous);
-          toast.error(tErr(result.error));
-          return;
-        }
-        toast.success(t("saved"));
-        router.refresh();
-      } catch {
-        setHeading(previous);
-        toast.error(tErr("generic"));
-      } finally {
-        rotating.current = false;
-      }
-    });
-  }
-
-  function closeEditor(saved: boolean) {
-    setEditing(false);
-    if (saved) router.refresh();
-    // Return focus to where the user came from.
-    requestAnimationFrame(() => editButton.current?.focus());
-  }
 
   return (
     <section aria-labelledby="plot-title" className="flex max-w-md flex-col gap-4">
@@ -128,70 +73,17 @@ export function PlotSection({
       </dl>
 
       {canManage ? (
-        <>
-          <Button
-            ref={editButton}
-            type="button"
-            variant="outline"
-            size="touch"
-            className="self-start"
-            onClick={() => setEditing(true)}
-          >
-            <PencilIcon className="size-4" aria-hidden />
-            {t("editBoundary")}
-          </Button>
-
-          <div className="flex flex-col gap-2">
-            <p className="text-base font-medium">{t("rotateTitle")}</p>
-            <p className="text-base text-muted-foreground">{t("rotateHint")}</p>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="touch"
-                disabled={pending}
-                onClick={() => rotate(rotateBearing(heading, -BEARING_STEP_DEG))}
-              >
-                <RotateCcwIcon className="size-4" aria-hidden />
-                {t("rotateLeft")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="touch"
-                disabled={pending}
-                onClick={() => rotate(rotateBearing(heading, BEARING_STEP_DEG))}
-              >
-                <RotateCwIcon className="size-4" aria-hidden />
-                {t("rotateRight")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="touch"
-                disabled={pending || heading === 0}
-                onClick={() => rotate(0)}
-              >
-                {t("rotateReset")}
-              </Button>
-            </div>
-            <p className="text-base text-muted-foreground" role="status">
-              {t("rotateCurrent", { deg: Math.round(heading) })}
-            </p>
-          </div>
-        </>
+        <section
+          aria-labelledby="no-picture-title"
+          className="flex flex-col gap-1 rounded-3xl border border-primary/30 bg-primary/10 p-4"
+        >
+          <h3 id="no-picture-title" className="text-lg font-semibold">
+            {t("noPictureTitle")}
+          </h3>
+          <p className="text-base text-muted-foreground">{t("noPictureBody")}</p>
+        </section>
       ) : (
         <p className="text-base text-muted-foreground">{t("readOnlyNote")}</p>
-      )}
-
-      {editing && canManage && (
-        <BoundaryEditSheet
-          gardenId={gardenId}
-          initialRing={ring}
-          origin={origin}
-          onClose={closeEditor}
-          config={mapsConfig}
-        />
       )}
     </section>
   );

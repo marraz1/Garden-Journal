@@ -16,10 +16,9 @@ const noopSubscribe = () => () => {};
  * announced when it is inserted. It is a plain card, not a dialog: nothing
  * traps focus and the map stays usable.
  *
- * Placement: centred, just above the bottom edge of the plan box. The map's
- * Google logo sits in the bottom 1.5rem corner and the controls are on the
- * right, so the hint is lifted clear of both, with its tail pointing down at the
- * "+" in the tab bar below.
+ * Placement: centred, just above the bottom edge of the plan box. The controls
+ * are on the right, so the hint is lifted clear of them, with its tail pointing
+ * down at the "+" in the tab bar below.
  */
 export function PlanFirstRunHint({ show, onDismiss }: { show: boolean; onDismiss: () => void }) {
   const t = useTranslations("planShell");

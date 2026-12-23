@@ -65,7 +65,7 @@ const SHOWN_ERRORS = new Set([
  * picture as one translucent block that can be dragged, rotated and resized
  * (cell size in metres), reusing `PlacementOverlay` and the same transform the
  * server uses. Nothing is written until Save; the picture is uploaded then and
- * one `linkV1PlanToImage` call converts every bed. No Google Maps code here.
+ * one `linkV1PlanToImage` call converts every bed.
  */
 export function LinkV1ImagePlaceStep({
   gardenId,

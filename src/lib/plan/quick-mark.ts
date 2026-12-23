@@ -73,7 +73,7 @@ export const TAP_DEBOUNCE_MS = 400;
 const TAP_DEBOUNCE_M = 0.3;
 
 /**
- * Google Maps reports a double tap (its zoom gesture) as two clicks; the second
+ * A double tap (its zoom gesture) can arrive as two clicks; the second
  * must not mark again. Two real marks 30 cm apart within 0.4 s are not a thing.
  */
 export function isDuplicateTap(

@@ -25,8 +25,8 @@ export interface PlanObjectCardProps {
  * Peek card of the selected object (V2-20, R2.6). One component, two layouts:
  * a half-sheet above the map's bottom strip on phones, a side panel on md+.
  *
- * Placement: it sits in the map box, ABOVE the 2.5rem strip where Google draws
- * its logo and copyright, and below the shell's z-30 control layer (view
+ * Placement: it sits in the plan box, ABOVE a 2.5rem bottom strip, and below
+ * the shell's z-30 control layer (view
  * switch, background menu), so neither is covered. It is a non-modal dialog:
  * the map stays usable behind it, Escape closes it, and focus moves to it on
  * open. Swiping up on its header opens the full object page.

@@ -341,7 +341,7 @@ describe("ImageViewport", () => {
     const veil = () => container.querySelector<HTMLElement>('[data-testid="map-veil"]')!;
     expect(veil().style.opacity).toBe("0.8");
     expect(veil().className).toContain("bg-background"); // same token the AA object contrast is measured against
-    expect(veil().style.maskImage).toBe(""); // no Google attribution to keep clear
+    expect(veil().style.maskImage).toBe(""); // the veil is never masked
     await mount({ veil: 10 });
     expect(veil().style.opacity).toBe("0.1");
     await mount({ veil: undefined });

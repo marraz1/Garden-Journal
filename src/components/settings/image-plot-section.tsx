@@ -19,8 +19,7 @@ type Editing = "outline" | "scale" | "replace" | null;
  * drawn on it, area, perimeter, corners and address, and for owners the entries
  * to edit the outline, the scale and the picture. Everyone with access sees the
  * summary; the server enforces `manageGarden` on every write regardless of what
- * is rendered. No Google Maps code is reachable from here (guarded by a test);
- * rotation does not apply to a picture.
+ * is rendered. Rotation does not apply to a picture.
  */
 export function ImagePlotSection({
   gardenId,

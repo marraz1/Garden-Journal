@@ -18,7 +18,7 @@ interface AppShellProps {
   /** The viewer's role in the active garden; null when there is none. */
   activeRole: MemberRole | null;
   /** True for V2 gardens (drawn boundary); V1 keeps the legacy add menu. */
-  activeHasMap: boolean;
+  activeIsV2: boolean;
   children: React.ReactNode;
 }
 
@@ -27,12 +27,12 @@ export function AppShell({
   gardens,
   activeGardenId,
   activeRole,
-  activeHasMap,
+  activeIsV2,
   children,
 }: AppShellProps) {
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const pathname = usePathname();
-  const addMode = resolveAddSheetMode({ role: activeRole, hasMap: activeHasMap, pathname });
+  const addMode = resolveAddSheetMode({ role: activeRole, isV2: activeIsV2, pathname });
   const canAdd = addMode !== "hidden";
 
   return (

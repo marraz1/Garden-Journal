@@ -58,12 +58,8 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
   // V2 gardens carry a boundary; V1 gardens keep the grid/area form until migrated.
   const ring = ringFromStoredBoundary(garden.boundary);
   const canManage = can(role, "manageGarden");
-  const origin =
-    garden.originLat !== null && garden.originLng !== null
-      ? { lat: garden.originLat, lng: garden.originLng }
-      : null;
 
-  // An image garden edits its outline over the picture; it never loads Google Maps.
+  // An image garden edits its outline over the picture.
   const plan = resolveImagePlan(garden);
   const image = plan
     ? { ...plan, pathname: backgroundPathnameOf(plan.src, garden.backgroundPathname) }
@@ -94,15 +90,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
         />
       )}
       {kind === "map" && ring && (
-        <PlotSection
-          gardenId={garden.id}
-          ring={ring}
-          areaM2={areaM2}
-          address={garden.address}
-          origin={origin}
-          bearingDeg={garden.bearingDeg ?? 0}
-          canManage={canManage}
-        />
+        <PlotSection ring={ring} areaM2={areaM2} address={garden.address} canManage={canManage} />
       )}
       {showGeneral && (
         <>

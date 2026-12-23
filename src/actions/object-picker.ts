@@ -2,8 +2,7 @@
 
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 import { requireGardenAccess } from "@/lib/guards";
-import { resolvePlanCamera } from "@/lib/plan/camera";
-import { IMAGE_PLAN_ORIGIN, resolveImagePlan, type ImagePlan } from "@/lib/plan/image-garden";
+import { IMAGE_PLAN_ORIGIN, resolvePlanSurface, type ImagePlan } from "@/lib/plan/image-garden";
 import type { PlanListInfo } from "@/lib/plan/list-view";
 import type { PlanObject } from "@/lib/plan/object-layer";
 import { getGarden } from "@/lib/queries/members";
@@ -12,15 +11,17 @@ import { listPlanObjectInfo, listPlanObjects } from "@/lib/queries/plan-objects"
 export interface ObjectPickerData {
   objects: PlanObject[];
   info: Record<string, PlanListInfo>;
-  /** Null for a V1 garden (no map): "Pick on map" is not offered. */
+  /** Null for a V1 garden (no plan surface): "Pick on map" is not offered. */
   map: {
     origin: { lat: number; lng: number };
     center: { lat: number; lng: number };
     zoom: number;
     heading: number;
+    /** What the picker draws under the objects. */
+    image: ImagePlan;
+    /** No picture (a garden that began on the old satellite map): no background is drawn. */
+    blank: boolean;
   } | null;
-  /** Set for an image garden: the picker shows the image instead of Google (no Maps code runs). */
-  image?: ImagePlan | null;
 }
 
 /**
@@ -44,20 +45,17 @@ export async function loadObjectPickerData(
       listPlanObjectInfo(gardenId, lang),
     ]);
 
-    const camera = resolvePlanCamera(garden);
-    const image = resolveImagePlan(garden);
-    const map = camera
+    const surface = resolvePlanSurface(garden);
+    const map = surface
       ? {
-          origin: image
-            ? IMAGE_PLAN_ORIGIN
-            : garden.originLat !== null && garden.originLng !== null
-              ? { lat: garden.originLat, lng: garden.originLng }
-              : camera.center,
-          center: camera.center,
-          zoom: camera.zoom,
-          heading: image ? 0 : (garden.bearingDeg ?? 0),
+          origin: IMAGE_PLAN_ORIGIN,
+          center: surface.center,
+          zoom: surface.zoom,
+          heading: 0,
+          image: surface.image,
+          blank: surface.blank,
         }
       : null;
-    return ok({ objects, info, map, image });
+    return ok({ objects, info, map });
   });
 }

@@ -1,5 +1,8 @@
 import { backgroundPathPrefix } from "@/lib/blob-upload";
+import { toLngLat, toLocal, type GeoOrigin } from "@/lib/geo";
 import { IMAGE_GARDEN_ORIGIN, normalizeBackgroundUrl } from "@/lib/image-plan";
+import { CAMERA_FALLBACK_ZOOM, cameraForRing } from "@/lib/maps/camera";
+import { resolvePlanCamera, type PlanGardenGeo } from "@/lib/plan/camera";
 
 /** The garden columns an image plan needs; structural so tests need no database. */
 export interface ImageGardenColumns {
@@ -21,7 +24,7 @@ export interface ImagePlan {
 }
 
 /**
- * The image plan of a garden, or null for map and V1 gardens (`background_url`
+ * The image plan of a garden, or null for former map and V1 gardens (`background_url`
  * unset). An image garden is exactly one with a stored URL, so a map garden can
  * never be routed here.
  *
@@ -48,3 +51,89 @@ export function resolveImagePlan(garden: ImageGardenColumns): ImagePlan | null {
 
 /** Image gardens always use the synthetic 0/0 origin, whatever a stray row says. */
 export const IMAGE_PLAN_ORIGIN = IMAGE_GARDEN_ORIGIN;
+
+/** The garden columns the plan surface needs: the picture columns plus the boundary and origin. */
+export type PlanSurfaceColumns = ImageGardenColumns & PlanGardenGeo;
+
+/**
+ * What the V2 plan (and the object picker) draws objects on. Every V2 garden
+ * is drawn by the image viewport. A garden with a picture shows it; a garden
+ * that was created on the old satellite map has no picture, so it gets a blank
+ * frame (`blank`) around its boundary and the viewport draws no background.
+ * Its boundary, objects and everything hanging off them are untouched.
+ */
+export interface PlanSurface {
+  image: ImagePlan;
+  /** No picture: the viewport shows the plain plan (`backgroundHidden`). */
+  blank: boolean;
+  /** Initial view, in the synthetic 0/0 frame the image camera speaks. */
+  center: { lat: number; lng: number };
+  zoom: number;
+}
+
+const BLANK_FRAME_PX = 2000;
+/** The blank frame reaches this much further than the outermost boundary corner. */
+const BLANK_FRAME_MARGIN = 1.5;
+const BLANK_FRAME_PAD_M = 20;
+const BLANK_FRAME_MIN_HALF_M = 40;
+const BLANK_FRAME_MAX_HALF_M = 10_000;
+
+/**
+ * Plan surface of a V2 garden, or null for a V1 garden (no boundary), which
+ * keeps the grid plan.
+ *
+ * A garden WITH a picture (`resolveImagePlan`) is unchanged. Any other garden
+ * with a boundary is a former map garden: its ring is re-expressed from its own
+ * origin into the synthetic origin (local metres are unchanged, so every stored
+ * object keeps its place) and the blank frame is sized to contain the ring with
+ * room to pan. A garden whose picture columns are incomplete lands here too
+ * (its boundary is already in the synthetic frame), so it still opens.
+ */
+export function resolvePlanSurface(garden: PlanSurfaceColumns): PlanSurface | null {
+  if (!garden.boundary) return null;
+  const image = resolveImagePlan(garden);
+  if (image) {
+    const camera = resolvePlanCamera(garden);
+    return camera ? { image, blank: false, center: camera.center, zoom: camera.zoom } : null;
+  }
+
+  const outer = garden.boundary.coordinates?.[0];
+  const ring: [number, number][] = Array.isArray(outer)
+    ? outer
+        .filter((p) => p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]))
+        .map((p) => [p[0], p[1]])
+    : [];
+  const hasOrigin =
+    garden.originLat !== null &&
+    garden.originLng !== null &&
+    Number.isFinite(garden.originLat) &&
+    Number.isFinite(garden.originLng);
+  // A picture-less garden stored a real origin; a half-written image garden is already synthetic.
+  const from: GeoOrigin =
+    garden.backgroundUrl != null || !hasOrigin
+      ? IMAGE_PLAN_ORIGIN
+      : { lat: garden.originLat as number, lng: garden.originLng as number };
+  const local = ring.map((p) => toLocal(p, from));
+  const synthetic = local.map((p) => toLngLat(p, IMAGE_PLAN_ORIGIN));
+  const view = cameraForRing(synthetic) ?? {
+    center: { lat: IMAGE_PLAN_ORIGIN.lat, lng: IMAGE_PLAN_ORIGIN.lng },
+    zoom: CAMERA_FALLBACK_ZOOM,
+  };
+
+  const reach = local.reduce((m, [x, y]) => Math.max(m, Math.abs(x), Math.abs(y)), 0);
+  const half = Math.min(
+    BLANK_FRAME_MAX_HALF_M,
+    Math.max(BLANK_FRAME_MIN_HALF_M, reach * BLANK_FRAME_MARGIN + BLANK_FRAME_PAD_M),
+  );
+  return {
+    image: {
+      src: null,
+      widthPx: BLANK_FRAME_PX,
+      heightPx: BLANK_FRAME_PX,
+      mpp: (2 * half) / BLANK_FRAME_PX,
+    },
+    blank: true,
+    center: view.center,
+    zoom: view.zoom,
+  };
+}

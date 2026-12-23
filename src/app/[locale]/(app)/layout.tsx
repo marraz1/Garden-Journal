@@ -27,7 +27,7 @@ export default async function AppLayout({
 
   // V2 = a garden with a drawn boundary; the add sheet falls back to the legacy menu otherwise.
   const garden = activeGarden ? await getGarden(activeGarden.id) : null;
-  const activeHasMap = garden ? resolvePlanCamera(garden) !== null : false;
+  const activeIsV2 = garden ? resolvePlanCamera(garden) !== null : false;
 
   return (
     <AppShell
@@ -35,7 +35,7 @@ export default async function AppLayout({
       gardens={gardens}
       activeGardenId={activeGarden?.id ?? null}
       activeRole={activeGarden?.role ?? null}
-      activeHasMap={activeHasMap}
+      activeIsV2={activeIsV2}
     >
       {children}
     </AppShell>

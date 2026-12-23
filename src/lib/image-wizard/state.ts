@@ -1,6 +1,6 @@
 /**
  * State machine of the image-based new-garden wizard (image -> scale ->
- * outline -> review). Pure: no React, no Google. Everything the user entered
+ * outline -> review). Pure: no React. Everything the user entered
  * lives here, so Back and forward never lose the image, the scale inputs or
  * the outline.
  */

@@ -65,13 +65,8 @@ describe("message catalog parity (lt <-> en)", () => {
     expect(empty).toEqual([]);
   });
 
-  it("defines the V2 map and boundary errors", () => {
-    for (const key of [
-      "errors.boundaryInvalid",
-      "errors.boundaryTooSmall",
-      "errors.mapUnavailable",
-      "errors.addressNotFound",
-    ]) {
+  it("defines the boundary errors", () => {
+    for (const key of ["errors.boundaryInvalid", "errors.boundaryTooSmall"]) {
       expect(ltFlat.has(key), `lt ${key}`).toBe(true);
       expect(enFlat.has(key), `en ${key}`).toBe(true);
     }

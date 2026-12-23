@@ -47,7 +47,7 @@ describe("QA pending-add robustness", () => {
   it("mode matrix", () => {
     const roles = ["owner", "editor", "viewer", null] as const;
     for (const role of roles)
-      for (const hasMap of [true, false])
+      for (const isV2 of [true, false])
         for (const p of [
           "/plan",
           "/plan/",
@@ -60,16 +60,16 @@ describe("QA pending-add robustness", () => {
           "/plans",
           "",
         ]) {
-          const m = resolveAddSheetMode({ role, hasMap, pathname: p });
+          const m = resolveAddSheetMode({ role, isV2, pathname: p });
           const exp =
             !role || role === "viewer"
               ? "hidden"
-              : !hasMap
+              : !isV2
                 ? "legacy"
                 : /^\/plan(\/|$)/.test(p)
                   ? "mark"
                   : "add";
-          expect(m, `${role} ${hasMap} ${p}`).toBe(exp);
+          expect(m, `${role} ${isV2} ${p}`).toBe(exp);
         }
   });
 });

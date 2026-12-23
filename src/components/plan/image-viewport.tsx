@@ -82,7 +82,7 @@ interface Active {
 
 /**
  * Pan/zoom surface for an uploaded image plan (IMG-03). Owns an
- * {@link ImageCamera}; it never imports Google Maps. Gestures: one-pointer
+ * {@link ImageCamera}; it needs no map provider. Gestures: one-pointer
  * drag, two-pointer pinch, wheel, double-tap, keyboard (when the surface
  * itself has focus). `touch-action: none` hands every touch to us.
  */
@@ -137,7 +137,7 @@ export function ImageViewport({
   /**
    * With double-tap zoom on, a tap is reported only after the double-tap window
    * passes without a second one, so double-tapping to zoom never also places,
-   * selects or draws (Google Maps does the same on touch: ~300 ms). At most one
+   * selects or draws (browsers do the same on touch: ~300 ms). At most one
    * tap waits; it is remembered in LOCAL METRES, so it is reported at the spot
    * that was tapped even if the camera has moved since (wheel, +/-, fit).
    * Every tap that is not half of a double-tap is delivered, in order.
@@ -297,11 +297,7 @@ export function ImageViewport({
         {t("imageViewportHint")}
       </span>
       {showControls && (
-        <PlanMapControls
-          map={camera}
-          showLocate={false}
-          className="absolute right-3 bottom-3 z-[3]"
-        >
+        <PlanMapControls map={camera} className="absolute right-3 bottom-3 z-[3]">
           <button
             type="button"
             className={mapControlButtonClass}
