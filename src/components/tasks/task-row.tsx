@@ -49,13 +49,13 @@ export function TaskRow({
       <div className="min-w-0 flex-1">
         <p
           className={cn(
-            "truncate text-[0.95rem] font-medium",
+            "truncate text-base font-medium",
             done && "text-muted-foreground line-through",
           )}
         >
           {task.title}
         </p>
-        <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+        <p className="flex flex-wrap items-center gap-x-2 text-base text-muted-foreground">
           <span>{dateLabel}</span>
           <span>·</span>
           <span>{typeLabel}</span>

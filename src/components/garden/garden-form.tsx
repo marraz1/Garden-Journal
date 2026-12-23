@@ -89,7 +89,7 @@ export function GardenForm({ gardenId, defaults }: GardenFormProps) {
       </Field>
 
       <fieldset className="grid grid-cols-2 gap-3">
-        <legend className="mb-2 text-sm font-medium">{t("gridSize")}</legend>
+        <legend className="mb-2 text-base font-medium">{t("gridSize")}</legend>
         <Field label={t("gridCols")}>
           <Input
             name="gridCols"
@@ -137,9 +137,9 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <Label className="text-sm font-medium">{label}</Label>
+      <Label className="text-base font-medium">{label}</Label>
       {children}
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-base text-destructive">{error}</p>}
     </div>
   );
 }

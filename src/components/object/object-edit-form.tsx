@@ -278,7 +278,7 @@ export function ObjectEditForm({
               value={year}
               onChange={(e) => setYear(e.target.value)}
             />
-            <p id={`${ids}-year-hint`} className="text-sm text-muted-foreground">
+            <p id={`${ids}-year-hint`} className="text-base text-muted-foreground">
               {t("yearHint", { min: PLANTED_YEAR_MIN, max: maxYear })}
             </p>
             {fieldError("year")}
@@ -302,7 +302,7 @@ export function ObjectEditForm({
               {t("unitM")}
             </span>
           </div>
-          <p id={`${ids}-diameter-hint`} className="text-sm text-muted-foreground">
+          <p id={`${ids}-diameter-hint`} className="text-base text-muted-foreground">
             {t("diameterHint", { min: DIAMETER_MIN_M, max: DIAMETER_MAX_M })}
           </p>
           {fieldError("diameter")}
@@ -310,11 +310,11 @@ export function ObjectEditForm({
       )}
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">{t("kindLabel")}</legend>
+        <legend className="mb-2 text-base font-medium">{t("kindLabel")}</legend>
         {kindLocked ? (
           <p className="text-base">
             <span className="font-medium">{tKinds(data.kind)}</span>
-            <span className="block text-sm text-muted-foreground">{t("kindLocked")}</span>
+            <span className="block text-base text-muted-foreground">{t("kindLocked")}</span>
           </p>
         ) : (
           options.map(({ kind: k, status }) => {
@@ -342,7 +342,7 @@ export function ObjectEditForm({
                 <span className="min-w-0 flex-1 text-base">
                   {tKinds(k)}
                   {!selectable && (
-                    <span id={noteId} className="block text-sm text-muted-foreground">
+                    <span id={noteId} className="block text-base text-muted-foreground">
                       {statusText[status]}
                     </span>
                   )}

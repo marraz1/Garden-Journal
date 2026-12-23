@@ -12,7 +12,7 @@ export function TaskObjectTag({ tag }: { tag: TaskTag }) {
   return (
     <p
       data-testid="task-object-tag"
-      className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-sm text-foreground"
+      className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-base text-foreground"
     >
       <Icon className="size-4 shrink-0" style={{ color: def.colorVar }} aria-hidden />
       <span className="truncate">{tag.name ?? tKind(tag.kind)}</span>

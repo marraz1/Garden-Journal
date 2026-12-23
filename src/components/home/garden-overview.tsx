@@ -62,7 +62,10 @@ export function GardenOverview({
         <div className="flex flex-col gap-1 p-4">
           <div className="flex items-center gap-2 text-muted-foreground">
             <MapIcon className="size-4" aria-hidden />
-            <h2 id="home-overview-title" className="text-xs font-semibold tracking-wide uppercase">
+            <h2
+              id="home-overview-title"
+              className="text-base font-semibold tracking-wide uppercase"
+            >
               {t("overviewTitle")}
             </h2>
           </div>

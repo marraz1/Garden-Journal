@@ -61,7 +61,7 @@ export function SignInForm({ callbackUrl }: { callbackUrl: string }) {
           <Label htmlFor="password">{t("password")}</Label>
           <Link
             href="/forgot-password"
-            className="text-sm font-medium text-primary hover:underline"
+            className="text-base font-medium text-primary hover:underline"
           >
             {t("forgotPassword")}
           </Link>

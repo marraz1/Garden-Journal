@@ -25,7 +25,7 @@ export function AuthShell({
 
         {children}
 
-        {footer && <div className="text-center text-sm">{footer}</div>}
+        {footer && <div className="text-center text-base">{footer}</div>}
       </div>
     </main>
   );

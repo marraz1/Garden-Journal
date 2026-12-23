@@ -33,7 +33,7 @@ export function TodayTasks({
         className="-mx-1 flex min-h-11 items-center gap-2 rounded-lg px-1 text-muted-foreground hover:text-foreground"
       >
         <CalendarCheck className="size-4" aria-hidden />
-        <h2 id="home-today-title" className="text-xs font-semibold tracking-wide uppercase">
+        <h2 id="home-today-title" className="text-base font-semibold tracking-wide uppercase">
           {t("todayTasks")}
         </h2>
       </Link>
@@ -49,7 +49,7 @@ export function TodayTasks({
                 <span className="flex flex-wrap items-center gap-x-2">
                   {task.tag && <TaskObjectTag tag={task.tag} />}
                   {task.dueDate < today && (
-                    <span className="mt-1 text-sm font-medium text-destructive">
+                    <span className="mt-1 text-base font-medium text-destructive">
                       {tTasks("overdue")}
                     </span>
                   )}

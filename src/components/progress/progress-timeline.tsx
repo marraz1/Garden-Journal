@@ -89,10 +89,10 @@ export function ProgressTimeline({
                 </Avatar>
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">
+                  <p className="truncate text-base font-medium">
                     {t("by", { name: entry.authorName ?? "" })}
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-base text-muted-foreground">
                     {dateFormatter.format(entry.occurredAt)}
                   </p>
                 </div>
@@ -139,7 +139,7 @@ export function ProgressTimeline({
                 </ul>
               )}
 
-              {entry.note && <p className="text-[0.95rem] whitespace-pre-wrap">{entry.note}</p>}
+              {entry.note && <p className="text-base whitespace-pre-wrap">{entry.note}</p>}
 
               <footer className="flex flex-wrap gap-2">
                 {entry.object && (
