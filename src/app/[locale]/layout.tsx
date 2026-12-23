@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -13,12 +13,25 @@ const geistSans = Geist({
   subsets: ["latin", "latin-ext"],
 });
 
-export const metadata: Metadata = {
-  title: "Sodo žurnalas",
-  description: "Planuokite lysves, sekite darbus ir fiksuokite derlių.",
-  manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "Sodo žurnalas" },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  // Unknown locales 404 in the layout; fall back so metadata never throws first.
+  const resolved = hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
+  const [common, meta] = await Promise.all([
+    getTranslations({ locale: resolved, namespace: "common" }),
+    getTranslations({ locale: resolved, namespace: "meta" }),
+  ]);
+  return {
+    title: common("appName"),
+    description: meta("description"),
+    manifest: "/manifest.webmanifest",
+    appleWebApp: { capable: true, statusBarStyle: "default", title: common("appName") },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [

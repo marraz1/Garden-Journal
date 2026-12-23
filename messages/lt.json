@@ -28,6 +28,10 @@
     "themeSystem": "Sistemos",
     "language": "Kalba"
   },
+  "meta": {
+    "shortName": "Sodas",
+    "description": "Planuokite lysves, sekite darbus ir fiksuokite derlių."
+  },
   "nav": {
     "dashboard": "Pradžia",
     "plan": "Planas",
