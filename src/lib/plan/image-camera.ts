@@ -221,6 +221,12 @@ export interface ImageCamera extends PlanCamera {
   /** Zoom a running animation is heading to (else the current zoom); +/- steps compound from it. */
   getTargetZoom(): number | undefined;
   readonly spec: ImageFrameSpec;
+  /**
+   * Counts every call that moves the view on purpose (drag, pinch, wheel, +/-, fit, pan, zoom).
+   * A viewport resize is not counted. Lets a layer that moved the camera itself tell whether
+   * the user has moved it since.
+   */
+  getInteractionCount(): number;
   /** False until the first {@link ImageCamera.setViewport}; there is nothing to draw before. */
   isReady(): boolean;
   getViewport(): ViewportSize;
@@ -265,6 +271,7 @@ export function createImageCamera(opts: ImageCameraOptions): ImageCamera {
   let limits: ZoomLimits = { min: 0, max: 0, fit: 0 };
   let state: ImageCameraState = { cx: 0, cy: 0, zoom: 0 };
   let frame: number | null = null;
+  let interactions = 0;
   /** Where a running animation is heading; null when idle. */
   let pending: ImageCameraState | null = null;
 
@@ -331,6 +338,7 @@ export function createImageCamera(opts: ImageCameraOptions): ImageCamera {
       return limits.max;
     },
     isReady: () => ready,
+    getInteractionCount: () => interactions,
     getViewport: () => vp,
     getState: () => state,
     getCenter() {
@@ -364,20 +372,24 @@ export function createImageCamera(opts: ImageCameraOptions): ImageCamera {
     },
     fit(animate = true) {
       if (!ready) return;
+      interactions++;
       goTo({ cx: 0, cy: 0, zoom: limits.fit }, animate);
     },
     setZoom(zoom) {
       if (!ready || !Number.isFinite(zoom)) return;
+      interactions++;
       goTo({ ...(pending ?? state), zoom }, true);
     },
     panTo(position) {
       if (!ready) return;
       const [x, y] = toLocal([position.lng, position.lat], IMAGE_GARDEN_ORIGIN);
       if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      interactions++;
       goTo({ ...(pending ?? state), cx: x, cy: y }, true);
     },
     dragBy(dx, dy) {
       if (!ready || !allFinite(dx, dy)) return;
+      interactions++;
       stop();
       set(dragState(state, spec, limits, dx, dy));
     },
@@ -396,11 +408,13 @@ export function createImageCamera(opts: ImageCameraOptions): ImageCamera {
         )
       )
         return;
+      interactions++;
       stop();
       set(pinchState(state, spec, limits, vp, prev, next));
     },
     zoomAround(delta, at, animate = false) {
       if (!ready || !allFinite(delta, at.x, at.y)) return;
+      interactions++;
       const local = screenToLocal(state, vp, at.x, at.y);
       const target = placeAt(spec, limits, vp, state.zoom + delta, local, at);
       if (animate) goTo(target, true);
