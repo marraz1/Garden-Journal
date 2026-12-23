@@ -18,6 +18,19 @@ export function todayInAppZone(now: Date = new Date()): string {
   }).format(now);
 }
 
+/**
+ * Formats an instant as a calendar date in the app zone and the given UI
+ * locale (never the device's). Explicit zone + locale keep server and client
+ * output identical, so there is no hydration mismatch.
+ */
+export function formatAppDate(
+  instant: Date,
+  locale: string,
+  options: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" },
+): string {
+  return new Intl.DateTimeFormat(locale, { ...options, timeZone: APP_TIME_ZONE }).format(instant);
+}
+
 export function addDaysIso(isoDate: string, days: number): string {
   return format(addDays(parseISO(isoDate), days), "yyyy-MM-dd");
 }

@@ -114,7 +114,12 @@ export function BedGrid({ cols, rows, beds, canEdit, onSelect }: BedGridProps) {
         <p className="text-sm text-muted-foreground">{t("dragHint")}</p>
       )}
 
-      <DndContext sensors={sensors} modifiers={[restrictToParentElement]} onDragEnd={handleDragEnd}>
+      <DndContext
+        id="bed-grid"
+        sensors={sensors}
+        modifiers={[restrictToParentElement]}
+        onDragEnd={handleDragEnd}
+      >
         <div
           ref={containerRef}
           className="relative w-full overflow-hidden rounded-2xl border border-border/70 bg-muted/40"

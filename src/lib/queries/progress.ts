@@ -80,7 +80,7 @@ export async function listProgress(
     )
     .leftJoin(plantCatalog, eq(plantCatalog.id, plants.catalogId))
     .where(eq(progressLogs.gardenId, gardenId))
-    .orderBy(desc(progressLogs.occurredAt))
+    .orderBy(desc(progressLogs.occurredAt), desc(progressLogs.createdAt), desc(progressLogs.id))
     .limit(limit);
 
   if (logRows.length === 0) return [];
