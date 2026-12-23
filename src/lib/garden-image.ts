@@ -75,6 +75,32 @@ export function expectedBlobHost(token: string | undefined): string | null {
   return m ? `${m[1].toLowerCase()}.public.blob.vercel-storage.com` : null;
 }
 
+export const discardPendingBackgroundSchema = z.object({
+  url: z.string().max(BACKGROUND_URL_MAX),
+  pathname: z.string().max(BACKGROUND_PATHNAME_MAX),
+});
+
+/**
+ * True only for a file this user's own upload route could have produced:
+ * under `backgrounds/<userId>/`, on the configured store (when known), with the
+ * URL's own path equal to the pathname. Used before deleting a never-saved
+ * upload, so a client can only ever discard its own pending files.
+ */
+export function isOwnBackgroundFile(
+  input: { url: string; pathname: string },
+  userId: string,
+  storeHost: string | null,
+): boolean {
+  const url = normalizeBackgroundUrl(input.url, backgroundPathPrefix(userId));
+  if (!url) return false;
+  const parsed = new URL(url);
+  if (storeHost && parsed.hostname !== storeHost) return false;
+  return (
+    isBackgroundPathAllowed(input.pathname, userId) &&
+    decodeURIComponent(parsed.pathname) === `/${input.pathname}`
+  );
+}
+
 /**
  * Validates a client-supplied background for `userId`.
  *

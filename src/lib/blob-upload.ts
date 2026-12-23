@@ -29,17 +29,10 @@ export type UploadRejection = "badPayload" | "badPath";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isGardenId = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
 
-/**
- * Parses `clientPayload`. A bare, non-JSON string is the legacy progress-photo
- * form (the garden id). Returns null for anything unrecognised.
- */
+/** Parses `clientPayload` (JSON). Returns null for anything unrecognised, including a bare id. */
 export function parseUploadPayload(raw: string | null | undefined): UploadPayload | null {
   if (!raw) return null;
   const trimmed = raw.trim();
-  if (!trimmed.startsWith("{")) {
-    return isGardenId(trimmed) ? { kind: "progress", gardenId: trimmed } : null;
-  }
-
   let data: unknown;
   try {
     data = JSON.parse(trimmed);
