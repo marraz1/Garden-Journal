@@ -472,7 +472,7 @@
     "listEmpty": "Čia bus objektų sąrašas.",
     "listTitle": "Sodo objektai",
     "filters": "Filtruoti pagal tipą",
-    "firstRunTitle": "Sodas sukurtas!",
+    "firstRunTitle": "Planas paruoštas!",
     "firstRunBody": "Bakstelėkite +, kad pažymėtumėte medžius, lysves ir šiltnamį.",
     "firstRunDismiss": "Paslėpti užuominą"
   },
@@ -757,7 +757,7 @@
   },
   "migrate": {
     "bannerTitle": "Naujiena: planas paveikslėlyje",
-    "bannerBody": "Įkelkite sklypo paveikslėlį ir apveskite jį — jūsų {count, plural, one {# lysvė bus perkelta} few {# lysvės bus perkeltos} other {# lysvių bus perkelta}}, jas galėsite pastumti į tikrą vietą.",
+    "bannerBody": "Įkelkite sklypo paveikslėlį ir apveskite jį. {count, plural, =0 {Lysvių dar neturite, todėl nėra ką perkelti.} one {Jūsų # lysvė bus perkelta, ją galėsite pastumti į tikrą vietą.} few {Jūsų # lysvės bus perkeltos, jas galėsite pastumti į tikrą vietą.} other {Jūsų # lysvių bus perkelta, jas galėsite pastumti į tikrą vietą.}}",
     "later": "Vėliau",
     "overlayLabel": "Senas planas žemėlapyje",
     "blockLabel": "Seno plano blokas",
