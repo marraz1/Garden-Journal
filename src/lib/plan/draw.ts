@@ -78,6 +78,36 @@ export interface DrawDraft {
   dirty: boolean;
 }
 
+/** Where an image garden's new rectangle may start (local metres, centred on the picture). */
+export interface StartFit {
+  /** Half extents of the picture. */
+  picture?: { halfW: number; halfH: number };
+  /** The part of the picture on screen and clear of the bottom sheet. */
+  visible?: { minX: number; maxX: number; minY: number; maxY: number };
+}
+
+/**
+ * One axis of the start centre: the rectangle (`size` long) must lie inside the
+ * picture and, when possible, inside the visible span too. The picture wins
+ * when the two cannot both hold (Save would be refused otherwise).
+ */
+export function fitAxis(
+  c: number,
+  size: number,
+  half: number,
+  visible?: readonly [number, number],
+): number {
+  const room = Math.max(0, half - size / 2);
+  let v = c;
+  if (visible) {
+    const lo = visible[0] + size / 2;
+    const hi = visible[1] - size / 2;
+    // A span narrower than the shape: aim at its middle.
+    v = lo <= hi ? clamp(v, lo, hi) : (visible[0] + visible[1]) / 2;
+  }
+  return clamp(v, -room, room);
+}
+
 /**
  * A new draft. `centre` is where a rectangle starts; `pxPerM` (when known)
  * scales the default size up so the rectangle is comfortably handleable at
@@ -87,6 +117,7 @@ export function newDraft(
   kind: ObjectKind,
   centre: readonly [number, number],
   pxPerM?: number,
+  fit?: StartFit,
 ): DrawDraft | null {
   const cls = drawClassOf(kind);
   if (!cls) return null;
@@ -98,18 +129,32 @@ export function newDraft(
         ? Math.max(1, MIN_RECT_SCREEN_PX / (w0 * pxPerM))
         : 1;
     const half = (COORD_LIMIT_M - 1) as number;
-    rect = {
-      type: "rect",
-      x: cm(clamp(centre[0], -half, half)),
-      y: cm(clamp(centre[1], -half, half)),
-      w: clampSide(Math.round(w0 * grow * 2) / 2),
-      h: clampSide(Math.round(h0 * grow * 2) / 2),
-      rot: 0,
-    };
+    let w = clampSide(Math.round(w0 * grow * 2) / 2);
+    let h = clampSide(Math.round(h0 * grow * 2) / 2);
+    let x = clamp(centre[0], -half, half);
+    let y = clamp(centre[1], -half, half);
+    if (fit?.picture) {
+      // An image garden refuses anything that leaves the picture: start inside it.
+      // Rounded INWARD: nearest-cm rounding can cross the edge by 5 mm, past the server's 1 mm slack.
+      w = Math.max(MIN_RECT_SIDE_M, floorCm(Math.min(w, 2 * fit.picture.halfW)));
+      h = Math.max(MIN_RECT_SIDE_M, floorCm(Math.min(h, 2 * fit.picture.halfH)));
+      x = towardZeroCm(
+        fitAxis(x, w, fit.picture.halfW, fit.visible && [fit.visible.minX, fit.visible.maxX]),
+      );
+      y = towardZeroCm(
+        fitAxis(y, h, fit.picture.halfH, fit.visible && [fit.visible.minY, fit.visible.maxY]),
+      );
+      rect = { type: "rect", x, y, w, h, rot: 0 };
+    } else {
+      rect = { type: "rect", x: cm(x), y: cm(y), w, h, rot: 0 };
+    }
   }
   return { cls, rect, points: [], name: "", dirty: false };
 }
 
+/** Down to a whole centimetre (the epsilon keeps 2.3 from becoming 2.29). */
+const floorCm = (n: number) => Math.floor(n * 100 + 1e-9) / 100;
+const towardZeroCm = (n: number) => Math.sign(n) * floorCm(Math.abs(n));
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const clampSide = (n: number) => cm(clamp(n, MIN_RECT_SIDE_M, MAX_SIZE_M));
 

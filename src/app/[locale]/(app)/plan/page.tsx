@@ -84,6 +84,10 @@ async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) 
           canEdit={can(role, "editContent")}
           origin={IMAGE_PLAN_ORIGIN}
           initialCamera={{ center: surface.center, zoom: surface.zoom, heading: 0 }}
+          pictureM={{
+            widthM: surface.image.widthPx * surface.image.mpp,
+            heightM: surface.image.heightPx * surface.image.mpp,
+          }}
         />
       </PlanShell>
     );

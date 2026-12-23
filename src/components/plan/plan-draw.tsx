@@ -223,7 +223,7 @@ export function PlanDraw({
         <p
           role="alert"
           data-testid="draw-problem"
-          className="pointer-events-auto absolute top-[8.5rem] right-16 left-3 max-h-[5.5rem] overflow-y-auto rounded-2xl border border-destructive/50 glass p-3 text-base text-destructive"
+          className="pointer-events-auto absolute top-[8.5rem] right-16 left-3 z-30 max-h-[30%] overflow-y-auto rounded-2xl border border-destructive/50 glass p-3 text-base text-destructive"
         >
           {problem}
         </p>

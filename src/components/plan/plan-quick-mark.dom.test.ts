@@ -284,6 +284,51 @@ describe("saving", () => {
     expect(q('[data-testid="quick-mark-bar"]')).toBeNull();
   });
 
+  it("ignores a map tap while Done is saving, so the count matches what was saved", async () => {
+    let release!: (v: unknown) => void;
+    createObjects.mockImplementation(
+      (_g: string, items: unknown[]) =>
+        new Promise((resolve) => {
+          release = () => resolve({ ok: true, data: { ids: items.map((_, i) => `s${i}`) } });
+        }),
+    );
+    await render();
+    await tapMap(1);
+    await tapMap(2);
+    await press("Done");
+    await tapMap(5); // during the save
+    await press("Mark at the map centre"); // the crosshair button too
+    expect(count()).toContain("Marked 2");
+    await act(async () => release(undefined));
+    expect(createObjects).toHaveBeenCalledTimes(1);
+    expect((createObjects.mock.calls[0][1] as unknown[]).length).toBe(2);
+  });
+
+  it("takes taps again after a failed save", async () => {
+    createObjects.mockResolvedValueOnce({ ok: false, error: "generic" });
+    await render();
+    await tapMap(1);
+    await press("Done");
+    await tapMap(2);
+    expect(count()).toContain("Marked 2");
+  });
+
+  it("keeps the bar readable at 375 px: nothing is cut off or scrolls sideways", async () => {
+    await render();
+    const bar = q('[data-testid="quick-mark-bar"]')!;
+    expect(bar.querySelectorAll(".truncate")).toHaveLength(0);
+    const types = q('[data-testid="quick-mark-types"]')!;
+    expect(types.querySelector(".overflow-x-auto")).toBeNull();
+    expect(types.querySelector(".flex-wrap")).not.toBeNull();
+    // The hint sits in the same flow column as the bar: a wrapping count pushes it down, nothing covers it.
+    const hint = q('[data-testid="quick-mark-top"]')!.children[1] as HTMLElement;
+    expect(hint.contains(bar)).toBe(false);
+    expect(hint.parentElement).toBe(bar.parentElement);
+    expect(bar.className).not.toMatch(/\babsolute\b/);
+    expect(hint.className).not.toMatch(/\babsolute\b/);
+    expect(button("Mark at the map centre").className).toContain("shrink-0");
+  });
+
   it("Done with nothing marked just leaves", async () => {
     await render();
     await press("Done");
