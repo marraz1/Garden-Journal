@@ -119,10 +119,10 @@ export function PlanList({ objects, info, gardenAreaM2, visibleKinds: kindsProp 
             </button>
           )}
         </div>
-        <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+        <p role="status" aria-live="polite" className="text-base text-muted-foreground">
           {items.length === 0 ? "" : t("resultCount", { count: matches.length })}
         </p>
-        {visibleKinds && <p className="text-sm text-muted-foreground">{t("filteredNote")}</p>}
+        {visibleKinds && <p className="text-base text-muted-foreground">{t("filteredNote")}</p>}
       </div>
 
       <dl
