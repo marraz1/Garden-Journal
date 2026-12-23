@@ -251,7 +251,9 @@ export async function listPlanObjectInfo(
         ne(plants.status, "removed"),
         or(eq(beds.gardenId, gardenId), eq(gardenObjects.gardenId, gardenId)),
       ),
-    );
+    )
+    // Deterministic order: species and varieties are listed in first-seen order.
+    .orderBy(plants.createdAt, plants.id);
   for (const r of inside) {
     if (!r.ownerId) continue;
     if (r.nameLt || r.nameEn) addSpecies(r.ownerId, r);
