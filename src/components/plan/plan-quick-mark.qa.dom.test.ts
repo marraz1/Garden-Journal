@@ -215,6 +215,9 @@ describe("QA V2-18", () => {
     expect(types.className).not.toContain("bottom-0");
     const err = container.querySelector('[data-testid="quick-mark-error"]')!;
     expect(err.className).toContain("mr-[3.25rem]");
-    expect(err.className).toContain("max-h-");
+    // z-30 keeps it above the map controls; the cap keeps a long message from covering the map.
+    expect(err.className).toMatch(/\bz-30\b/);
+    expect(err.className).toContain("max-h-[30vh]");
+    expect(err.className).toContain("overflow-y-auto");
   });
 });

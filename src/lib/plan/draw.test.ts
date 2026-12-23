@@ -7,6 +7,7 @@ import { isLocalRingSelfIntersecting } from "@/lib/geo";
 import { MAX_GEOMETRY_POINTS } from "@/lib/validation";
 import {
   addPoint,
+  measuredBand,
   cleanName,
   draftAsObject,
   draftGeometry,
@@ -366,5 +367,19 @@ describe("collinear corners and the first point", () => {
       [4, 3],
     ]);
     expect(addPoint(d, 0.01, 0.01).refused).toBe("tooClose");
+  });
+});
+
+describe("measuredBand", () => {
+  it("is the span between the lowest top element and the sheet, inset by the margin", () => {
+    expect(measuredBand(667, [112, 160], 300, 28)).toEqual({ top: 188, bottom: 272 });
+  });
+  it("is null when something is missing, not finite, outside the layer or too thin", () => {
+    expect(measuredBand(667, [], 300, 28)).toBeNull();
+    expect(measuredBand(667, [100], null, 28)).toBeNull();
+    expect(measuredBand(667, [Number.NaN], 300, 28)).toBeNull();
+    expect(measuredBand(0, [100], 300, 28)).toBeNull();
+    expect(measuredBand(667, [100], 700, 28)).toBeNull();
+    expect(measuredBand(667, [100], 150, 28)).toBeNull();
   });
 });

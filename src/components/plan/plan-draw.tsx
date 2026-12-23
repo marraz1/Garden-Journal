@@ -228,7 +228,10 @@ export function PlanDraw({
           {problem}
         </p>
       ) : (
-        <p className="pointer-events-none absolute top-[8.5rem] right-16 left-3 rounded-2xl border border-border/70 glass px-3 py-2 text-base">
+        <p
+          data-testid="draw-hint"
+          className="pointer-events-none absolute top-[8.5rem] right-16 left-3 rounded-2xl border border-border/70 glass px-3 py-2 text-base"
+        >
           {hint}
         </p>
       )}

@@ -86,6 +86,30 @@ export interface StartFit {
   visible?: { minX: number; maxX: number; minY: number; maxY: number };
 }
 
+/** Smallest measured band (px) worth trusting: anything thinner means the rects were not real. */
+const MIN_BAND_PX = 40;
+
+/**
+ * The part of the layer (px from its top) clear of the draw chrome: below the
+ * lowest of the top bar / hint, above the bottom sheet, each with `margin` so
+ * the rectangle's handles stay clear too. Null when a measurement is missing,
+ * outside the layer or leaves no usable band (e.g. layout not done yet), so the
+ * caller falls back to its estimate.
+ */
+export function measuredBand(
+  layerH: number,
+  topBottoms: readonly number[],
+  sheetTop: number | null,
+  margin: number,
+): { top: number; bottom: number } | null {
+  if (!(layerH > 0) || topBottoms.length === 0 || sheetTop === null) return null;
+  if (![...topBottoms, sheetTop].every(Number.isFinite)) return null;
+  const top = Math.max(...topBottoms) + margin;
+  const bottom = sheetTop - margin;
+  if (top < 0 || bottom > layerH || bottom - top < MIN_BAND_PX) return null;
+  return { top, bottom };
+}
+
 /**
  * One axis of the start centre: the rectangle (`size` long) must lie inside the
  * picture and, when possible, inside the visible span too. The picture wins
