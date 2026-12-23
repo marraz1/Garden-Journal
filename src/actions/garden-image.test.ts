@@ -100,7 +100,11 @@ vi.mock("@/db", () => {
   };
 });
 
-import { createGardenFromImage, updateGardenBackground } from "@/actions/garden-image";
+import {
+  createGardenFromImage,
+  discardPendingBackground,
+  updateGardenBackground,
+} from "@/actions/garden-image";
 import { deleteGarden } from "@/actions/gardens";
 import { GardenNotFoundError, ForbiddenError } from "@/lib/guards";
 import { pixelToLngLat } from "@/lib/image-plan";
@@ -397,5 +401,39 @@ describe("deleteGarden cleans up the background blob (M26)", () => {
     h.dbQueue = [[{ backgroundUrl: OLD, backgroundPathname: "backgrounds/u1/old.webp" }]];
     expect((await deleteGarden("g1")).ok).toBe(true);
     warn.mockRestore();
+  });
+});
+
+describe("discardPendingBackground", () => {
+  const own = {
+    url: "https://abc123.public.blob.vercel-storage.com/backgrounds/u1/pending.webp",
+    pathname: "backgrounds/u1/pending.webp",
+  };
+  it("deletes the caller's own unreferenced pending file", async () => {
+    h.stillUsed = false;
+    const res = await discardPendingBackground(own);
+    expect(res.ok).toBe(true);
+    expect(h.del).toHaveBeenCalledWith(own.url);
+  });
+  it("keeps a file a garden already references", async () => {
+    h.stillUsed = true;
+    expect((await discardPendingBackground(own)).ok).toBe(true);
+    expect(h.del).not.toHaveBeenCalled();
+  });
+  it("ignores another user's file and junk without revealing anything", async () => {
+    h.stillUsed = false;
+    const foreign = {
+      url: own.url.replace("/u1/", "/u2/"),
+      pathname: "backgrounds/u2/pending.webp",
+    };
+    expect((await discardPendingBackground(foreign)).ok).toBe(true);
+    expect((await discardPendingBackground({ nope: 1 })).ok).toBe(true);
+    expect(h.del).not.toHaveBeenCalled();
+  });
+  it("requires a session", async () => {
+    const { AuthError } = await import("@/lib/guards");
+    h.requireUser.mockRejectedValue(new AuthError());
+    expect(await discardPendingBackground(own)).toMatchObject({ ok: false });
+    expect(h.del).not.toHaveBeenCalled();
   });
 });

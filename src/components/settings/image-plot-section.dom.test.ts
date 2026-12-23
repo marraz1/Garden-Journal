@@ -17,6 +17,7 @@ const h = vi.hoisted(() => ({
   refresh: vi.fn(),
   updateBoundary: vi.fn(),
   updateBackground: vi.fn(),
+  discard: vi.fn(),
   upload: vi.fn(),
   prepare: vi.fn(),
   toastSuccess: vi.fn(),
@@ -26,7 +27,10 @@ const h = vi.hoisted(() => ({
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ refresh: h.refresh }) }));
 vi.mock("sonner", () => ({ toast: { success: h.toastSuccess, error: vi.fn() } }));
 vi.mock("@/actions/gardens", () => ({ updateGardenBoundary: h.updateBoundary }));
-vi.mock("@/actions/garden-image", () => ({ updateGardenBackground: h.updateBackground }));
+vi.mock("@/actions/garden-image", () => ({
+  updateGardenBackground: h.updateBackground,
+  discardPendingBackground: h.discard,
+}));
 vi.mock("@/lib/background-upload", () => ({ uploadBackgroundImage: h.upload }));
 vi.mock("@/lib/images", () => ({
   prepareBackgroundImage: h.prepare,
@@ -87,6 +91,7 @@ beforeEach(() => {
   h.refresh.mockReset();
   h.toastSuccess.mockReset();
   h.updateBoundary.mockReset().mockResolvedValue({ ok: true, data: undefined });
+  h.discard.mockReset().mockResolvedValue({ ok: true });
   h.updateBackground.mockReset().mockResolvedValue({ ok: true, data: undefined });
   h.upload.mockReset().mockResolvedValue({
     url: "https://abc.public.blob.vercel-storage.com/backgrounds/u1/new.webp",
@@ -451,6 +456,31 @@ describe("replace picture (AC2, AC4 wiring)", () => {
     await click(btn("Save"));
     await click(btn("Save"));
     expect(h.upload).toHaveBeenCalledTimes(2);
+  });
+
+  it("discards the uploaded file when a different picture is picked after a refusal", async () => {
+    h.updateBackground.mockResolvedValueOnce({ ok: false, error: "backgroundTooSmall" });
+    await toConfirm();
+    await click(btn("Save"));
+    expect(h.upload).toHaveBeenCalledTimes(1);
+    expect(h.discard).not.toHaveBeenCalled();
+    await click(btn("Back"));
+    await click(btn("Back"));
+    await chooseFile();
+    expect(h.discard).toHaveBeenCalledTimes(1);
+    expect(h.discard).toHaveBeenCalledWith({
+      url: "https://abc.public.blob.vercel-storage.com/backgrounds/u1/new.webp",
+      pathname: "backgrounds/u1/new.webp",
+    });
+  });
+
+  it("does not discard anything when nothing was uploaded", async () => {
+    await toConfirm();
+    await click(btn("Back"));
+    await click(btn("Back"));
+    await chooseFile();
+    expect(h.upload).not.toHaveBeenCalled();
+    expect(h.discard).not.toHaveBeenCalled();
   });
 
   it("reports a failed upload and writes nothing", async () => {

@@ -1,7 +1,21 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 import { decideUpload, parseUploadPayload } from "@/lib/blob-upload";
-import { AuthError, ForbiddenError, requireGardenAccess, requireUser } from "@/lib/guards";
+import {
+  AuthError,
+  ForbiddenError,
+  GardenNotFoundError,
+  requireGardenAccess,
+  requireUser,
+} from "@/lib/guards";
+
+/** GardenNotFoundError extends ForbiddenError, so it must be tested first. */
+function statusFor(error: unknown): number {
+  if (error instanceof AuthError) return 401;
+  if (error instanceof GardenNotFoundError) return 404;
+  if (error instanceof ForbiddenError) return 403;
+  return 400;
+}
 
 /**
  * Issues short-lived client tokens so photos go straight from the phone to the
@@ -9,8 +23,12 @@ import { AuthError, ForbiddenError, requireGardenAccess, requireUser } from "@/l
  * weak mobile connection.
  *
  * `clientPayload` is JSON: `{kind:"progress", gardenId}` or
- * `{kind:"background", gardenId?}` (a bare garden id is the legacy progress
- * form). The payload is untrusted: identity always comes from the session.
+ * `{kind:"background", gardenId?}`. The payload is untrusted: identity always
+ * comes from the session.
+ *
+ * Status codes: 401 no session, 404 not a member (or unknown garden, never
+ * revealing which), 403 member without the role, 400 everything else. Bodies
+ * stay the generic guard messages.
  */
 export async function POST(request: Request): Promise<NextResponse> {
   try {
@@ -50,7 +68,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     if (!known) console.error("[blob-upload]", error);
     return NextResponse.json(
       { error: known ? (error as Error).message : "Upload failed" },
-      { status: 400 },
+      { status: statusFor(error) },
     );
   }
 }

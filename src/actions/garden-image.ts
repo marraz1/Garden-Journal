@@ -11,7 +11,9 @@ import { ACTIVE_GARDEN_COOKIE } from "@/lib/gardens";
 import { computeBoundary } from "@/lib/garden-boundary";
 import {
   createGardenFromImageSchema,
+  discardPendingBackgroundSchema,
   expectedBlobHost,
+  isOwnBackgroundFile,
   geometriesFitFrame,
   linkV1PlanToImageSchema,
   toLngLatRing,
@@ -314,5 +316,27 @@ export async function linkV1PlanToImage(
 
     revalidatePath("/", "layout");
     return result;
+  });
+}
+
+/**
+ * Best-effort cleanup of a background the wizard uploaded but never saved
+ * (the user picked a different picture after a failed save). Only the caller's
+ * own `backgrounds/<userId>/` files are touched, and a file a garden already
+ * references is kept (`deleteBackgroundBlob`). Anything else is ignored, so the
+ * response never says whether a file exists. No schema, so a file abandoned by
+ * closing the tab is NOT covered (see the follow-up in #169).
+ */
+export async function discardPendingBackground(input: unknown): Promise<ActionResult> {
+  return withAction(async () => {
+    const user = await requireUser();
+    const parsed = discardPendingBackgroundSchema.safeParse(input);
+    if (
+      parsed.success &&
+      isOwnBackgroundFile(parsed.data, user.id, expectedBlobHost(process.env.BLOB_READ_WRITE_TOKEN))
+    ) {
+      await deleteBackgroundBlob(parsed.data.url, parsed.data.pathname);
+    }
+    return ok();
   });
 }

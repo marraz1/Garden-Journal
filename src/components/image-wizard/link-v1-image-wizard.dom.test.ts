@@ -12,11 +12,15 @@ import lt from "../../../messages/lt.json";
 
 const h = vi.hoisted(() => ({
   link: vi.fn(),
+  discard: vi.fn(),
   upload: vi.fn(),
   replace: vi.fn(),
   prepare: vi.fn(),
 }));
-vi.mock("@/actions/garden-image", () => ({ linkV1PlanToImage: h.link }));
+vi.mock("@/actions/garden-image", () => ({
+  linkV1PlanToImage: h.link,
+  discardPendingBackground: h.discard,
+}));
 vi.mock("@/lib/background-upload", () => ({ uploadBackgroundImage: h.upload }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ replace: h.replace, refresh: vi.fn() }),
@@ -57,6 +61,7 @@ beforeEach(() => {
     toJSON() {},
   });
   h.link.mockReset().mockResolvedValue({ ok: true, data: { linked: 2 } });
+  h.discard.mockReset().mockResolvedValue({ ok: true });
   h.upload.mockReset().mockResolvedValue({
     url: "https://abc.public.blob.vercel-storage.com/backgrounds/u1/x.webp",
     pathname: "backgrounds/u1/x.webp",
@@ -137,6 +142,33 @@ async function toPlacement() {
   await next();
   await next();
 }
+
+describe("pending upload cleanup (#169)", () => {
+  it("discards the uploaded file when a different picture is picked after a failed save", async () => {
+    h.link.mockResolvedValueOnce({ ok: false, error: "alreadyLinked" });
+    await toPlacement();
+    await click(byText("Save"));
+    expect(h.upload).toHaveBeenCalledTimes(1);
+    expect(h.discard).not.toHaveBeenCalled();
+    await click(byText("Back"));
+    await click(byText("Back"));
+    await click(byText("Back"));
+    await chooseFile();
+    expect(h.discard).toHaveBeenCalledTimes(1);
+    expect(h.discard).toHaveBeenCalledWith({
+      url: "https://abc.public.blob.vercel-storage.com/backgrounds/u1/x.webp",
+      pathname: "backgrounds/u1/x.webp",
+    });
+  });
+
+  it("does not discard anything when nothing was uploaded", async () => {
+    await mount();
+    await chooseFile();
+    await chooseFile();
+    expect(h.upload).not.toHaveBeenCalled();
+    expect(h.discard).not.toHaveBeenCalled();
+  });
+});
 
 describe("V1 plan link on a picture, end to end with no Google (AC1)", () => {
   it("picture -> scale -> outline -> place -> link", async () => {

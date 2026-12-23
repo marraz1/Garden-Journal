@@ -4,7 +4,7 @@ import { ArrowLeftIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { updateGardenBackground } from "@/actions/garden-image";
+import { discardPendingBackground, updateGardenBackground } from "@/actions/garden-image";
 import { ImageStep } from "@/components/image-wizard/image-step";
 import { ScaleStep } from "@/components/image-wizard/scale-step";
 import { Button } from "@/components/ui/button";
@@ -197,6 +197,8 @@ export function ImageBackgroundSheet({
   function onImage(next: PreparedBackground) {
     // A different picture invalidates everything measured on the old one.
     setPicked(next);
+    // A picture uploaded for a failed save is now orphaned: drop it (best effort).
+    if (uploaded) void discardPendingBackground(uploaded).catch(() => {});
     setUploaded(null);
     setLine(defaultReferenceLine({ widthPx: next.widthPx, heightPx: next.heightPx }));
     setMode("line");

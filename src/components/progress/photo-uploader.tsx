@@ -6,6 +6,7 @@ import { upload } from "@vercel/blob/client";
 import { Camera, ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import type { UploadPayload } from "@/lib/blob-upload";
 import { prepareImage } from "@/lib/images";
 import { MAX_PROGRESS_PHOTOS as MAX_PHOTOS } from "@/lib/validation";
 
@@ -72,7 +73,7 @@ export function PhotoUploader({
         const blob = await upload(`gardens/${gardenId}/${id}.jpg`, prepared.file, {
           access: "public",
           handleUploadUrl: "/api/blob/upload",
-          clientPayload: gardenId,
+          clientPayload: JSON.stringify({ kind: "progress", gardenId } satisfies UploadPayload),
           onUploadProgress: ({ percentage }) => {
             setDrafts((current) =>
               current.map((draft) =>
