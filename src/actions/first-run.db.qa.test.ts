@@ -94,7 +94,7 @@ describe.skipIf(!enabled)("V2-23 first run on a real new garden (dev branch)", (
       const objs = await listPlanObjects(gardenId);
       return {
         kinds: objs.map((o) => o.kind),
-        show: shouldShowFirstRun(objs, can(roles[who], "editContent")),
+        show: shouldShowFirstRun(objs, can(roles[who], "editContent"), true),
       };
     };
 

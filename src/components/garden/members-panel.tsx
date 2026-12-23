@@ -98,7 +98,7 @@ export function MembersPanel({
               >
                 <Avatar className="size-10">
                   {member.image && <AvatarImage src={member.image} alt="" />}
-                  <AvatarFallback>
+                  <AvatarFallback className="text-base">
                     {(member.name ?? member.email ?? "?").charAt(0).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
@@ -129,7 +129,9 @@ export function MembersPanel({
                     </SelectContent>
                   </Select>
                 ) : (
-                  <Badge variant="secondary">{roleLabel(member.role)}</Badge>
+                  <Badge variant="secondary" className="h-auto min-h-6 text-base">
+                    {roleLabel(member.role)}
+                  </Badge>
                 )}
 
                 {canManage && !isSelf && member.role !== "owner" && (
@@ -200,7 +202,9 @@ export function MembersPanel({
                   key={invite.id}
                   className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/70 bg-card p-3"
                 >
-                  <Badge variant="secondary">{roleLabel(invite.role)}</Badge>
+                  <Badge variant="secondary" className="h-auto min-h-6 text-base">
+                    {roleLabel(invite.role)}
+                  </Badge>
                   <span className="text-base text-muted-foreground">
                     {t("expiresAt", { date: invite.expiresAt.toLocaleDateString() })} ·{" "}
                     {t("usesLeft", { count: invite.maxUses - invite.useCount })}
