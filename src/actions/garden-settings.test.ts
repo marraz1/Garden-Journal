@@ -30,7 +30,7 @@ vi.mock("@/db", () => ({
   },
 }));
 
-import { updateGardenSettings, updatePlanRotation } from "@/actions/garden-settings";
+import { updateGardenSettings } from "@/actions/garden-settings";
 import { ForbiddenError, GardenNotFoundError } from "@/lib/guards";
 
 beforeEach(() => {
@@ -81,21 +81,5 @@ describe("updateGardenSettings", () => {
     expect(await updateGardenSettings("g1", { name: "A", address: "", mapVeil: 5 })).toMatchObject({
       error: "notFound",
     });
-  });
-});
-
-describe("updatePlanRotation", () => {
-  it("requires manageGarden and stores a normalised bearing", async () => {
-    expect((await updatePlanRotation("g1", { bearingDeg: -90 })).ok).toBe(true);
-    expect(h.requireGardenAccess).toHaveBeenCalledWith("g1", "manageGarden");
-    expect(h.set).toEqual({ bearingDeg: 270 });
-  });
-  it("rejects bad input and denied roles", async () => {
-    expect(await updatePlanRotation("g1", { bearingDeg: "x" })).toMatchObject({ ok: false });
-    h.requireGardenAccess.mockRejectedValue(new ForbiddenError());
-    expect(await updatePlanRotation("g1", { bearingDeg: 90 })).toMatchObject({
-      error: "forbidden",
-    });
-    expect(h.set).toBeNull();
   });
 });

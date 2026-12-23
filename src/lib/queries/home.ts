@@ -5,7 +5,7 @@ import { beds, gardenObjects, plantCatalog, plants, tasks } from "@/db/schema";
 import { todayInAppZone } from "@/lib/dates";
 import { requireGardenAccess } from "@/lib/guards";
 import { can } from "@/lib/permissions";
-import { resolvePlanCamera } from "@/lib/plan/camera";
+import { hasPlanSurface } from "@/lib/plan/image-garden";
 import { monthWindow, boundaryToLocal } from "@/lib/object-page";
 import {
   buildOverviewSketch,
@@ -128,7 +128,7 @@ export async function getHomeData(gardenId: string, locale: string): Promise<Hom
       ),
   ]);
 
-  const isV2 = garden !== null && resolvePlanCamera(garden) !== null;
+  const isV2 = garden !== null && hasPlanSurface(garden);
   const origin =
     garden && garden.originLat !== null && garden.originLng !== null
       ? { lat: garden.originLat, lng: garden.originLng }

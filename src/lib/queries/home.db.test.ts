@@ -377,7 +377,9 @@ describe.skipIf(!enabled)("getHomeData against the Neon dev branch", () => {
     expect(d1.areaM2).toBeNull();
     const origin = await newGarden("origin", false, { originLat: 54.7, originLng: 25.3 });
     const d2 = await home.getHomeData(origin, "en");
-    console.log("ORIGIN-ONLY isV2", d2.isV2, "sketch", d2.sketch);
+    // No boundary means the plan shows the V1 grid, so the home page agrees (hasPlanSurface).
+    expect(d2.isV2).toBe(false);
+    expect(d2.sketch).toBeNull();
   }, 60_000);
 
   it("thousands of objects: sketch size and time", async () => {

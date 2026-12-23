@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   boundaryPayload,
-  normalizeBearing,
-  planRotationSchema,
   ringFromStoredBoundary,
-  rotateBearing,
   sameRing,
   settingsPlotKind,
   updateGardenSettingsSchema,
@@ -15,26 +12,6 @@ const open = [
   [25.2802, 54.68],
   [25.2802, 54.6802],
 ] as const;
-
-describe("bearing", () => {
-  it("normalises into [0, 360)", () => {
-    expect(normalizeBearing(-90)).toBe(270);
-    expect(normalizeBearing(360)).toBe(0);
-    expect(normalizeBearing(725)).toBe(5);
-    expect(normalizeBearing(Number.NaN)).toBe(0);
-  });
-  it("rotates in quarter turns and wraps", () => {
-    expect(rotateBearing(0, -90)).toBe(270);
-    expect(rotateBearing(270, 90)).toBe(0);
-    expect(rotateBearing(null, 90)).toBe(90);
-  });
-  it("schema rounds, wraps and rejects non-finite", () => {
-    expect(planRotationSchema.parse({ bearingDeg: -90 }).bearingDeg).toBe(270);
-    expect(planRotationSchema.parse({ bearingDeg: 359.99 }).bearingDeg).toBe(0);
-    expect(planRotationSchema.safeParse({ bearingDeg: Infinity }).success).toBe(false);
-    expect(planRotationSchema.safeParse({ bearingDeg: "90" }).success).toBe(false);
-  });
-});
 
 describe("updateGardenSettingsSchema", () => {
   const ok = { name: " Sodas ", address: " Vilnius ", mapVeil: 55 };

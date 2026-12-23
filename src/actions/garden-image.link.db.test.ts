@@ -7,13 +7,16 @@
  *   RUN_DB_TESTS=1 node --env-file=.env.local ./node_modules/vitest/vitest.mjs run src/actions/garden-image.link.db.test.ts
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 
-const h = vi.hoisted(() => ({ session: null as { user: { id: string } } | null }));
+const h = vi.hoisted(() => ({
+  session: null as { user: { id: string } } | null,
+  cookieSet: vi.fn(),
+}));
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ set: vi.fn(), get: () => undefined, delete: vi.fn() }),
+  cookies: async () => ({ set: h.cookieSet, get: () => undefined, delete: vi.fn() }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ auth: async () => h.session }));
@@ -24,10 +27,15 @@ const enabled =
 const TAG = `img09-${Date.now().toString(36)}`;
 
 describe.skipIf(!enabled)("linkV1PlanToImage against the Neon dev branch", () => {
+  // Remote dev branch: a cold start or a slow round trip must not look like a failure.
+  vi.setConfig({ testTimeout: 60_000 });
   let db: typeof import("@/db").db;
   let S: typeof import("@/db/schema");
   let A: typeof import("@/actions/garden-image");
   let P: typeof import("@/lib/image-plan");
+  let O: typeof import("@/actions/objects");
+  let B: typeof import("@/actions/beds");
+  let M: typeof import("@/actions/migrate");
   const userIds: Record<string, string> = {};
   const gardenIds: string[] = [];
   let host = "";
@@ -93,6 +101,9 @@ describe.skipIf(!enabled)("linkV1PlanToImage against the Neon dev branch", () =>
         title: `${TAG}-task`,
         dueDate: "2026-06-01",
       });
+      await db
+        .insert(S.progressLogs)
+        .values({ gardenId: g.id, bedId: b.id, authorId: userIds.owner, note: `${TAG}-log` });
     }
     return { gardenId: g.id, bedIds: bedRows.map((b) => b.id) };
   }
@@ -100,7 +111,7 @@ describe.skipIf(!enabled)("linkV1PlanToImage against the Neon dev branch", () =>
     (await db.select().from(S.gardens).where(eq(S.gardens.id, id)).limit(1))[0];
   async function contentCounts(gardenId: string) {
     const r = await db.execute(
-      sql`select (select count(*)::int from plant p join bed b on b.id=p.bed_id where b.garden_id=${gardenId}) plants, (select count(*)::int from task where garden_id=${gardenId}) tasks`,
+      sql`select (select count(*)::int from plant p join bed b on b.id=p.bed_id where b.garden_id=${gardenId}) plants, (select count(*)::int from task where garden_id=${gardenId}) tasks, (select count(*)::int from progress_log where garden_id=${gardenId}) logs`,
     );
     return r.rows[0];
   }
@@ -110,6 +121,9 @@ describe.skipIf(!enabled)("linkV1PlanToImage against the Neon dev branch", () =>
     S = await import("@/db/schema");
     A = await import("@/actions/garden-image");
     P = await import("@/lib/image-plan");
+    O = await import("@/actions/objects");
+    B = await import("@/actions/beds");
+    M = await import("@/actions/migrate");
     const { expectedBlobHost } = await import("@/lib/garden-image");
     host =
       expectedBlobHost(process.env.BLOB_READ_WRITE_TOKEN) ??
@@ -206,4 +220,132 @@ describe.skipIf(!enabled)("linkV1PlanToImage against the Neon dev branch", () =>
     const bedRows = await db.select().from(S.beds).where(inArray(S.beds.id, bedIds));
     expect(bedRows.every((b) => b.objectId === null)).toBe(true);
   });
+
+  async function linked(n: number) {
+    const s = await seed(n);
+    as("owner");
+    expect((await A.linkV1PlanToImage(s.gardenId, input())).ok).toBe(true);
+    const bedRows = await db.select().from(S.beds).where(inArray(S.beds.id, s.bedIds));
+    return { ...s, objectIds: s.bedIds.map((id) => bedRows.find((b) => b.id === id)!.objectId!) };
+  }
+
+  it("deleteObject on a linked bed unlinks it and keeps plants, tasks and logs", async () => {
+    const { gardenId, bedIds, objectIds } = await linked(5);
+    const before = await contentCounts(gardenId);
+    expect(before).toEqual({ plants: 2, tasks: 2, logs: 2 });
+    as("editor");
+    expect(await O.deleteObject(gardenId, objectIds[0])).toMatchObject({ ok: true });
+    expect(await contentCounts(gardenId)).toEqual(before);
+    const [bed] = await db.select().from(S.beds).where(eq(S.beds.id, bedIds[0]));
+    expect(bed.objectId).toBeNull();
+    expect(bed.objectKind).toBeNull();
+  }, 60_000);
+
+  it("V1 deleteBed and updateBedPosition on a linked bed return notFound and change nothing", async () => {
+    const { gardenId, bedIds } = await linked(6);
+    const objsBefore = await db
+      .select()
+      .from(S.gardenObjects)
+      .where(eq(S.gardenObjects.gardenId, gardenId));
+    const bedsBefore = await db.select().from(S.beds).where(eq(S.beds.gardenId, gardenId));
+    for (const who of ["owner", "editor"]) {
+      as(who);
+      expect(await B.deleteBed(bedIds[0])).toMatchObject({ ok: false, error: "notFound" });
+      expect(
+        await B.updateBedPosition({ id: bedIds[0], gridX: 5, gridY: 5, gridW: 2, gridH: 2 }),
+      ).toMatchObject({ ok: false, error: "notFound" });
+    }
+    as("viewer");
+    expect(await B.deleteBed(bedIds[0])).toMatchObject({ ok: false, error: "forbidden" });
+    as("stranger");
+    expect(await B.deleteBed(bedIds[0])).toMatchObject({ ok: false, error: "notFound" });
+    expect(
+      await db.select().from(S.gardenObjects).where(eq(S.gardenObjects.gardenId, gardenId)),
+    ).toEqual(objsBefore);
+    expect(await db.select().from(S.beds).where(eq(S.beds.gardenId, gardenId))).toEqual(bedsBefore);
+
+    // A plain V1 bed in a still-unlinked garden keeps working.
+    const plain = await seed(7);
+    as("editor");
+    expect(
+      await B.updateBedPosition({ id: plain.bedIds[0], gridX: 7, gridY: 7, gridW: 2, gridH: 2 }),
+    ).toMatchObject({ ok: true });
+    expect(await B.deleteBed(plain.bedIds[1])).toMatchObject({ ok: true });
+  }, 60_000);
+
+  it("dismissV1Banner: anonymous and stranger rejected, viewer forbidden, owner sets the cookie", async () => {
+    const { gardenId } = await seed(8);
+    h.cookieSet.mockClear();
+    as(null);
+    expect(await M.dismissV1Banner(gardenId)).toMatchObject({ ok: false });
+    as("stranger");
+    expect(await M.dismissV1Banner(gardenId)).toMatchObject({ ok: false, error: "notFound" });
+    as("viewer");
+    expect(await M.dismissV1Banner(gardenId)).toMatchObject({ ok: false, error: "forbidden" });
+    as("editor");
+    expect(await M.dismissV1Banner(gardenId)).toMatchObject({ ok: false, error: "forbidden" });
+    expect(h.cookieSet).not.toHaveBeenCalled();
+    as("owner");
+    expect(await M.dismissV1Banner(gardenId)).toMatchObject({ ok: true });
+    expect(h.cookieSet).toHaveBeenCalledWith(
+      `gj_v1_later_${gardenId}`,
+      userIds.owner,
+      expect.objectContaining({ httpOnly: true, sameSite: "lax" }),
+    );
+  }, 60_000);
+
+  it("link racing createObjects / deleteBed / updateBedPosition leaves a consistent garden (3 rounds)", async (ctx) => {
+    for (let i = 0; i < 3; i++) {
+      const s = await seed(20 + i);
+      as("owner");
+      const errs: unknown[][] = [];
+      const spy = vi.spyOn(console, "error").mockImplementation((...a) => void errs.push(a));
+      const rect = (x: number) => ({
+        kind: "bed",
+        name: `${TAG}-v2bed`,
+        geometry: { type: "rect", x, y: 15, w: 1, h: 1, rot: 0 },
+      });
+      const results = await Promise.all([
+        A.linkV1PlanToImage(s.gardenId, input()),
+        O.createObjects(s.gardenId, [rect(15), rect(-15)]),
+        B.deleteBed(s.bedIds[1]),
+        B.updateBedPosition({ id: s.bedIds[0], gridX: 0, gridY: 0, gridW: 2, gridH: 2 }),
+      ]);
+      spy.mockRestore();
+      // The dev branch is remote and its pool sometimes drops a connection. That is
+      // infrastructure, not a race, so skip loudly instead of passing or failing on it.
+      // Only a fixed message is printed: never the logged error (it can carry the URL).
+      const generic = results.some((r) => !r.ok && r.error === "generic");
+      const dropped = errs.some((e) => String(e[1] ?? e[0]).includes("connection error"));
+      if (generic && dropped) {
+        console.warn(
+          "SKIPPED: the Neon connection dropped during the race; result is inconclusive.",
+        );
+        ctx.skip("Neon connection dropped mid-race (inconclusive, not a pass)");
+      }
+      // Otherwise no action may crash, whatever the order.
+      expect(generic).toBe(false);
+      const g = await row(s.gardenId);
+      const v1 = await db
+        .select({ id: S.beds.id })
+        .from(S.beds)
+        .where(and(eq(S.beds.gardenId, s.gardenId), isNull(S.beds.objectId)));
+      const objBeds = await db
+        .select({ id: S.gardenObjects.id })
+        .from(S.gardenObjects)
+        .where(and(eq(S.gardenObjects.gardenId, s.gardenId), eq(S.gardenObjects.kind, "bed")));
+      const linkedBeds = await db
+        .select({ id: S.beds.id })
+        .from(S.beds)
+        .where(and(eq(S.beds.gardenId, s.gardenId), isNotNull(S.beds.objectId)));
+      if (g.boundary) {
+        // Linked: no V1 bed may be left behind; every linked bed has its object.
+        expect(v1).toHaveLength(0);
+        expect(objBeds.length).toBeGreaterThanOrEqual(linkedBeds.length);
+      } else {
+        // Link lost the race / was refused: nothing half-written.
+        expect(linkedBeds).toHaveLength(0);
+      }
+    }
+  }, 120_000);
 });

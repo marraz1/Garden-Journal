@@ -1,4 +1,5 @@
 import { backgroundPathPrefix } from "@/lib/blob-upload";
+import { geometryExtent } from "@/lib/garden-image";
 import { toLngLat, toLocal, type GeoOrigin } from "@/lib/geo";
 import { IMAGE_GARDEN_ORIGIN, normalizeBackgroundUrl } from "@/lib/image-plan";
 import { CAMERA_FALLBACK_ZOOM, cameraForRing } from "@/lib/maps/camera";
@@ -79,6 +80,35 @@ const BLANK_FRAME_MIN_HALF_M = 40;
 const BLANK_FRAME_MAX_HALF_M = 10_000;
 
 /**
+ * Furthest distance from the origin (metres) any stored object reaches, so the
+ * blank frame of a former map garden also covers objects drawn outside the
+ * outline. Geometries that cannot be measured are ignored; the result is
+ * always finite and >= 0.
+ */
+export function objectsReachM(geometries: readonly unknown[]): number {
+  let reach = 0;
+  for (const g of geometries) {
+    let e: ReturnType<typeof geometryExtent>;
+    try {
+      e = geometryExtent(g as Parameters<typeof geometryExtent>[0]);
+    } catch {
+      // Malformed stored geometry must not take the plan page down.
+      continue;
+    }
+    if (!e) continue;
+    for (const v of [e.minX, e.maxX, e.minY, e.maxY]) {
+      if (Number.isFinite(v)) reach = Math.max(reach, Math.abs(v));
+    }
+  }
+  return reach;
+}
+
+/** True when the plan shows the V2 surface, i.e. the garden is not a V1 grid garden. */
+export function hasPlanSurface(garden: PlanSurfaceColumns): boolean {
+  return resolvePlanSurface(garden) !== null;
+}
+
+/**
  * Plan surface of a V2 garden, or null for a V1 garden (no boundary), which
  * keeps the grid plan.
  *
@@ -86,10 +116,15 @@ const BLANK_FRAME_MAX_HALF_M = 10_000;
  * with a boundary is a former map garden: its ring is re-expressed from its own
  * origin into the synthetic origin (local metres are unchanged, so every stored
  * object keeps its place) and the blank frame is sized to contain the ring with
- * room to pan. A garden whose picture columns are incomplete lands here too
+ * room to pan. `objectReachM` (see `objectsReachM`) widens the frame so
+ * far-out objects stay reachable; it only matters for the blank frame and is
+ * clamped like the ring. A garden whose picture columns are incomplete lands here too
  * (its boundary is already in the synthetic frame), so it still opens.
  */
-export function resolvePlanSurface(garden: PlanSurfaceColumns): PlanSurface | null {
+export function resolvePlanSurface(
+  garden: PlanSurfaceColumns,
+  objectReachM = 0,
+): PlanSurface | null {
   if (!garden.boundary) return null;
   const image = resolveImagePlan(garden);
   if (image) {
@@ -120,7 +155,11 @@ export function resolvePlanSurface(garden: PlanSurfaceColumns): PlanSurface | nu
     zoom: CAMERA_FALLBACK_ZOOM,
   };
 
-  const reach = local.reduce((m, [x, y]) => Math.max(m, Math.abs(x), Math.abs(y)), 0);
+  const ringReach = local.reduce((m, [x, y]) => Math.max(m, Math.abs(x), Math.abs(y)), 0);
+  const reach = Math.max(
+    Number.isFinite(ringReach) ? ringReach : 0,
+    Number.isFinite(objectReachM) && objectReachM > 0 ? objectReachM : 0,
+  );
   const half = Math.min(
     BLANK_FRAME_MAX_HALF_M,
     Math.max(BLANK_FRAME_MIN_HALF_M, reach * BLANK_FRAME_MARGIN + BLANK_FRAME_PAD_M),

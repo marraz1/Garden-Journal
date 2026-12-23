@@ -7,28 +7,8 @@ import { z } from "zod";
 import { createGardenFromMapSchema, gardenNameSchema } from "@/lib/garden-boundary";
 import type { LngLat } from "@/lib/geo";
 
-/** Plan rotation is offered in quarter turns plus a free 0-359 value. */
-export const BEARING_STEP_DEG = 90;
 export const MAP_VEIL_MIN = 0;
 export const MAP_VEIL_MAX = 100;
-
-/** Wraps any finite angle into [0, 360). Non-finite input becomes 0. */
-export function normalizeBearing(deg: number): number {
-  if (!Number.isFinite(deg)) return 0;
-  return ((deg % 360) + 360) % 360;
-}
-
-/** `current` rotated by `delta` degrees, kept in [0, 360). */
-export function rotateBearing(current: number | null | undefined, delta: number): number {
-  return normalizeBearing((current ?? 0) + delta);
-}
-
-const bearingSchema = z
-  .number()
-  .refine(Number.isFinite)
-  .transform((v) => Math.round(normalizeBearing(v) * 10) / 10)
-  // 359.96 rounds up to 360; keep the stored range [0, 360).
-  .transform((v) => (v >= 360 ? 0 : v));
 
 export const updateGardenSettingsSchema = z.object({
   name: gardenNameSchema,
@@ -36,8 +16,6 @@ export const updateGardenSettingsSchema = z.object({
   mapVeil: z.number().int().min(MAP_VEIL_MIN).max(MAP_VEIL_MAX),
 });
 export type UpdateGardenSettingsInput = z.input<typeof updateGardenSettingsSchema>;
-
-export const planRotationSchema = z.object({ bearingDeg: bearingSchema });
 
 /**
  * Stored GeoJSON polygon -> open ring (no repeated closing point) for the

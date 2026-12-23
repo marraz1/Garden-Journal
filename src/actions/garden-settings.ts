@@ -6,7 +6,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { gardens } from "@/db/schema";
 import { requireGardenAccess } from "@/lib/guards";
-import { planRotationSchema, updateGardenSettingsSchema } from "@/lib/garden-settings";
+import { updateGardenSettingsSchema } from "@/lib/garden-settings";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 
 /**
@@ -38,30 +38,6 @@ export async function updateGardenSettings(
     const updated = await db
       .update(gardens)
       .set({ name, address, mapVeil })
-      .where(eq(gardens.id, gardenId))
-      .returning({ id: gardens.id });
-    if (updated.length === 0) return fail("notFound");
-
-    revalidatePath("/", "layout");
-    return ok();
-  });
-}
-
-/**
- * Rotates the plan: `bearing_deg` is the heading the plan map opens with, and
- * objects stay in local metres, so they render rotated consistently with the
- * imagery. Owner only.
- */
-export async function updatePlanRotation(gardenId: string, input: unknown): Promise<ActionResult> {
-  return withAction(async () => {
-    await requireGardenAccess(gardenId, "manageGarden");
-
-    const parsed = planRotationSchema.safeParse(input);
-    if (!parsed.success) return fail("generic");
-
-    const updated = await db
-      .update(gardens)
-      .set({ bearingDeg: parsed.data.bearingDeg })
       .where(eq(gardens.id, gardenId))
       .returning({ id: gardens.id });
     if (updated.length === 0) return fail("notFound");

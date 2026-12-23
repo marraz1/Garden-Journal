@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ getGarden: vi.fn() }));
+const h = vi.hoisted(() => ({ getGarden: vi.fn(), listPlanObjects: vi.fn() }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/guards", () => ({
@@ -11,11 +11,12 @@ vi.mock("@/lib/guards", () => ({
 }));
 vi.mock("@/lib/queries/members", () => ({ getGarden: h.getGarden }));
 vi.mock("@/lib/queries/plan-objects", () => ({
-  listPlanObjects: vi.fn().mockResolvedValue([]),
+  listPlanObjects: h.listPlanObjects,
   listPlanObjectInfo: vi.fn().mockResolvedValue({}),
 }));
 
 import { loadObjectPickerData } from "@/actions/object-picker";
+import { objectsReachM, resolvePlanSurface } from "@/lib/plan/image-garden";
 
 const URL_OK = "https://abc123.public.blob.vercel-storage.com/backgrounds/owner1/plan.jpg";
 const ring = [
@@ -37,7 +38,10 @@ const imageGarden = {
   backgroundMPerPx: 0.05,
 };
 
-beforeEach(() => h.getGarden.mockReset());
+beforeEach(() => {
+  h.getGarden.mockReset();
+  h.listPlanObjects.mockReset().mockResolvedValue([]);
+});
 
 describe("loadObjectPickerData for an image garden", () => {
   it("returns the image (owner-prefixed url, even for a viewer) and the 0/0 origin, never rotated", async () => {
@@ -104,5 +108,43 @@ describe("loadObjectPickerData for an image garden", () => {
     });
     const r = await loadObjectPickerData("g1", "en");
     expect(r.ok && r.data.map).toBeNull();
+  });
+});
+
+describe("picker and plan frame a former map garden identically", () => {
+  it("passes the stored objects' reach to the surface, exactly like the plan page", async () => {
+    const mapGarden = {
+      ...imageGarden,
+      backgroundUrl: null,
+      backgroundWidthPx: null,
+      backgroundHeightPx: null,
+      backgroundMPerPx: null,
+      boundary: {
+        type: "Polygon" as const,
+        coordinates: [
+          [
+            [25.28, 54.68],
+            [25.2802, 54.68],
+            [25.2802, 54.6802],
+            [25.28, 54.6802],
+            [25.28, 54.68],
+          ],
+        ],
+      },
+      originLat: 54.6801,
+      originLng: 25.2801,
+    };
+    const objects = [
+      { id: "o1", kind: "tree", name: null, geometry: { type: "point", x: 600, y: -20 } },
+    ];
+    h.getGarden.mockResolvedValue(mapGarden);
+    h.listPlanObjects.mockResolvedValue(objects);
+    const r = await loadObjectPickerData("g1", "en");
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const plan = resolvePlanSurface(mapGarden, objectsReachM(objects.map((o) => o.geometry)))!;
+    expect(r.data.map?.image).toEqual(plan.image);
+    // ...and it is wider than the frame without the object.
+    expect(plan.image.mpp).toBeGreaterThan(resolvePlanSurface(mapGarden)!.image.mpp);
   });
 });

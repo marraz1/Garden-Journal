@@ -18,7 +18,7 @@ import {
 } from "@/lib/queries/plan-objects";
 import { shouldShowFirstRun } from "@/lib/plan/first-run";
 import { countKinds } from "@/lib/plan/filters";
-import { IMAGE_PLAN_ORIGIN, resolvePlanSurface } from "@/lib/plan/image-garden";
+import { IMAGE_PLAN_ORIGIN, objectsReachM, resolvePlanSurface } from "@/lib/plan/image-garden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
@@ -46,13 +46,17 @@ async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) 
   if (!garden) return null;
 
   // V2 gardens (outlined plot) get the full-screen plan; V1 gardens keep the grid.
-  const surface = resolvePlanSurface(garden);
+  // The blank frame of a former map garden is sized from its objects too, so they load
+  // before the surface is resolved (V1 gardens have no boundary and skip all of this).
+  const [objects, facts, objectInfo] = garden.boundary
+    ? await Promise.all([
+        listPlanObjects(garden.id),
+        listPlanObjectFacts(garden.id, locale),
+        listPlanObjectInfo(garden.id, locale),
+      ])
+    : [[] as Awaited<ReturnType<typeof listPlanObjects>>, {}, {}];
+  const surface = resolvePlanSurface(garden, objectsReachM(objects.map((o) => o.geometry)));
   if (surface) {
-    const [objects, facts, objectInfo] = await Promise.all([
-      listPlanObjects(garden.id),
-      listPlanObjectFacts(garden.id, locale),
-      listPlanObjectInfo(garden.id, locale),
-    ]);
     // Local metres are relative to the garden origin, and the plan always sits on the 0/0 frame.
     return (
       <PlanShell

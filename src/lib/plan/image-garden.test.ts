@@ -5,6 +5,8 @@ import { resolvePlanCamera } from "@/lib/plan/camera";
 import { toLocal } from "@/lib/geo";
 import {
   IMAGE_PLAN_ORIGIN,
+  hasPlanSurface,
+  objectsReachM,
   resolveImagePlan,
   resolvePlanSurface,
   type ImageGardenColumns,
@@ -204,5 +206,151 @@ describe("resolvePlanSurface", () => {
     expect(r.blank).toBe(true);
     // Read from 0/0, not from the stray origin: the frame is a few tens of metres, not thousands.
     expect(r.image.widthPx * r.image.mpp).toBeLessThan(500);
+  });
+});
+
+describe("blank frame covers stored objects", () => {
+  const base = {
+    ownerId: "owner1",
+    backgroundUrl: null,
+    backgroundWidthPx: null,
+    backgroundHeightPx: null,
+    backgroundMPerPx: null,
+    boundary: {
+      type: "Polygon" as const,
+      coordinates: [
+        [
+          [25.2799, 54.6871],
+          [25.2801, 54.6871],
+          [25.2801, 54.6873],
+          [25.2799, 54.6873],
+          [25.2799, 54.6871],
+        ],
+      ],
+    },
+    originLat: 54.6872,
+    originLng: 25.28,
+  };
+  const halfM = (r: NonNullable<ReturnType<typeof resolvePlanSurface>>) =>
+    (r.image.widthPx * r.image.mpp) / 2;
+
+  it("a far-out object widens the frame so it stays inside", () => {
+    const plain = resolvePlanSurface(base)!;
+    const reach = 400;
+    const wide = resolvePlanSurface(base, reach)!;
+    expect(halfM(wide)).toBeGreaterThan(halfM(plain));
+    expect(halfM(wide)).toBeGreaterThan(reach);
+  });
+
+  it("tiny or zero reach keeps the minimum frame", () => {
+    expect(halfM(resolvePlanSurface(base, 0.001)!)).toBe(halfM(resolvePlanSurface(base)!));
+    expect(halfM(resolvePlanSurface(base)!)).toBeGreaterThanOrEqual(40);
+  });
+
+  it("a huge reach is capped at the maximum half size", () => {
+    const r = resolvePlanSurface(base, 1e12)!;
+    expect(halfM(r)).toBeCloseTo(10_000, 6);
+  });
+
+  it.each([Number.NaN, Infinity, -Infinity, -50])("ignores a non-usable reach (%s)", (bad) => {
+    const r = resolvePlanSurface(base, bad)!;
+    expect(halfM(r)).toBe(halfM(resolvePlanSurface(base)!));
+    expect(Number.isFinite(r.image.mpp)).toBe(true);
+  });
+
+  it("objectsReachM measures the furthest edge and ignores unmeasurable geometry", () => {
+    expect(objectsReachM([])).toBe(0);
+    expect(
+      objectsReachM([
+        { type: "rect", x: 10, y: -5, w: 4, h: 2, rot: 0 },
+        { type: "point", x: -300, y: 20 },
+        { type: "polygon", points: [[Number.NaN, 1]] },
+        null,
+        "junk",
+      ]),
+    ).toBeCloseTo(300, 6);
+  });
+
+  it("objectsReachM skips malformed stored geometry instead of throwing", () => {
+    expect(() =>
+      objectsReachM([
+        { type: "polygon" },
+        { type: "multipolygon", polygons: [{}] },
+        { type: "point", x: 3, y: 4 },
+      ]),
+    ).not.toThrow();
+    expect(objectsReachM([{ type: "polygon" }, { type: "point", x: 3, y: -7 }])).toBe(7);
+  });
+
+  it("objectsReachM stays finite for huge or NaN coordinates", () => {
+    expect(objectsReachM([{ type: "point", x: Number.NaN, y: 1 }])).toBe(0);
+    expect(objectsReachM([{ type: "point", x: Infinity, y: 1 }])).toBe(0);
+    expect(Number.isFinite(objectsReachM([{ type: "point", x: 1e300, y: 1 }]))).toBe(true);
+  });
+
+  it("an image garden is unaffected by object reach", () => {
+    const g = {
+      ...base,
+      ...image,
+      boundary: {
+        type: "Polygon" as const,
+        coordinates: [
+          [
+            [-0.0001, -0.0001],
+            [0.0001, -0.0001],
+            [0.0001, 0.0001],
+            [-0.0001, 0.0001],
+            [-0.0001, -0.0001],
+          ],
+        ],
+      },
+      originLat: 0,
+      originLng: 0,
+    };
+    expect(resolvePlanSurface(g, 5000)).toEqual(resolvePlanSurface(g));
+  });
+});
+
+describe("hasPlanSurface (layout add menu == plan surface)", () => {
+  const v1 = {
+    ownerId: "o",
+    backgroundUrl: null,
+    backgroundWidthPx: null,
+    backgroundHeightPx: null,
+    backgroundMPerPx: null,
+    boundary: null,
+    originLat: null,
+    originLng: null,
+  };
+  const poly = (coordinates: number[][][]) => ({ type: "Polygon" as const, coordinates });
+
+  it("is false for a V1 garden", () => {
+    expect(hasPlanSurface(v1)).toBe(false);
+  });
+
+  it("is true for a former map garden whose outline is unreadable and has no origin", () => {
+    // resolvePlanCamera says null here, but the plan page draws a blank surface.
+    const g = { ...v1, boundary: poly([[]]) };
+    expect(resolvePlanCamera(g)).toBeNull();
+    expect(resolvePlanSurface(g)).not.toBeNull();
+    expect(hasPlanSurface(g)).toBe(true);
+  });
+
+  it("agrees with resolvePlanSurface for every shape of garden", () => {
+    const ring = [
+      [0, 0],
+      [0.0001, 0],
+      [0.0001, 0.0001],
+      [0, 0],
+    ];
+    const gardens = [
+      v1,
+      { ...v1, boundary: poly([ring]) },
+      { ...v1, boundary: poly([ring]), originLat: 1, originLng: 1 },
+      { ...v1, boundary: poly([[]]), originLat: Number.NaN, originLng: 1 },
+      { ...image, boundary: poly([ring]), originLat: 0, originLng: 0 },
+      { ...image, backgroundMPerPx: null, boundary: poly([ring]), originLat: 0, originLng: 0 },
+    ];
+    for (const g of gardens) expect(hasPlanSurface(g)).toBe(resolvePlanSurface(g) !== null);
   });
 });
