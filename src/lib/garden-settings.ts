@@ -55,6 +55,24 @@ export function ringFromStoredBoundary(
   return pts.length >= 3 ? pts.map((p) => [p[0], p[1]] as LngLat) : null;
 }
 
+/**
+ * Which "Plot" block Settings shows. An image garden is routed on its picture
+ * BEFORE the boundary is looked at, so an unreadable stored outline never
+ * demotes it to the V1 grid form. `none` is an image garden whose picture
+ * columns are incomplete: it gets neither the map nor the V1 form.
+ */
+export type SettingsPlotKind = "image" | "map" | "v1" | "none";
+
+export function settingsPlotKind(input: {
+  hasImagePlan: boolean;
+  hasBackgroundUrl: boolean;
+  ring: readonly LngLat[] | null;
+}): SettingsPlotKind {
+  if (input.hasImagePlan) return "image";
+  if (input.hasBackgroundUrl) return "none";
+  return input.ring ? "map" : "v1";
+}
+
 /** Order-sensitive equality of two rings; the unsaved-changes check. */
 export function sameRing(a: readonly LngLat[] | null, b: readonly LngLat[] | null): boolean {
   if (a === b) return true;

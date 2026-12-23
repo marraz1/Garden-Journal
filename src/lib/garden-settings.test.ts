@@ -6,6 +6,7 @@ import {
   ringFromStoredBoundary,
   rotateBearing,
   sameRing,
+  settingsPlotKind,
   updateGardenSettingsSchema,
 } from "@/lib/garden-settings";
 
@@ -102,5 +103,30 @@ describe("ring helpers", () => {
     const p = boundaryPayload(ringFromStoredBoundary(stored)!);
     expect(p.coordinates[0]).toHaveLength(4);
     expect(p.coordinates[0][3]).toEqual(p.coordinates[0][0]);
+  });
+});
+
+describe("settingsPlotKind", () => {
+  const ring = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+  ] as const;
+  it("routes an image garden to the image section whether or not its outline is readable", () => {
+    expect(settingsPlotKind({ hasImagePlan: true, hasBackgroundUrl: true, ring })).toBe("image");
+    expect(settingsPlotKind({ hasImagePlan: true, hasBackgroundUrl: true, ring: null })).toBe(
+      "image",
+    );
+  });
+  it("never sends an image garden to the V1 form", () => {
+    expect(settingsPlotKind({ hasImagePlan: false, hasBackgroundUrl: true, ring: null })).toBe(
+      "none",
+    );
+  });
+  it("keeps map and V1 gardens as they were", () => {
+    expect(settingsPlotKind({ hasImagePlan: false, hasBackgroundUrl: false, ring })).toBe("map");
+    expect(settingsPlotKind({ hasImagePlan: false, hasBackgroundUrl: false, ring: null })).toBe(
+      "v1",
+    );
   });
 });

@@ -10,7 +10,7 @@ import { boundaryPayload } from "@/lib/garden-settings";
 import type { LngLat } from "@/lib/geo";
 import type { PixelPoint } from "@/lib/image-plan";
 import { sameRingPx, storedRingPx, type StoredImage } from "@/lib/image-settings";
-import { assessImageOutline, ringPxToLngLat } from "@/lib/image-wizard/outline";
+import { assessImageOutline, ringPxToLngLat, seedRingPx } from "@/lib/image-wizard/outline";
 import { useModalInert } from "./use-modal-inert";
 
 /** `errors.*` keys shown as they are; anything else becomes `generic`. */
@@ -44,8 +44,8 @@ export function ImageOutlineSheet({
   image: StoredImage;
   /** The normalised picture URL (never null here; the caller hides the editor otherwise). */
   src: string;
-  /** The stored outline, open, in synthetic lng/lat. */
-  ring: LngLat[];
+  /** The stored outline, open, in synthetic lng/lat; null when it cannot be read (the editor then starts from the wizard's seed). */
+  ring: LngLat[] | null;
   /** `saved` is true after a successful save (the page refreshes itself). */
   onClose: (saved: boolean) => void;
 }) {
@@ -61,7 +61,10 @@ export function ImageOutlineSheet({
     () => ({ previewUrl: src, widthPx: image.widthPx, heightPx: image.heightPx }),
     [src, image.widthPx, image.heightPx],
   );
-  const initial = useMemo(() => storedRingPx(ring, size, image.mpp), [ring, size, image.mpp]);
+  const initial = useMemo(
+    () => (ring ? storedRingPx(ring, size, image.mpp) : seedRingPx(size, image.mpp)),
+    [ring, size, image.mpp],
+  );
   const [ringPx, setRingPx] = useState<PixelPoint[]>(initial);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -74,7 +77,8 @@ export function ImageOutlineSheet({
 
   const dirty = !sameRingPx(ringPx, initial);
   const valid = assessImageOutline(ringPx, size, image.mpp).status === "ok";
-  const canSave = dirty && valid && !saving;
+  // With no readable stored outline the seed itself is worth saving unchanged.
+  const canSave = (dirty || ring === null) && valid && !saving;
 
   const onRing = useCallback((next: PixelPoint[]) => {
     setServerError(null);

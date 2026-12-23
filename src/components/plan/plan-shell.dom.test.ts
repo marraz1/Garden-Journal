@@ -624,3 +624,27 @@ describe("first-run hint visibility (QA)", () => {
     }
   });
 });
+
+describe("no-map notice while a mark mode is active (#175)", () => {
+  it("sits below the quick-mark instruction line instead of over it, at every width", async () => {
+    const { usePlanMode } = await import("./plan-mode-context");
+    let set!: (m: ReturnType<typeof usePlanMode>["mode"]) => void;
+    function Probe() {
+      set = usePlanMode().setMode;
+      return null;
+    }
+    h.apiStatus = "FAILED";
+    await render({ kindCounts: { bed: 1 }, children: createElement(Probe) });
+    const notice = () => container.querySelector("[role=status]")!.parentElement!;
+    expect(notice().className).toContain("md:top-[8rem]");
+
+    await act(async () => set({ type: "mark", kind: "bed" }));
+    // The instruction line starts at top-[8.5rem] and may wrap to two lines.
+    expect(notice().className).toContain("top-[13.5rem]");
+    expect(notice().className).toContain("md:top-[12rem]");
+    expect(notice().className).not.toContain("md:top-[8rem]");
+
+    await act(async () => set(null));
+    expect(notice().className).toContain("md:top-[8rem]");
+  });
+});

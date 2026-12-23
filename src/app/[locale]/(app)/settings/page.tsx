@@ -10,7 +10,7 @@ import { DeleteGardenButton } from "@/components/garden/delete-garden-button";
 import { ImagePlotSection } from "@/components/settings/image-plot-section";
 import { PlotSection } from "@/components/settings/plot-section";
 import { GeneralSettingsForm } from "@/components/settings/general-settings-form";
-import { ringFromStoredBoundary } from "@/lib/garden-settings";
+import { ringFromStoredBoundary, settingsPlotKind } from "@/lib/garden-settings";
 import { backgroundPathnameOf } from "@/lib/image-settings";
 import { resolveImagePlan } from "@/lib/plan/image-garden";
 import { can } from "@/lib/permissions";
@@ -69,33 +69,43 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
     ? { ...plan, pathname: backgroundPathnameOf(plan.src, garden.backgroundPathname) }
     : null;
 
+  const kind = settingsPlotKind({
+    hasImagePlan: image !== null,
+    hasBackgroundUrl: garden.backgroundUrl != null,
+    ring,
+  });
+  const areaM2 = garden.areaM2 === null ? null : Number(garden.areaM2);
+  // Name/address/veil apply to every V2 garden; only a V1 garden lacks them.
+  const showGeneral = kind === "image" || kind === "map";
+
   return (
     <section className="flex flex-col gap-8 py-2">
       <h1 className="text-2xl font-semibold">{t("settings")}</h1>
 
-      {ring && (
+      {kind === "image" && image && (
+        <ImagePlotSection
+          gardenId={garden.id}
+          userId={user.id}
+          ring={ring}
+          areaM2={areaM2}
+          address={garden.address}
+          image={image}
+          canManage={canManage}
+        />
+      )}
+      {kind === "map" && ring && (
+        <PlotSection
+          gardenId={garden.id}
+          ring={ring}
+          areaM2={areaM2}
+          address={garden.address}
+          origin={origin}
+          bearingDeg={garden.bearingDeg ?? 0}
+          canManage={canManage}
+        />
+      )}
+      {showGeneral && (
         <>
-          {image ? (
-            <ImagePlotSection
-              gardenId={garden.id}
-              userId={user.id}
-              ring={ring}
-              areaM2={garden.areaM2 === null ? null : Number(garden.areaM2)}
-              address={garden.address}
-              image={image}
-              canManage={canManage}
-            />
-          ) : (
-            <PlotSection
-              gardenId={garden.id}
-              ring={ring}
-              areaM2={garden.areaM2 === null ? null : Number(garden.areaM2)}
-              address={garden.address}
-              origin={origin}
-              bearingDeg={garden.bearingDeg ?? 0}
-              canManage={canManage}
-            />
-          )}
           <Separator />
           {canManage && (
             <>
@@ -113,7 +123,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
         </>
       )}
 
-      {!ring && role === "owner" && (
+      {kind === "v1" && role === "owner" && (
         <>
           <div className="max-w-md">
             <GardenForm
