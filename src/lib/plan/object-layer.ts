@@ -175,7 +175,7 @@ function ringArea(points: readonly (readonly [number, number])[]): number {
   return Math.abs(sum) / 2;
 }
 
-function shapeArea(g: Geometry): number {
+export function shapeArea(g: Geometry): number {
   switch (g.type) {
     case "rect":
       return g.w * g.h;

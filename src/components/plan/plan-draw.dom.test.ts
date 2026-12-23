@@ -34,6 +34,7 @@ vi.mock("@/i18n/navigation", async () => {
 import { PlanLayerContext } from "./plan-layer-context";
 import { PlanModeContext, type PlanMode } from "./plan-mode-context";
 import { PlanObjects } from "./plan-objects";
+import { parseMetres } from "./plan-draw";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -627,5 +628,20 @@ describe("small screens and the aim mark", () => {
     await render({ start: { type: "draw", kind: "path" } });
     expect(q('[data-testid="draw-aim"]')).toBeNull();
     expect(q('[data-testid="draw-crosshair"]')).not.toBeNull();
+  });
+});
+
+describe("parseMetres", () => {
+  it("accepts a leading or trailing decimal separator, comma or point", () => {
+    expect(parseMetres(".5")).toBe(0.5);
+    expect(parseMetres(",5")).toBe(0.5);
+    expect(parseMetres("2.")).toBe(2);
+    expect(parseMetres("2,")).toBe(2);
+    expect(parseMetres(" 2,5 ")).toBe(2.5);
+  });
+  it("rejects blanks, lone separators and junk", () => {
+    for (const bad of ["", ".", ",", "abc", "1.2.3", "-1", "1e3"]) {
+      expect(parseMetres(bad)).toBeNull();
+    }
   });
 });

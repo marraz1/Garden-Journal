@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useId, useMemo, useState } from "react";
+import { useDeferredValue, useId, useMemo } from "react";
 import { SearchX, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ObjectKind } from "@/db/schema";
@@ -20,6 +20,7 @@ import {
 } from "@/lib/plan/list-view";
 import { cn } from "@/lib/utils";
 import { usePlanLayer } from "./plan-layer-context";
+import { useListState } from "./plan-list-state";
 
 /** Rows shown per group before "Show all"; a search shows every match. */
 const COLLAPSED_ROWS = 8;
@@ -46,8 +47,7 @@ export function PlanList({ objects, info, gardenAreaM2, visibleKinds: kindsProp 
   const tKind = useTranslations("objectKinds");
   const locale = useLocale();
   const searchId = useId();
-  const [query, setQuery] = useState("");
-  const [expanded, setExpanded] = useState<ReadonlySet<ObjectKind>>(new Set());
+  const { query, setQuery, expanded, setExpanded } = useListState();
   const deferredQuery = useDeferredValue(query);
 
   const items = useMemo(
@@ -235,7 +235,7 @@ function Empty({ title, body, action }: { title: string; body: string; action?: 
   return (
     <div className="flex flex-col items-center gap-2 py-10 text-center">
       <SearchX className="size-8 text-muted-foreground" aria-hidden />
-      <p className="text-base font-medium text-balance">{title}</p>
+      <p className="max-w-full text-base font-medium text-balance break-words">{title}</p>
       <p className="text-base text-balance text-muted-foreground">{body}</p>
       {action}
     </div>

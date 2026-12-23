@@ -79,6 +79,13 @@ describe("formatMetrics", () => {
     expect(f.areaM2.replace(/\s/g, "")).toBe("3420");
     expect(f.perimeterM).toBe("248");
   });
+  it("derives ares from the rounded m², so the two figures agree", () => {
+    const f = formatMetrics({ areaM2: 9994.9, perimeterM: 400, corners: 4 }, "en");
+    expect(f.areaM2).toBe("9,995");
+    expect(f.ares).toBe("100.0");
+    const small = formatMetrics({ areaM2: 1, perimeterM: 4, corners: 4 }, "lt");
+    expect(small.ares).toBe("0,0");
+  });
   it("uses a decimal point in en", () => {
     const f = formatMetrics(m, "en");
     expect(f.ares).toBe("34.2");

@@ -31,7 +31,11 @@ export default async function PlanPage({ params }: { params: Promise<{ locale: s
   if (!active) return <NoGarden />;
 
   return (
-    <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
+    <Suspense
+      fallback={
+        <Skeleton className="h-[calc(100dvh-12rem)] w-full rounded-2xl md:h-[calc(100dvh-8.5rem)]" />
+      }
+    >
       <Plan gardenId={active.id} locale={locale} />
     </Suspense>
   );
@@ -57,6 +61,8 @@ async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) 
     // Local metres are relative to the garden origin, and the plan always sits on the 0/0 frame.
     return (
       <PlanShell
+        // A new garden starts with a fresh list search, filters state and camera.
+        key={garden.id}
         gardenId={garden.id}
         image={{ ...surface.image, blank: surface.blank }}
         gardenVeil={garden.mapVeil}

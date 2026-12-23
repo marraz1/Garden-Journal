@@ -159,4 +159,34 @@ describe("AddSheet", () => {
       expect(b.className).toMatch(/min-h-11|size-11/);
     }
   });
+
+  it("returns focus to the opener when it closes", async () => {
+    const opener = document.createElement("button");
+    document.body.appendChild(opener);
+    const ref = { current: opener };
+    const renderOpen = (open: boolean) =>
+      act(() => {
+        root.render(
+          createElement(NextIntlClientProvider, {
+            locale: "en",
+            messages: en,
+            children: createElement(AddSheet, {
+              open,
+              onOpenChange,
+              mode: "mark",
+              returnFocusRef: ref,
+            }),
+          }),
+        );
+      });
+    renderOpen(true);
+    expect(document.activeElement).not.toBe(opener);
+    renderOpen(false);
+    // Radix restores focus on a timer after the content unmounts.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
 });

@@ -76,11 +76,12 @@ class FakeRO {
 /** A plain camera: the test moves the centre and fires the events by hand. */
 function fakeMap() {
   let center: PlanLatLng = { ...origin };
+  let zoom = 20;
   const moveSubs = new Set<() => void>();
   const clickSubs = new Set<(p: PlanLatLng) => void>();
   const camera: PlanCamera = {
     getCenter: () => center,
-    getZoom: () => 20,
+    getZoom: () => zoom,
     getHeading: () => 0,
     setZoom: vi.fn(),
     panTo: vi.fn(),
@@ -97,6 +98,10 @@ function fakeMap() {
     camera,
     moveTo(next: PlanLatLng) {
       center = next;
+      moveSubs.forEach((f) => f());
+    },
+    zoomTo(next: number) {
+      zoom = next;
       moveSubs.forEach((f) => f());
     },
     click(at: PlanLatLng) {
@@ -406,6 +411,36 @@ describe("PlanObjectLayer", () => {
     await render({}, { map: null, showNames: true });
     const names = [...container.querySelectorAll("[data-gj-name]")].map((n) => n.textContent);
     expect(names.sort()).toEqual(["Morkos", "Obelis"]);
+  });
+
+  it("hides colliding names when zoomed out and restores them when zoomed in", async () => {
+    // The shared stub returns 1 after running the callback, which would block every later frame.
+    vi.stubGlobal("requestAnimationFrame", (cb: () => void) => {
+      cb();
+      return 0;
+    });
+    const map = fakeMap();
+    const neighbour: PlanObject = {
+      id: "tree2",
+      kind: "tree",
+      name: "Berzas",
+      family: null,
+      geometry: { type: "point", x: -3.5, y: 1 },
+    };
+    await render({ objects: [...objects, neighbour] }, { map: map.camera, showNames: true });
+    const names = () => [...container.querySelectorAll<HTMLElement>("[data-gj-name]")];
+    // Zoomed far in (about 46 px/m) nothing is hidden, even for overlapping names.
+    await act(async () => map.zoomTo(22));
+    expect(names().map((n) => n.style.visibility)).toEqual(["", "", ""]);
+
+    await act(async () => map.zoomTo(14));
+    // The two trees are half a metre apart: at this zoom exactly one of their labels survives.
+    const hidden = names().filter((n) => n.style.visibility === "hidden");
+    expect(hidden).toHaveLength(1);
+    expect(["Obelis", "Berzas"]).toContain(hidden[0].textContent);
+
+    await act(async () => map.zoomTo(22));
+    expect(names().map((n) => n.style.visibility)).toEqual(["", "", ""]);
   });
 
   it("never lets the layer scroll: clip, preventScroll focus, scroll reset", async () => {

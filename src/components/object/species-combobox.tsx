@@ -67,6 +67,12 @@ export function SpeciesCombobox({
 
   const options = results.kind === "list" ? results.options : [];
 
+  // Keyboard navigation can move the active option out of the scrolled list.
+  useEffect(() => {
+    if (!open || active < 0) return;
+    document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [active, open, listId, results]);
+
   function choose(option: CatalogOption) {
     onChange({ id: option.id, name: option.name, latinName: option.latinName });
     setQuery("");

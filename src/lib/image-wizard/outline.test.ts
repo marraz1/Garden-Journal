@@ -6,6 +6,7 @@ import {
   clampPixel,
   lngLatToRingPx,
   MAX_CORNERS,
+  outlineTone,
   ringPxToLngLat,
   seedRingPx,
 } from "./outline";
@@ -167,5 +168,14 @@ describe("seed outline (D-3)", () => {
       expect(p[0]).toBeLessThanOrEqual(1000);
     }
     expect(() => seedRingPx({ widthPx: 0, heightPx: 0 }, Number.NaN)).not.toThrow();
+  });
+});
+
+describe("outlineTone", () => {
+  it("recolours a crossing but not a too-small outline", () => {
+    expect(outlineTone(null)).toBe("default");
+    expect(outlineTone("boundaryTooSmall")).toBe("default");
+    expect(outlineTone("boundaryInvalid")).toBe("invalid");
+    expect(outlineTone("ringOutsideImage")).toBe("invalid");
   });
 });
