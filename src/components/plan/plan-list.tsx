@@ -131,11 +131,11 @@ export function PlanList({ objects, info, gardenAreaM2, visibleKinds: kindsProp 
       >
         {stats.map((s) => (
           <div key={s.key} className="min-w-0">
-            <dt className="text-sm text-muted-foreground">{s.label}</dt>
+            <dt className="text-base text-muted-foreground">{s.label}</dt>
             <dd className="text-base font-medium">{s.value}</dd>
           </div>
         ))}
-        <div className="col-span-full text-sm text-muted-foreground">
+        <div className="col-span-full text-base text-muted-foreground">
           {t("objectCount", { count: summary.objectCount })}
         </div>
       </dl>
@@ -171,7 +171,7 @@ export function PlanList({ objects, info, gardenAreaM2, visibleKinds: kindsProp 
                   {t(`groups.${group.kind}`)} · {group.items.length}
                 </span>
                 {group.areaM2 > 0 && (
-                  <span className="ml-auto text-sm font-normal text-muted-foreground">
+                  <span className="ml-auto text-base font-normal text-muted-foreground">
                     {t("sizeArea", { m2: formatArea(group.areaM2, locale).m2 })}
                   </span>
                 )}
@@ -224,7 +224,7 @@ function Row({ item, sizeText }: { item: ListItem; sizeText: (s: ListSize) => st
         />
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-medium">{item.title}</span>
-          {sub && <span className="truncate text-sm text-muted-foreground">{sub}</span>}
+          {sub && <span className="truncate text-base text-muted-foreground">{sub}</span>}
         </span>
       </Link>
     </li>

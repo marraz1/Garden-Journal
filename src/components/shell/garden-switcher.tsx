@@ -54,7 +54,11 @@ export function GardenSwitcher({
 
       <DropdownMenuContent align="start" className="min-w-56">
         {gardens.map((garden) => (
-          <DropdownMenuItem key={garden.id} onSelect={() => select(garden.id)} className="gap-2">
+          <DropdownMenuItem
+            key={garden.id}
+            onSelect={() => select(garden.id)}
+            className="min-h-11 gap-2 text-base"
+          >
             <Check
               className={garden.id === activeGardenId ? "size-4 opacity-100" : "size-4 opacity-0"}
               aria-hidden
@@ -65,7 +69,10 @@ export function GardenSwitcher({
 
         {gardens.length > 0 && <DropdownMenuSeparator />}
 
-        <DropdownMenuItem onSelect={() => router.push("/gardens/new")} className="gap-2">
+        <DropdownMenuItem
+          onSelect={() => router.push("/gardens/new")}
+          className="min-h-11 gap-2 text-base"
+        >
           <Plus className="size-4" aria-hidden />
           {t("create")}
         </DropdownMenuItem>
