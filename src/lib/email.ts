@@ -10,6 +10,23 @@ interface SendArgs {
   senderName?: string;
 }
 
+const DEFAULT_SENDER_NAME = "Garden Journal";
+const DEFAULT_SENDER_ADDRESS = "onboarding@resend.dev";
+
+/**
+ * Builds `"Display Name" <address>` as an RFC 5322 quoted-string so characters
+ * such as `,` `<` `"` in the (catalog-supplied) name cannot break or inject into
+ * the header. Backslash and double quote are escaped; CR/LF are folded to a space
+ * to rule out header injection. Non-ASCII is passed through untouched.
+ */
+export function buildFromHeader(senderName?: string): string {
+  const name = (senderName ?? DEFAULT_SENDER_NAME)
+    .replace(/[\r\n]+/g, " ")
+    .replace(/[\\"]/g, "\\$&")
+    .trim();
+  return `"${name || DEFAULT_SENDER_NAME}" <${DEFAULT_SENDER_ADDRESS}>`;
+}
+
 /**
  * Sends through Resend when RESEND_API_KEY is configured. Without it — local
  * development, or before the email provider is set up — the message is logged
@@ -25,13 +42,18 @@ export async function sendEmail({
   senderName,
 }: SendArgs): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from =
-    process.env.EMAIL_FROM ?? `${senderName ?? "Garden Journal"} <onboarding@resend.dev>`;
+  const from = process.env.EMAIL_FROM || buildFromHeader(senderName);
 
   if (!apiKey) {
-    console.warn(
-      `[email] RESEND_API_KEY not set — not sending. To: ${to}\nSubject: ${subject}\n${text}`,
-    );
+    if (process.env.NODE_ENV === "production") {
+      // The body carries a live password-reset link; production logs are
+      // retained and widely readable, so record only that a send was skipped.
+      console.warn("[email] RESEND_API_KEY not set — email skipped");
+    } else {
+      console.warn(
+        `[email] RESEND_API_KEY not set — not sending. To: ${to}\nSubject: ${subject}\n${text}`,
+      );
+    }
     return false;
   }
 
