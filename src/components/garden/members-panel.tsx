@@ -104,9 +104,9 @@ export function MembersPanel({
                 </Avatar>
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{member.name ?? member.email}</p>
+                  <p className="truncate text-base font-medium">{member.name ?? member.email}</p>
                   {member.name && member.email && (
-                    <p className="truncate text-xs text-muted-foreground">{member.email}</p>
+                    <p className="truncate text-base text-muted-foreground">{member.email}</p>
                   )}
                 </div>
 
@@ -170,7 +170,7 @@ export function MembersPanel({
       {canManage && (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">{t("inviteLink")}</h2>
-          <p className="text-sm text-muted-foreground">{t("linkHint", { days: INVITE_DAYS })}</p>
+          <p className="text-base text-muted-foreground">{t("linkHint", { days: INVITE_DAYS })}</p>
 
           <div className="flex flex-wrap gap-2">
             {(["editor", "viewer"] as const).map((role) => (
@@ -201,7 +201,7 @@ export function MembersPanel({
                   className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/70 bg-card p-3"
                 >
                   <Badge variant="secondary">{roleLabel(invite.role)}</Badge>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-base text-muted-foreground">
                     {t("expiresAt", { date: invite.expiresAt.toLocaleDateString() })} ·{" "}
                     {t("usesLeft", { count: invite.maxUses - invite.useCount })}
                   </span>

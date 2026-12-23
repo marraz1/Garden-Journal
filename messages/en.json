@@ -472,7 +472,7 @@
     "listEmpty": "The object list will appear here.",
     "listTitle": "Garden objects",
     "filters": "Filter by type",
-    "firstRunTitle": "Garden created!",
+    "firstRunTitle": "Your plan is ready!",
     "firstRunBody": "Tap + to mark trees, beds and the greenhouse.",
     "firstRunDismiss": "Dismiss the hint"
   },
@@ -757,7 +757,7 @@
   },
   "migrate": {
     "bannerTitle": "New: plan on a picture",
-    "bannerBody": "Add a picture of your plot and outline it. Your {count, plural, one {# bed} other {# beds}} will be moved over and you can nudge them to the real spot.",
+    "bannerBody": "Add a picture of your plot and outline it. {count, plural, =0 {You have no beds yet, so there is nothing to move over.} one {Your # bed will be moved over and you can nudge it to the real spot.} other {Your # beds will be moved over and you can nudge them to the real spot.}}",
     "later": "Later",
     "overlayLabel": "Old plan on the map",
     "blockLabel": "Old plan block",
