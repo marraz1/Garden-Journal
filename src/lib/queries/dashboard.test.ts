@@ -1,12 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ joins: [] as { table: unknown; on: unknown }[] }));
+const h = vi.hoisted(() => ({
+  joins: [] as { table: unknown; on: unknown }[],
+  froms: [] as unknown[],
+}));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/db", () => {
   const chain: Record<string, unknown> = {};
   const self = () => chain;
-  chain.from = self;
+  chain.from = (t: unknown) => {
+    h.froms.push(t);
+    return chain;
+  };
   chain.innerJoin = self;
   chain.leftJoin = (table: unknown, on: unknown) => {
     h.joins.push({ table, on });
@@ -20,21 +26,32 @@ vi.mock("@/db", () => {
   return { db: { select: () => chain } };
 });
 
-import { PgDialect } from "drizzle-orm/pg-core";
 import { getTableName } from "drizzle-orm";
-import { beds } from "@/db/schema";
+import { plants, tasks } from "@/db/schema";
 import { getDashboardData } from "./dashboard";
 
-describe("getDashboardData task-bed join", () => {
-  it("pins the bed join to the garden", async () => {
+// The Home page reads only the counts, the week/overdue totals and the latest photo
+// from here; the today list and harvest tiles come from getHomeData. Reading them again
+// here was wasted work (#148), so pin that no such query comes back.
+describe("getDashboardData runs only what the page uses", () => {
+  it("issues no joins (today-tasks and harvest lists are gone)", async () => {
     h.joins = [];
-    await getDashboardData("garden-1", "lt");
-    const bedJoin = h.joins.find((j) => getTableName(j.table as never) === getTableName(beds));
-    expect(bedJoin).toBeDefined();
-    const q = new PgDialect().sqlToQuery(bedJoin!.on as never);
-    expect(q.sql).toMatch(/"bed"\."id" = "task"\."bed_id"/);
-    expect(q.sql).toMatch(/"bed"\."garden_id" = \$1/);
-    expect(q.sql).toMatch(/ and /i);
-    expect(q.params).toEqual(["garden-1"]);
+    h.froms = [];
+    const data = await getDashboardData("garden-1");
+    const bedJoins = h.joins.filter((j) =>
+      ["bed", "plant_catalog"].includes(getTableName(j.table as never)),
+    );
+    expect(bedJoins).toEqual([]);
+    expect(Object.keys(data).sort()).toEqual([
+      "counts",
+      "latestPhoto",
+      "overdueCount",
+      "today",
+      "weekTaskCount",
+    ]);
+    // five queries: overdue, week, latest photo, bed count, plant count.
+    expect(h.froms).toHaveLength(5);
+    expect(h.froms.filter((t) => t === tasks)).toHaveLength(2);
+    expect(h.froms.filter((t) => t === plants)).toHaveLength(1);
   });
 });

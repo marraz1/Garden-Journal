@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { beds, plantCatalog, plants, type PlantFamily } from "@/db/schema";
 import { dominantFamily } from "@/lib/plant-families";
@@ -20,6 +20,10 @@ export interface BedWithPlants {
   plants: { id: string; name: string; status: string; family: PlantFamily }[];
 }
 
+/**
+ * The V1 grid beds of a garden. A V2 bed detail row (`beds.objectId` set) belongs to a
+ * plan object and never shows on the grid, so it is excluded here.
+ */
 export async function listBedsWithPlants(
   gardenId: string,
   locale: string,
@@ -30,7 +34,7 @@ export async function listBedsWithPlants(
     db
       .select()
       .from(beds)
-      .where(eq(beds.gardenId, gardenId))
+      .where(and(eq(beds.gardenId, gardenId), isNull(beds.objectId)))
       .orderBy(asc(beds.gridY), asc(beds.gridX)),
 
     db
@@ -45,7 +49,7 @@ export async function listBedsWithPlants(
       .from(plants)
       .innerJoin(beds, eq(beds.id, plants.bedId))
       .leftJoin(plantCatalog, eq(plantCatalog.id, plants.catalogId))
-      .where(and(eq(beds.gardenId, gardenId), ne(plants.status, "removed")))
+      .where(and(eq(beds.gardenId, gardenId), isNull(beds.objectId), ne(plants.status, "removed")))
       .orderBy(asc(plants.createdAt)),
   ]);
 

@@ -35,7 +35,7 @@ async function DashboardGrid({ gardenId, locale }: { gardenId: string; locale: s
   // Authorise first: both loaders below are garden-scoped, this is the explicit gate.
   await requireGardenAccess(gardenId, "view");
   const [data, home] = await Promise.all([
-    getDashboardData(gardenId, locale),
+    getDashboardData(gardenId),
     getHomeData(gardenId, locale),
   ]);
 
