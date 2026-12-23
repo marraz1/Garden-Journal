@@ -293,6 +293,26 @@ describe("isAllowedBackgroundUrl (AC-6)", () => {
       expect(isAllowedBackgroundUrl(u, prefix)).toBe(false);
     }
   });
+  it("rejects a single-label host that does not end in the Blob suffix, however long", () => {
+    // Longer than the 31-char suffix: the label slice then never touches the real
+    // suffix, so only the endsWith check can reject these.
+    for (const h of [
+      "a".repeat(40) + ".example.com",
+      "a".repeat(40),
+      "a".repeat(40) + ".public.blob.vercel-storage.org",
+    ]) {
+      expect(isAllowedBackgroundUrl(`https://${h}/backgrounds/user1/a.png`, prefix), h).toBe(false);
+    }
+  });
+  it("accepts a 1-char store label and rejects an empty one", () => {
+    const path = "/backgrounds/user1/a.png";
+    expect(isAllowedBackgroundUrl(`https://a.public.blob.vercel-storage.com${path}`, prefix)).toBe(
+      true,
+    );
+    expect(isAllowedBackgroundUrl(`https://.public.blob.vercel-storage.com${path}`, prefix)).toBe(
+      false,
+    );
+  });
   it("rejects wrong or escaped path prefix", () => {
     const host = "https://abc.public.blob.vercel-storage.com";
     for (const p of [

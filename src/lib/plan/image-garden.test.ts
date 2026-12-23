@@ -336,6 +336,17 @@ describe("hasPlanSurface (layout add menu == plan surface)", () => {
     expect(hasPlanSurface(g)).toBe(true);
   });
 
+  it("is false for an image garden whose boundary has no usable camera: the rule is surface !== null, not boundary presence", () => {
+    // A picture is stored and the boundary row exists, but the outline is unreadable and
+    // there is no origin, so resolvePlanCamera is null and the image branch yields no
+    // surface. The plan then treats the garden as V1; the add menu must agree.
+    const g = { ...image, boundary: poly([[]]), originLat: null, originLng: null };
+    expect(resolveImagePlan(g)).not.toBeNull();
+    expect(resolvePlanCamera(g)).toBeNull();
+    expect(resolvePlanSurface(g)).toBeNull();
+    expect(hasPlanSurface(g)).toBe(false);
+  });
+
   it("agrees with resolvePlanSurface for every shape of garden", () => {
     const ring = [
       [0, 0],
