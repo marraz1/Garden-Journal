@@ -334,6 +334,27 @@ describe("scale step controls (AC5)", () => {
     await click(byText(locale === "en" ? "Next" : "Toliau"));
   }
 
+  it("fits short phones: no fixed minimum height, input before the hint, chrome hidden (#212)", async () => {
+    await toScale();
+    const root = q('[data-testid="scale-panel"]')!.parentElement!;
+    // A 30rem minimum pushed Back/Next under the tab bar on 568 px screens.
+    expect(root.className).not.toContain("min-h-[30rem]");
+    expect(root.className).toContain("min-h-0");
+    expect(root.className).toContain("100dvh-10rem");
+    expect(root.className).toContain("landscape-short:flex-row");
+    const panel = q('[data-testid="scale-panel"]')!;
+    expect(panel.className).toContain("short:p-3");
+    // The "Step n of 4" row and the heading give way on short screens.
+    expect(byText("Next").closest(".short\\:hidden")).toBeNull();
+    expect(q("h1")!.className).toContain("short:sr-only");
+    expect(panel.querySelector(".short\\:hidden")!.textContent).toContain("Step 2 of 4");
+    // The field comes before the explanatory paragraph.
+    const input = q("input[inputmode=decimal]")!;
+    const hint = [...panel.querySelectorAll("p")].find((p) => p.textContent?.includes("Drag the"));
+    expect(hint).toBeTruthy();
+    expect(input.compareDocumentPosition(hint!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("reference-line ends are 44px buttons that nudge with the arrow keys", async () => {
     await toScale();
     const a = q<HTMLButtonElement>('[data-testid="line-end-a"]')!;

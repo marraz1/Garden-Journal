@@ -48,15 +48,15 @@ export function V1BannerCard({ gardenId, bedCount }: { gardenId: string; bedCoun
           <p className="text-base text-muted-foreground">{t("bannerBody", { count: bedCount })}</p>
         </div>
       </div>
-      <div className="flex gap-2">
-        <Button asChild size="touch" className="flex-1">
+      <div className="flex flex-col gap-2 min-[30rem]:flex-row">
+        <Button asChild size="touch" className="h-auto min-h-11 flex-1 py-2 whitespace-normal">
           <Link href="/plan/link/image">{t("linkWithPicture")}</Link>
         </Button>
         <Button
           type="button"
           variant="outline"
           size="touch"
-          className="flex-1"
+          className="h-auto min-h-11 flex-1 py-2 whitespace-normal"
           onClick={later}
           disabled={pending}
         >

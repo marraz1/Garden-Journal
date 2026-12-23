@@ -63,6 +63,7 @@ export function ScaleStep({
   onNext,
   className,
   nav,
+  hideTitle = false,
   notice,
   footer,
 }: {
@@ -83,6 +84,8 @@ export function ScaleStep({
   className?: string;
   /** Replaces the "Step 2 of 4" header. */
   nav?: ReactNode;
+  /** Drops the "How big is the picture?" heading (Settings already shows its own title). */
+  hideTitle?: boolean;
   /** Extra message in the scrolling part, after the scale's own errors. */
   notice?: ReactNode;
   /** Replaces the Back/Next row; stays pinned below the scrolling part. */
@@ -119,8 +122,15 @@ export function ScaleStep({
   }
 
   return (
-    <div className={cn("flex h-[calc(100dvh-9rem)] min-h-[30rem] flex-col gap-3", className)}>
-      <div className="relative min-h-40 flex-1 overflow-hidden rounded-3xl bg-muted">
+    <div
+      className={cn(
+        // Fits exactly between the top bar and the tab bar (no fixed minimum, which
+        // pushed Back/Next under the bar on short phones); sideways it is two columns.
+        "flex h-[calc(100dvh-10rem)] min-h-0 flex-col gap-3 landscape-short:flex-row",
+        className,
+      )}
+    >
+      <div className="relative min-h-24 flex-1 overflow-hidden rounded-3xl bg-muted">
         <ImageViewport
           src={image.previewUrl}
           widthPx={image.widthPx}
@@ -140,11 +150,20 @@ export function ScaleStep({
         </ImageViewport>
       </div>
 
-      <div className="flex max-h-[50%] flex-col gap-3 rounded-3xl border border-border/70 bg-card p-4 shadow-xl">
+      <div
+        data-testid="scale-panel"
+        className="flex max-h-[65%] flex-col gap-3 rounded-3xl border border-border/70 bg-card p-4 shadow-xl short:p-3 landscape-short:max-h-none landscape-short:w-[22rem] landscape-short:max-w-[50%] landscape-short:shrink-0"
+      >
         {/* Only this part scrolls; Back/Next stay pinned below it. */}
         <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
-          {nav === undefined ? <WizardNav step="scale" /> : nav}
-          <h1 className="text-xl font-semibold">{t("title")}</h1>
+          {nav === undefined ? (
+            <div className="short:hidden">
+              <WizardNav step="scale" />
+            </div>
+          ) : (
+            nav
+          )}
+          {!hideTitle && <h1 className="text-xl font-semibold short:sr-only">{t("title")}</h1>}
 
           <div role="group" aria-label={t("modeLabel")} className="grid grid-cols-2 gap-2">
             {(["line", "width"] as const).map((m) => (
@@ -160,8 +179,6 @@ export function ScaleStep({
               </Button>
             ))}
           </div>
-
-          {mode === "line" && <p className="text-base text-muted-foreground">{t("lineHint")}</p>}
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={inputId} className="text-base">
@@ -183,6 +200,8 @@ export function ScaleStep({
               {mode === "line" ? t("lengthHint") : t("widthHint")}
             </p>
           </div>
+          {/* After the input, so the field is the first thing in reach on short screens. */}
+          {mode === "line" && <p className="text-base text-muted-foreground">{t("lineHint")}</p>}
 
           {mode === "line" && line && (
             <details className="text-base">

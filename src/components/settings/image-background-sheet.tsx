@@ -135,6 +135,7 @@ export function ImageBackgroundSheet({
   const tErr = useTranslations("errors");
   const tScale = useTranslations("imageWizard.scale");
   const tReview = useTranslations("imageWizard.review");
+  const tImage = useTranslations("imageWizard.image");
   const locale = useLocale();
 
   const [step, setStep] = useState<Step>(replace ? "image" : "scale");
@@ -333,6 +334,7 @@ export function ImageBackgroundSheet({
         onWidth={setWidthText}
         className="h-full min-h-0"
         nav={header}
+        hideTitle
         notice={
           <>
             {scale.ok && !fits && (
@@ -365,44 +367,59 @@ export function ImageBackgroundSheet({
     const frameW = size.widthPx * mpp;
     const frameH = size.heightPx * mpp;
     body = (
-      <div className="mt-auto flex max-h-full flex-col gap-3 rounded-3xl border border-border/70 bg-card p-4 shadow-xl">
-        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
-          {header}
-          <p
-            role="note"
-            className="rounded-2xl border border-harvest/40 bg-harvest/10 p-3 text-base font-medium"
-          >
-            {t("warnObjects")}
-          </p>
-          <ul className="list-disc space-y-1 pl-5 text-base text-muted-foreground">
-            <li>{t("warnLawn")}</li>
-            {replace && <li>{t("warnOldPicture")}</li>}
-          </ul>
-          <p className="text-base font-semibold" data-testid="confirm-scale">
-            {tScale("result", {
-              width: formatMetres(frameW, locale),
-              height: formatMetres(frameH, locale),
-              cm: formatCentimetres(mpp, locale),
-            })}
-          </p>
-          {errorText && (
-            <p
-              role="alert"
-              className="rounded-2xl border border-destructive/40 bg-destructive/10 p-3 text-base font-medium text-destructive"
-            >
-              {errorText}
-            </p>
-          )}
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        {/* The picture the warning is about, so the area above the panel is not empty. */}
+        <div
+          data-testid="confirm-preview"
+          className="relative min-h-24 flex-1 overflow-hidden rounded-3xl bg-muted"
+        >
+          {/* A blob: or stored-picture URL; next/image cannot optimise it. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={shown?.previewUrl}
+            alt={tImage("previewLabel")}
+            className="absolute inset-0 size-full object-contain"
+          />
         </div>
-        <FooterRow
-          discard={confirmDiscard ? discardRow : null}
-          saving={saving}
-          onCancel={requestCancel}
-          onBack={() => setStep("scale")}
-          nextLabel={saving ? t("saving") : tc("save")}
-          onNext={() => void save()}
-          nextOk={canContinue}
-        />
+        <div className="flex max-h-[65%] flex-col gap-3 rounded-3xl border border-border/70 bg-card p-4 shadow-xl short:p-3">
+          <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
+            {header}
+            <p
+              role="note"
+              className="rounded-2xl border border-harvest/40 bg-harvest/10 p-3 text-base font-medium"
+            >
+              {t("warnObjects")}
+            </p>
+            <ul className="list-disc space-y-1 pl-5 text-base text-muted-foreground">
+              <li>{t("warnLawn")}</li>
+              {replace && <li>{t("warnOldPicture")}</li>}
+            </ul>
+            <p className="text-base font-semibold" data-testid="confirm-scale">
+              {tScale("result", {
+                width: formatMetres(frameW, locale),
+                height: formatMetres(frameH, locale),
+                cm: formatCentimetres(mpp, locale),
+              })}
+            </p>
+            {errorText && (
+              <p
+                role="alert"
+                className="rounded-2xl border border-destructive/40 bg-destructive/10 p-3 text-base font-medium text-destructive"
+              >
+                {errorText}
+              </p>
+            )}
+          </div>
+          <FooterRow
+            discard={confirmDiscard ? discardRow : null}
+            saving={saving}
+            onCancel={requestCancel}
+            onBack={() => setStep("scale")}
+            nextLabel={saving ? t("saving") : tc("save")}
+            onNext={() => void save()}
+            nextOk={canContinue}
+          />
+        </div>
       </div>
     );
   } else {

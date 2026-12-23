@@ -99,7 +99,18 @@ describe("V1BannerCard", () => {
   });
   it("uses 44px touch targets", async () => {
     await render(createElement(V1BannerCard, { gardenId: "g1", bedCount: 1 }));
-    for (const el of host.querySelectorAll("a, button")) expect(el.className).toContain("h-11");
+    for (const el of host.querySelectorAll("a, button")) expect(el.className).toContain("min-h-11");
+  });
+  it("stacks the buttons on narrow phones and lets long Lithuanian labels wrap (#212)", async () => {
+    await render(createElement(V1BannerCard, { gardenId: "g1", bedCount: 8 }), lt, "lt");
+    const row = host.querySelector("a")!.parentElement!;
+    // Column by default, side by side only from 30rem: nothing can overflow at 320/375 px.
+    expect(row.className).toContain("flex-col");
+    expect(row.className).toContain("min-[30rem]:flex-row");
+    for (const el of host.querySelectorAll("a, button")) {
+      expect(el.className).toContain("whitespace-normal");
+      expect(el.className).not.toMatch(/(^|\s)h-11(\s|$)/); // fixed height would clip a wrapped label
+    }
   });
 });
 
