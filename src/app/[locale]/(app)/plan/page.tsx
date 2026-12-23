@@ -16,7 +16,7 @@ import {
   listPlanObjectInfo,
   listPlanObjects,
 } from "@/lib/queries/plan-objects";
-import { shouldShowFirstRun } from "@/lib/plan/first-run";
+import { isJustCreated, shouldShowFirstRun } from "@/lib/plan/first-run";
 import { countKinds } from "@/lib/plan/filters";
 import { IMAGE_PLAN_ORIGIN, objectsReachM, resolvePlanSurface } from "@/lib/plan/image-garden";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -67,7 +67,11 @@ async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) 
         image={{ ...surface.image, blank: surface.blank }}
         gardenVeil={garden.mapVeil}
         kindCounts={countKinds(objects)}
-        firstRun={shouldShowFirstRun(objects, can(role, "editContent"))}
+        firstRun={shouldShowFirstRun(
+          objects,
+          can(role, "editContent"),
+          isJustCreated(garden.createdAt, new Date()),
+        )}
         list={
           <PlanList
             objects={objects}
