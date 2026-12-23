@@ -7,7 +7,7 @@
  *   RUN_DB_TESTS=1 node --env-file=.env.local ./node_modules/vitest/vitest.mjs run src/actions/draw.db.qa.test.ts
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 const h = vi.hoisted(() => ({ session: null as { user: { id: string } } | null }));
 vi.mock("server-only", () => ({}));
@@ -26,13 +26,24 @@ describe.skipIf(!enabled)("V2-19 createObject for drawn shapes (dev branch)", ()
   let D: typeof import("@/lib/plan/draw");
   const userIds: Record<string, string> = {};
   let gardenId = "";
-  const baseline: Record<string, number> = {};
   const origin = { lat: 54.687, lng: 25.28 };
   const as = (who: string | null) => {
     h.session = who ? { user: { id: userIds[who] } } : null;
   };
-  const count = async (t: string) =>
-    ((await db.execute(sql.raw(`select count(*)::int c from "${t}"`))).rows[0] as { c: number }).c;
+  /** Rows this run owns, by its tag / ids: unaffected by other rows on the shared dev branch. */
+  const leftovers = async () => {
+    const ids = Object.values(userIds);
+    const [u, g, o, b] = await Promise.all([
+      db.select({ id: S.users.id }).from(S.users).where(inArray(S.users.id, ids)),
+      db.select({ id: S.gardens.id }).from(S.gardens).where(eq(S.gardens.id, gardenId)),
+      db
+        .select({ id: S.gardenObjects.id })
+        .from(S.gardenObjects)
+        .where(eq(S.gardenObjects.gardenId, gardenId)),
+      db.select({ id: S.beds.id }).from(S.beds).where(eq(S.beds.gardenId, gardenId)),
+    ]);
+    return { users: u.length, gardens: g.length, objects: o.length, beds: b.length };
+  };
   const objs = () =>
     db.select().from(S.gardenObjects).where(eq(S.gardenObjects.gardenId, gardenId));
   const lawnArea = async () => {
@@ -65,7 +76,6 @@ describe.skipIf(!enabled)("V2-19 createObject for drawn shapes (dev branch)", ()
     S = await import("@/db/schema");
     A = await import("@/actions/objects");
     D = await import("@/lib/plan/draw");
-    for (const t of ["user", "garden", "garden_object", "bed"]) baseline[t] = await count(t);
     for (const who of ["owner", "viewer", "stranger"]) {
       const [u] = await db
         .insert(S.users)
@@ -107,11 +117,8 @@ describe.skipIf(!enabled)("V2-19 createObject for drawn shapes (dev branch)", ()
     if (!db) return;
     if (gardenId) await db.delete(S.gardens).where(eq(S.gardens.id, gardenId));
     await db.delete(S.users).where(inArray(S.users.id, Object.values(userIds)));
-    for (const t of Object.keys(baseline)) {
-      const now = await count(t);
-      console.log(`[cleanup] ${t}: baseline ${baseline[t]}, now ${now}`);
-      expect(now).toBe(baseline[t]);
-    }
+    // Cleanup is checked against this run's own rows, never against table totals.
+    expect(await leftovers()).toEqual({ users: 0, gardens: 0, objects: 0, beds: 0 });
   }, 60_000);
 
   it("rect, polygon, line saved through draw.ts inputs; lawn follows", async () => {
