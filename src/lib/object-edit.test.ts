@@ -108,19 +108,24 @@ describe("buildPatch", () => {
     expect(buildPatch(initial, { ...same, diameterM: 6 })).toEqual({ diameterM: 6 });
     expect(buildPatch(initial, { ...same, catalogId: null })).toEqual({ catalogId: null });
   });
-  it("attributes carry both variety and year", () => {
+  it("attributes carry only the changed keys (the server merges the rest)", () => {
     expect(buildPatch(initial, { ...same, variety: "B" })).toEqual({
-      attributes: { variety: "B", plantedYear: 2012 },
+      attributes: { variety: "B" },
     });
-    expect(buildPatch(initial, { ...same, variety: "", plantedYear: null })).toEqual({
-      attributes: {},
+    expect(buildPatch(initial, { ...same, plantedYear: 2015 })).toEqual({
+      attributes: { plantedYear: 2015 },
+    });
+    expect(buildPatch(initial, { ...same, variety: "B", plantedYear: 2015 })).toEqual({
+      attributes: { variety: "B", plantedYear: 2015 },
     });
   });
-  it("kind change to a non-planted kind clears attributes and omits species", () => {
-    expect(buildPatch(initial, { ...same, kind: "other" })).toEqual({
-      kind: "other",
-      attributes: {},
+  it("clearing a field sends null so the merge removes it", () => {
+    expect(buildPatch(initial, { ...same, variety: "  ", plantedYear: null })).toEqual({
+      attributes: { variety: null, plantedYear: null },
     });
+  });
+  it("kind change to a non-planted kind sends no attributes or species (the server drops them)", () => {
+    expect(buildPatch(initial, { ...same, kind: "other" })).toEqual({ kind: "other" });
     // other is not a catalog kind either
     expect(buildPatch(initial, { ...same, kind: "bush" })).toEqual({ kind: "bush" });
   });

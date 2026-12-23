@@ -21,7 +21,7 @@ import {
   objectPatchSchema,
   type NewObjectInput,
 } from "@/lib/object-input";
-import type { Geometry } from "@/lib/validation";
+import { attributeSchemas, type Geometry } from "@/lib/validation";
 
 /**
  * Map object actions (V2-08, spec sections 3.4 and 6).
@@ -261,26 +261,45 @@ export async function updateObject(
       const kind = patch.kind ?? row.kind;
       if (!kindChangeAllowed(row.kind, kind)) throw new Abort("objectKindLocked");
 
-      let geometry: unknown = patch.geometry === undefined ? row.geometry : patch.geometry;
-      if (patch.diameterM !== undefined) {
-        // Applied to the locked row so a stale form cannot move the object.
-        const g = geometry as { type?: string } | null;
-        if (g?.type !== "point") throw new Abort("objectInvalid", { diameter: ["invalid"] });
-        geometry = { ...g, r: radiusFromDiameter(patch.diameterM) };
+      // Attributes are MERGED into the locked row's (absent key = unchanged, null =
+      // removed), so two partial edits of different keys both survive. A kind that
+      // takes no planting data starts from nothing: stale variety/year must not
+      // fail (or ride along on) the new kind's strict schema.
+      const base = kindAllowsCatalog(kind) ? (row.attributes as Record<string, unknown>) : {};
+      const merged: Record<string, unknown> = { ...base };
+      for (const [key, value] of Object.entries(patch.attributes ?? {})) {
+        if (value === null) delete merged[key];
+        else if (value !== undefined) merged[key] = value;
       }
-      const checked = validateObjectInput(
-        kind,
-        geometry,
-        patch.attributes === undefined ? row.attributes : patch.attributes,
-      );
-      if (!checked.success) throw new Abort("objectInvalid");
-      // Only a change of shape or size is checked, so renaming an object that
-      // already sits outside a re-scaled image is never blocked by this rule.
-      if (patch.geometry !== undefined || patch.diameterM !== undefined) {
+
+      // The shape is validated only when this patch changes it (geometry, diameter
+      // or kind), so a stored shape that predates a rule (e.g. a self-crossing
+      // polygon) can still be renamed or have its attributes edited.
+      const shapeChanged =
+        patch.geometry !== undefined || patch.diameterM !== undefined || kind !== row.kind;
+      let storedGeometry: Geometry;
+      let storedAttributes: Record<string, unknown>;
+      if (shapeChanged) {
+        let geometry: unknown = patch.geometry === undefined ? row.geometry : patch.geometry;
+        if (patch.diameterM !== undefined) {
+          // Applied to the locked row so a stale form cannot move the object.
+          const g = geometry as { type?: string } | null;
+          if (g?.type !== "point") throw new Abort("objectInvalid", { diameter: ["invalid"] });
+          geometry = { ...g, r: radiusFromDiameter(patch.diameterM) };
+        }
+        const checked = validateObjectInput(kind, geometry, merged);
+        if (!checked.success) throw new Abort("objectInvalid");
         assertInsideImage(frame, checked.data.geometry, null);
+        storedGeometry = checked.data.geometry;
+        storedAttributes = checked.data.attributes as Record<string, unknown>;
+      } else {
+        const a = attributeSchemas[kind].safeParse(merged);
+        if (!a.success) throw new Abort("objectInvalid");
+        storedGeometry = row.geometry as Geometry;
+        storedAttributes = a.data as Record<string, unknown>;
       }
-      const year = (checked.data.attributes as { plantedYear?: number }).plantedYear;
-      if (patch.attributes !== undefined && year !== undefined) {
+      const year = patch.attributes?.plantedYear;
+      if (typeof year === "number") {
         const bad = plantedYearError(year, plantedYearMax(todayInAppZone()));
         if (bad) throw new Abort("objectInvalid", { plantedYear: [bad] });
       }
@@ -301,8 +320,8 @@ export async function updateObject(
           kind,
           name,
           catalogId,
-          geometry: checked.data.geometry,
-          attributes: checked.data.attributes,
+          geometry: storedGeometry,
+          attributes: storedAttributes,
           updatedAt: new Date(),
         })
         .where(eq(gardenObjects.id, objectId));
@@ -316,7 +335,7 @@ export async function updateObject(
       }
 
       const before: ObjectShape = { kind: row.kind, geometry: row.geometry as Geometry };
-      const after: ObjectShape = { kind, geometry: checked.data.geometry };
+      const after: ObjectShape = { kind, geometry: storedGeometry };
       if (lawnSyncNeeded(before, after)) await syncLawn(tx, gardenId);
       return { id: objectId };
     });

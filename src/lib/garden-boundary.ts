@@ -8,6 +8,7 @@
  * issue messages).
  */
 import { z } from "zod";
+import { hasVisibleChar } from "@/lib/validation";
 import { toLocal, validateBoundary, type GeoOrigin, type LngLat } from "@/lib/geo";
 
 /** Same limits as the V1 garden form (`gardenSchema`). */
@@ -41,9 +42,6 @@ export type BoundaryInput = z.infer<typeof boundarySchema>;
 
 /** Any C0/C1 control character (incl. NUL, which Postgres text rejects). */
 const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/;
-/** Zero-width/format characters and NBSP render as nothing. */
-const INVISIBLE_CHARS = /[\s\u00a0\u200b-\u200d\u2060\ufeff]/g;
-const hasVisibleChar = (v: string) => v.replace(INVISIBLE_CHARS, "").length > 0;
 const singleLine = (v: string) => !CONTROL_CHARS.test(v);
 
 /**

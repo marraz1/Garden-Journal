@@ -131,31 +131,30 @@ export type EditPatch = {
   kind?: ObjectKind;
   name?: string | null;
   catalogId?: string | null;
-  attributes?: { variety?: string; plantedYear?: number };
+  /** Merged server-side: absent key = unchanged, null = remove the stored value. */
+  attributes?: { variety?: string | null; plantedYear?: number | null };
   diameterM?: number;
 };
 
-/** Only what changed, so a stale form never overwrites untouched fields. */
+/**
+ * Only what changed, so a stale form never overwrites untouched fields. For
+ * attributes that means per key: the server merges, so editing the year cannot
+ * wipe a variety someone else set meanwhile. Switching to a kind without
+ * planting data needs no attribute entry; the server drops them for that kind.
+ */
 export function buildPatch(initial: EditInitial, values: EditValues): EditPatch {
   const patch: EditPatch = {};
   if (values.kind !== initial.kind) patch.kind = values.kind;
   const name = values.name.trim();
   if (name !== (initial.name ?? "")) patch.name = name === "" ? null : name;
   const planted = kindAllowsCatalog(values.kind);
-  if (!planted && values.kind !== initial.kind) {
-    // The new kind takes no species or planting data; the server drops the link.
-    patch.attributes = {};
-  }
   if (planted && values.catalogId !== initial.catalogId) patch.catalogId = values.catalogId;
-  const variety = values.variety.trim();
-  if (
-    planted &&
-    (variety !== (initial.variety ?? "") || values.plantedYear !== initial.plantedYear)
-  ) {
-    patch.attributes = {
-      ...(variety ? { variety } : {}),
-      ...(values.plantedYear !== null ? { plantedYear: values.plantedYear } : {}),
-    };
+  if (planted) {
+    const attributes: NonNullable<EditPatch["attributes"]> = {};
+    const variety = values.variety.trim();
+    if (variety !== (initial.variety ?? "")) attributes.variety = variety === "" ? null : variety;
+    if (values.plantedYear !== initial.plantedYear) attributes.plantedYear = values.plantedYear;
+    if (Object.keys(attributes).length > 0) patch.attributes = attributes;
   }
   if (values.diameterM !== null && values.diameterM !== initial.diameterM) {
     patch.diameterM = values.diameterM;

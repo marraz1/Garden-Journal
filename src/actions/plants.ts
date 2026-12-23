@@ -2,10 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { addDays, format, parseISO } from "date-fns";
-import { eq, ilike, or, sql } from "drizzle-orm";
+import { eq, ilike, or, sql, type SQLWrapper } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { beds, plantCatalog, plants } from "@/db/schema";
+import { FOLD_FROM, FOLD_TO, catalogPattern } from "@/lib/catalog-search";
 import { requireGardenAccess, requireUser } from "@/lib/guards";
 import { plantSchema } from "@/lib/validation";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
@@ -35,7 +36,10 @@ export async function searchCatalog(query: string, locale: string): Promise<Cata
 
   const name = locale === "en" ? plantCatalog.nameEn : plantCatalog.nameLt;
   const careNotes = locale === "en" ? plantCatalog.careNotesEn : plantCatalog.careNotesLt;
-  const term = `%${query.trim()}%`;
+  const term = catalogPattern(query);
+  // Folded column side: built-in translate() instead of the unaccent extension, which
+  // would need a migration. The same table folds the query (src/lib/catalog-search.ts).
+  const folded = (column: SQLWrapper) => sql`translate(${column}, ${FOLD_FROM}, ${FOLD_TO})`;
 
   const rows = await db
     .select({
@@ -49,11 +53,11 @@ export async function searchCatalog(query: string, locale: string): Promise<Cata
     })
     .from(plantCatalog)
     .where(
-      query.trim()
+      term
         ? or(
-            ilike(plantCatalog.nameLt, term),
-            ilike(plantCatalog.nameEn, term),
-            ilike(plantCatalog.latinName, term),
+            ilike(folded(plantCatalog.nameLt), term),
+            ilike(folded(plantCatalog.nameEn), term),
+            ilike(folded(plantCatalog.latinName), term),
           )
         : sql`true`,
     )
