@@ -23,11 +23,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { PLANT_STATUS_KEYS as STATUS_KEYS, type PlantStatus } from "@/lib/plant-status";
 import { FAMILY_COLOR_VAR } from "@/lib/plant-families";
 import type { BedWithPlants } from "@/lib/queries/beds";
 import { AddPlantDialog } from "@/components/plants/add-plant-dialog";
-
-type PlantStatus = "planned" | "planted" | "harvesting" | "removed";
 
 /**
  * Tapping a bed opens this quick card rather than navigating away — the design
@@ -148,7 +147,9 @@ export function BedSheet({
                           </SelectContent>
                         </Select>
                       ) : (
-                        <Badge variant="secondary">{plant.status}</Badge>
+                        <Badge variant="secondary">
+                          {tPlants(STATUS_KEYS[plant.status as PlantStatus])}
+                        </Badge>
                       )}
 
                       {canEdit && (

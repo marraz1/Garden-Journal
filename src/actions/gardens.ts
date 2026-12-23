@@ -13,6 +13,7 @@ import { boundarySchema, computeBoundary } from "@/lib/garden-boundary";
 import { lockGarden, syncLawn } from "@/lib/lawn-sync";
 import { IMAGE_GARDEN_ORIGIN, ringInsideImage } from "@/lib/image-plan";
 import { deleteBackgroundBlob } from "@/lib/background-blob";
+import { collectGardenPhotoPathnames, deleteGardenPhotoBlobs } from "@/lib/garden-blobs";
 import { toLngLatRing } from "@/lib/garden-image";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 
@@ -179,9 +180,13 @@ export async function deleteGarden(gardenId: string): Promise<ActionResult> {
       .from(gardens)
       .where(eq(gardens.id, gardenId))
       .limit(1);
+    // Photo rows cascade with the garden, so read their pathnames first. A
+    // failure here must not block the delete either.
+    const photoPathnames = await collectGardenPhotoPathnames(gardenId).catch(() => []);
     await db.delete(gardens).where(eq(gardens.id, gardenId));
     // After the row is gone; best-effort, never fails the delete.
     await deleteBackgroundBlob(row?.backgroundUrl, row?.backgroundPathname);
+    await deleteGardenPhotoBlobs(gardenId, photoPathnames);
 
     const cookieStore = await cookies();
     if (cookieStore.get(ACTIVE_GARDEN_COOKIE)?.value === gardenId) {

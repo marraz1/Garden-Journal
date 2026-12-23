@@ -70,6 +70,7 @@
     "resetSubtitle": "Choose a new password for your account.",
     "resetSubmit": "Save password",
     "resetDone": "Password changed. You can sign in now.",
+    "resetRequestNew": "Request a new link",
     "passwordHint": "At least {min} characters.",
     "backToSignIn": "Back to sign in"
   },

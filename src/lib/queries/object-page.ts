@@ -152,7 +152,7 @@ export async function getObjectPage(
           linked(progressLogs.objectId, progressLogs.bedId),
         ),
       )
-      .orderBy(desc(progressLogs.occurredAt))
+      .orderBy(desc(progressLogs.occurredAt), desc(progressLogs.createdAt), desc(progressLogs.id))
       .limit(12),
 
     // Harvest sums span all entries, not just the 12 shown; bounded anyway.

@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { ProgressEntry } from "@/lib/queries/progress";
+import { APP_TIME_ZONE } from "@/lib/dates";
 import { Lightbox } from "./lightbox";
 import { ProgressFormDialog } from "./progress-form-dialog";
 
@@ -43,8 +44,8 @@ export function ProgressTimeline({
   const dateFormatter = new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
+    year: "numeric",
+    timeZone: APP_TIME_ZONE,
   });
 
   function remove(id: string) {
