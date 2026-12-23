@@ -5,13 +5,15 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { updateObject } from "@/actions/objects";
 import { OBJECT_CATALOG } from "@/lib/garden-objects";
-import { toLocal } from "@/lib/geo";
+import { toLngLat, toLocal } from "@/lib/geo";
 import { createCommitQueue } from "@/lib/plan/commit-queue";
 import { EMPTY_FACTS, type ObjectFacts } from "@/lib/plan/object-facts";
 import { patchForChange } from "@/lib/plan/object-gestures";
 import { draftAsObject, isDrawKind, measuredBand } from "@/lib/plan/draw";
+import { chromeSpan, revealRect, type Span } from "@/lib/plan/draw-reveal";
 import { freeSpotNear, marksAsObjects } from "@/lib/plan/quick-mark";
 import { screenToLocal, type ObjectTransform, type PlanObject } from "@/lib/plan/object-layer";
+import { CONTROL_MAX_ZOOM, CONTROL_MIN_ZOOM } from "@/lib/maps/controls";
 import type { Geometry } from "@/lib/validation";
 import { usePlanLayer } from "./plan-layer-context";
 import { usePlanMode } from "./plan-mode-context";
@@ -38,6 +40,8 @@ export interface PlanObjectsProps {
 /** Share of the layer height that is clear of the draw bars (top) and the bottom sheet. */
 const VISIBLE_TOP = 0.2;
 const VISIBLE_BOTTOM = 0.5;
+/** Most camera moves made for one draft; see `camMoves`. */
+const MAX_CAMERA_MOVES = 6;
 /** Room kept between the draw chrome and the new rectangle, for its handles. */
 const CHROME_MARGIN_PX = 28;
 
@@ -123,6 +127,12 @@ export function PlanObjects({
   const drawing = canEdit && mode?.type === "draw" && isDrawKind(mode.kind) ? mode : null;
   /** Real draw chrome band (px from the layer top), measured once the chrome is on screen. */
   const chromeBand = useRef<{ top: number; bottom: number } | null>(null);
+  /** The same chrome without margin or minimum: what the camera needs (null until measured). */
+  const chromeFree = useRef<Span | null>(null);
+  /** Bumped when the measured chrome changes, so the camera is re-aimed even if the rectangle was not. */
+  const [chromeRev, setChromeRev] = useState(0);
+  /** The rectangle a refit just replaced; the camera step ignores it until the new one is in. */
+  const staleRect = useRef<Geometry | null>(null);
   const getStart = useCallback((): DrawStart => {
     const tr = transformRef.current;
     const el = rootRef.current?.querySelector('[data-testid="plan-object-layer"]');
@@ -170,6 +180,7 @@ export function PlanObjects({
   useLayoutEffect(() => {
     if (!chromeUp) {
       chromeBand.current = null;
+      chromeFree.current = null;
       return;
     }
     const root = rootRef.current;
@@ -185,16 +196,23 @@ export function PlanObjects({
       const tops = [bar, hint]
         .filter((e): e is HTMLElement => e !== null)
         .map((e) => e.getBoundingClientRect().bottom - l.top);
-      const next = measuredBand(
-        l.height,
-        tops,
-        sheet.getBoundingClientRect().top - l.top,
-        CHROME_MARGIN_PX,
-      );
+      const sheetTop = sheet.getBoundingClientRect().top - l.top;
+      const next = measuredBand(l.height, tops, sheetTop, CHROME_MARGIN_PX);
+      const free = chromeSpan(l.height, tops, sheetTop);
       const prev = chromeBand.current;
-      if (prev?.top === next?.top && prev?.bottom === next?.bottom) return;
+      const prevFree = chromeFree.current;
+      if (
+        prev?.top === next?.top &&
+        prev?.bottom === next?.bottom &&
+        prevFree?.top === free?.top &&
+        prevFree?.bottom === free?.bottom
+      )
+        return;
       chromeBand.current = next;
-      refit();
+      chromeFree.current = free;
+      setChromeRev((n) => n + 1);
+      // The camera waits for the re-aimed rectangle: chasing the one about to be replaced would jump twice.
+      staleRect.current = refit();
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
@@ -205,6 +223,75 @@ export function PlanObjects({
     }
     return () => ro.disconnect();
   }, [chromeUp, refit]);
+  // The camera follows the untouched rectangle: the picture wins over the visible band (Save is
+  // refused outside it), so a wide, tiny or landscape plan can leave the handles under the bar or
+  // the sheet. Pan (and, if it must, zoom out) until rectangle + handles are in the free area.
+  // `seen` is the camera's interaction count right after our own move: any later change is the
+  // user's, and the camera is theirs for the rest of the draft. A changed or saving draft is
+  // never chased either.
+  const camSeen = useRef<number | null>(null);
+  /** Moves made for this draft. A safety stop, not a rule: a settled camera needs one or two. */
+  const camMoves = useRef(0);
+  const pictureW = pictureM?.widthM;
+  const pictureH = pictureM?.heightM;
+  const originLat = origin.lat;
+  const originLng = origin.lng;
+  const draftRect = draw.draft?.cls === "rect" ? draw.draft.rect : null;
+  const draftDirty = draw.draft?.dirty ?? false;
+  const draftHandled = draw.handled;
+  const drawBusy = draw.busy !== null;
+  useLayoutEffect(() => {
+    if (!chromeUp) {
+      camSeen.current = null;
+      camMoves.current = 0;
+      return;
+    }
+    const count = map?.getInteractionCount?.();
+    if (!map || count === undefined) return;
+    // First look at this draft: whatever the camera has done so far is the baseline.
+    camSeen.current ??= count;
+    if (camSeen.current !== count) return;
+    if (!draftRect || draftRect === staleRect.current) return;
+    if (draftDirty || draftHandled || drawBusy || camMoves.current >= MAX_CAMERA_MOVES) return;
+    const tr = transformRef.current;
+    const centre = map.getCenter();
+    const zoom = map.getZoom();
+    const layer = rootRef.current
+      ?.querySelector('[data-testid="plan-object-layer"]')
+      ?.getBoundingClientRect();
+    if (!tr || !centre || zoom === undefined || !layer || !(layer.width > 0)) return;
+    const target = revealRect({
+      viewport: { width: layer.width, height: layer.height },
+      centre: toLocal([centre.lng, centre.lat], { lat: originLat, lng: originLng }),
+      scale: tr.s,
+      zoom,
+      zoomRange: { min: map.minZoom ?? CONTROL_MIN_ZOOM, max: map.maxZoom ?? CONTROL_MAX_ZOOM },
+      rect: draftRect,
+      span: chromeFree.current,
+      picture:
+        pictureW !== undefined && pictureH !== undefined
+          ? { halfW: pictureW / 2, halfH: pictureH / 2 }
+          : undefined,
+    });
+    if (!target) return;
+    if (target.zoom !== zoom) map.setZoom(target.zoom);
+    const [lng, lat] = toLngLat([target.cx, target.cy], { lat: originLat, lng: originLng });
+    map.panTo({ lat, lng });
+    camMoves.current += 1;
+    camSeen.current = map.getInteractionCount?.() ?? null;
+  }, [
+    chromeUp,
+    chromeRev,
+    draftRect,
+    draftDirty,
+    draftHandled,
+    drawBusy,
+    map,
+    originLat,
+    originLng,
+    pictureW,
+    pictureH,
+  ]);
   // A draw mode nobody may use (viewer, lawn, point kind) would hide the browse chrome for nothing.
   useEffect(() => {
     if (mode?.type === "draw" && !(canEdit && isDrawKind(mode.kind))) setMode(null);
