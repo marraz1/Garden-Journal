@@ -19,7 +19,13 @@ type Rect = Extract<Geometry, { type: "rect" }>;
 type Polygon = Extract<Geometry, { type: "polygon" }>;
 type XY = [number, number];
 
-/** Shortest rect side a gesture can produce (the server minimum is 1 cm). */
+/**
+ * Shortest rect side a gesture can produce: 10 cm, a usable touch-sized shape.
+ * The server minimum (`MIN_SIZE_M`, 1 cm) is deliberately lower: it only rejects
+ * degenerate numbers and must keep accepting rects stored before the editor
+ * enforced 10 cm (a stricter server would make those unrenameable/unmovable).
+ * `validation.test.ts` pins that the server limit is never stricter than this one.
+ */
 export const MIN_RECT_SIDE_M = 0.1;
 /** Longest rect side / polygon extent a gesture can produce. */
 export const MAX_SIZE_M = 500;

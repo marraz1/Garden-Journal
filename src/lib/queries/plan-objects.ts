@@ -129,6 +129,7 @@ export async function listPlanObjectFacts(
         n: sql<number>`count(*)::int`,
         kg: sql<string | null>`sum(case
           when jsonb_typeof(${progressLogs.metrics}->'harvestKg') = 'number'
+            and (${progressLogs.metrics}->>'harvestKg')::numeric >= 0
             then (${progressLogs.metrics}->>'harvestKg')::numeric
           when jsonb_typeof(${progressLogs.metrics}->'harvestKg') = 'string'
             and replace(btrim(${progressLogs.metrics}->>'harvestKg'), ',', '.') ~ '^[0-9]+(\\.[0-9]+)?$'
