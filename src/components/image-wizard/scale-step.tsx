@@ -25,6 +25,7 @@ import {
 import type { PreparedBackground } from "@/lib/images";
 import { cn } from "@/lib/utils";
 import { ReferenceLineOverlay } from "./reference-line";
+import { WIZARD_MAP, WIZARD_PANEL, WIZARD_ROOT, WIZARD_SCROLLER } from "./wizard-layout";
 import { WizardActions, WizardNav } from "./wizard-nav";
 
 /**
@@ -122,15 +123,8 @@ export function ScaleStep({
   }
 
   return (
-    <div
-      className={cn(
-        // Fits exactly between the top bar and the tab bar (no fixed minimum, which
-        // pushed Back/Next under the bar on short phones); sideways it is two columns.
-        "flex h-[calc(100dvh-10rem)] min-h-0 flex-col gap-3 landscape-short:flex-row",
-        className,
-      )}
-    >
-      <div className="relative min-h-24 flex-1 overflow-hidden rounded-3xl bg-muted">
+    <div className={cn(WIZARD_ROOT, className)}>
+      <div className={WIZARD_MAP}>
         <ImageViewport
           src={image.previewUrl}
           widthPx={image.widthPx}
@@ -150,12 +144,9 @@ export function ScaleStep({
         </ImageViewport>
       </div>
 
-      <div
-        data-testid="scale-panel"
-        className="flex max-h-[65%] flex-col gap-3 rounded-3xl border border-border/70 bg-card p-4 shadow-xl short:p-3 landscape-short:max-h-none landscape-short:w-[22rem] landscape-short:max-w-[50%] landscape-short:shrink-0"
-      >
+      <div data-testid="scale-panel" className={WIZARD_PANEL}>
         {/* Only this part scrolls; Back/Next stay pinned below it. */}
-        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
+        <div className={WIZARD_SCROLLER}>
           {nav === undefined ? (
             <div className="short:hidden">
               <WizardNav step="scale" />
@@ -172,7 +163,7 @@ export function ScaleStep({
                 type="button"
                 variant={mode === m ? "default" : "outline"}
                 aria-pressed={mode === m}
-                className="h-auto min-h-11 text-base whitespace-normal"
+                className="h-auto min-h-11 text-base whitespace-normal landscape-short:px-2"
                 onClick={() => onMode(m)}
               >
                 {m === "line" ? t("modeLine") : t("modeWidth")}

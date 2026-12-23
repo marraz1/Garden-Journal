@@ -39,6 +39,7 @@ import {
   type Placement,
 } from "@/lib/v1-migration";
 import { useCameraTick } from "./use-camera-tick";
+import { WIZARD_MAP, WIZARD_PANEL, WIZARD_ROOT, WIZARD_SCROLLER } from "./wizard-layout";
 import { WizardNav } from "./wizard-nav";
 
 const PLAN_PATH = "/plan";
@@ -207,8 +208,8 @@ export function LinkV1ImagePlaceStep({
     "flex size-11 shrink-0 items-center justify-center rounded-xl border border-input bg-background";
 
   return (
-    <div className="flex h-[calc(100dvh-10rem)] min-h-0 flex-col gap-3 landscape-short:flex-row">
-      <div className="relative min-h-24 flex-1 overflow-hidden rounded-3xl bg-muted">
+    <div className={WIZARD_ROOT}>
+      <div className={WIZARD_MAP}>
         <ImageViewport
           src={image.previewUrl}
           widthPx={image.widthPx}
@@ -229,16 +230,13 @@ export function LinkV1ImagePlaceStep({
         </ImageViewport>
       </div>
 
-      <div
-        data-testid="place-panel"
-        className="flex max-h-[65%] flex-col gap-3 rounded-3xl border border-border/70 bg-card p-4 shadow-xl short:p-3 landscape-short:max-h-none landscape-short:w-[22rem] landscape-short:max-w-[50%] landscape-short:shrink-0"
-      >
+      <div data-testid="place-panel" className={WIZARD_PANEL}>
         {/* Only this part scrolls; Back/Save stay pinned below it. */}
-        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
+        <div className={WIZARD_SCROLLER}>
           <div className="short:hidden">
             <WizardNav step="review" />
           </div>
-          <h2 className="text-lg font-semibold">{t("placeTitle")}</h2>
+          <h2 className="text-lg font-semibold landscape-short:sr-only">{t("placeTitle")}</h2>
 
           {/* Wraps: at 320 px the label would otherwise be squeezed to three lines. */}
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
