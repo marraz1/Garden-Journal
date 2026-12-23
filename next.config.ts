@@ -12,6 +12,20 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
     ],
   },
+  async headers() {
+    return [
+      {
+        // The manifest locale is negotiated from the NEXT_LOCALE cookie and
+        // Accept-Language (src/app/manifest.ts), so no shared cache may reuse
+        // one language's copy for another.
+        source: "/manifest.webmanifest",
+        headers: [
+          { key: "Vary", value: "Cookie, Accept-Language" },
+          { key: "Cache-Control", value: "private, no-cache" },
+        ],
+      },
+    ];
+  },
 };
 
 export default withNextIntl(nextConfig);

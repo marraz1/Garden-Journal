@@ -12,7 +12,8 @@ import {
   hashPassword,
   hashResetToken,
 } from "@/lib/passwords";
-import { passwordResetEmail, sendEmail } from "@/lib/email";
+import { sendEmail } from "@/lib/email";
+import { passwordResetEmail, resolveEmailLocale } from "@/lib/email-templates";
 import {
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -99,7 +100,10 @@ export async function signInWithPassword(input: unknown): Promise<ActionResult> 
  * Always reports success. Telling the caller whether an address is registered
  * would turn this form into an account-enumeration oracle.
  */
-export async function requestPasswordReset(input: unknown, locale: string): Promise<ActionResult> {
+export async function requestPasswordReset(
+  input: unknown,
+  localeInput: unknown,
+): Promise<ActionResult> {
   return withAction(async () => {
     const parsed = forgotPasswordSchema.safeParse(input);
     if (!parsed.success) return fail("required", fieldErrors(parsed.error));
@@ -123,9 +127,11 @@ export async function requestPasswordReset(input: unknown, locale: string): Prom
       expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS),
     });
 
+    // Validated once: the same locale drives the link path and the email copy.
+    const locale = resolveEmailLocale(localeInput);
     const resetUrl = `${await appBaseUrl()}${localizedPath(locale, `/reset-password/${token}`)}`;
-    const { subject, html, text } = passwordResetEmail(resetUrl, locale);
-    await sendEmail({ to: email, subject, html, text });
+    const { subject, html, text, senderName } = passwordResetEmail(resetUrl, locale);
+    await sendEmail({ to: email, subject, html, text, senderName });
 
     return ok();
   });

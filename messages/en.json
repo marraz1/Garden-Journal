@@ -73,6 +73,14 @@
     "passwordHint": "At least {min} characters.",
     "backToSignIn": "Back to sign in"
   },
+  "email": {
+    "senderName": "Garden Journal",
+    "passwordResetSubject": "Reset your Garden Journal password",
+    "passwordResetHeading": "Reset your password",
+    "passwordResetBody": "Click the button below to choose a new password. The link is valid for 1 hour.",
+    "passwordResetButton": "Choose a new password",
+    "passwordResetIgnore": "If you did not ask for this, you can ignore this email — nothing will change."
+  },
   "dashboard": {
     "title": "Home",
     "todayTasks": "Today's tasks",
