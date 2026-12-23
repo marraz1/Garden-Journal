@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import { CalendarCheck, Camera, ChevronDown, ChevronLeft, Sprout, X } from "lucide-react";
 import { Dialog } from "radix-ui";
@@ -22,6 +22,8 @@ interface AddSheetProps {
   onOpenChange: (open: boolean) => void;
   /** `hidden` renders nothing; the caller normally does not mount the sheet then. */
   mode: AddSheetMode;
+  /** The "+" button that opened the sheet; focus goes back to it on close. */
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }
 
 const rowClass =
@@ -37,7 +39,7 @@ const iconBoxClass =
  * clears a bottom strip of the plan box, and the backdrop stops above that
  * strip, so the strip is never covered or dimmed while the sheet is open.
  */
-export function AddSheet({ open, onOpenChange, mode }: AddSheetProps) {
+export function AddSheet({ open, onOpenChange, mode, returnFocusRef }: AddSheetProps) {
   const t = useTranslations("addSheet");
   const router = useRouter();
   // "types" is the second step of the `add` mode; `mark` starts on it.
@@ -79,6 +81,13 @@ export function AddSheet({ open, onOpenChange, mode }: AddSheetProps) {
         <Dialog.Content
           data-testid="add-sheet"
           aria-describedby={hint ? "add-sheet-hint" : undefined}
+          onCloseAutoFocus={(event) => {
+            const opener = returnFocusRef?.current;
+            if (opener?.isConnected) {
+              event.preventDefault();
+              opener.focus();
+            }
+          }}
           className={cn(
             "fixed z-50 flex max-h-[70dvh] flex-col gap-3 overflow-y-auto rounded-3xl border border-border/70 glass p-4 shadow-lg outline-none",
             "inset-x-3 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-6 data-closed:animate-out data-closed:fade-out-0",

@@ -30,6 +30,7 @@ import {
   objectTransform,
   pointRadius,
   screenToLocal,
+  shapeArea,
   shapeClass,
   sortForRender,
   uprightMatrix,
@@ -39,6 +40,7 @@ import {
   type PlanObject,
 } from "@/lib/plan/object-layer";
 import { cn } from "@/lib/utils";
+import { visibleLabelIds, type LabelCandidate } from "@/lib/plan/label-declutter";
 import { usePlanLayer } from "./plan-layer-context";
 
 /** Minimum touch target for point objects (CLAUDE.md design rule). */
@@ -340,6 +342,8 @@ export function PlanObjectLayer({
   const sizeRef = useRef({ width: 0, height: 0 });
   const transformRef = useRef<ReturnType<typeof objectTransform> | null>(null);
   const culledRef = useRef(new Map<string, { el: HTMLElement; x: number; y: number }>());
+  // Name labels by object id, for hiding the ones that collide at low zoom.
+  const labelsRef = useRef(new Map<string, { el: HTMLElement; candidate: LabelCandidate }>());
   const [focusId, setFocusId] = useState<string | null>(null);
 
   const sorted = useMemo(() => sortForRender(objects), [objects]);
@@ -412,7 +416,49 @@ export function PlanObjectLayer({
       const hidden = item.el.style.display === "none";
       if (keep === hidden) item.el.style.display = keep ? "" : "none";
     }
+
+    // Declutter names at low zoom: only labels in view compete for space.
+    const labels = labelsRef.current;
+    if (labels.size > 0) {
+      const inView = [...labels.values()]
+        .filter(({ candidate: c }) => inBounds(bounds, c.x, c.y))
+        .map(({ candidate }) => candidate);
+      const shown = visibleLabelIds(inView, tr);
+      for (const [id, { el: label }] of labels) {
+        const hide = shown !== null && !shown.has(id);
+        const hidden = label.style.visibility === "hidden";
+        if (hide !== hidden) label.style.visibility = hide ? "hidden" : "";
+      }
+    }
   }, [map]);
+
+  // Registry of name labels; empty while names are off.
+  useLayoutEffect(() => {
+    const reg = labelsRef.current;
+    reg.clear();
+    const root = htmlRef.current;
+    if (!root || !showNames) return;
+    const add = (o: PlanObject, wrapId: string, below: boolean, x: number, y: number) => {
+      if (!o.name) return;
+      const el = root.querySelector<HTMLElement>(
+        `[data-gj-wrap="${CSS.escape(wrapId)}"] [data-gj-name]`,
+      );
+      if (!el) return;
+      const priority =
+        o.geometry.type === "point"
+          ? Math.PI * pointRadius(o.kind, o.geometry) ** 2
+          : shapeArea(o.geometry);
+      reg.set(o.id, { el, candidate: { id: o.id, x, y, name: o.name, below, priority } });
+    };
+    for (const o of points) {
+      if (o.geometry.type === "point") add(o, o.id, true, o.geometry.x, o.geometry.y);
+    }
+    for (const o of areaLike) {
+      const [x, y] = labelAnchor(o.geometry);
+      add(o, `name-${o.id}`, false, x, y);
+    }
+    apply();
+  }, [points, areaLike, showNames, apply]);
 
   // Registry of point wrappers for culling; rebuilt only when the set changes.
   useLayoutEffect(() => {

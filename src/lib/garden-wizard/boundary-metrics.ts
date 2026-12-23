@@ -62,8 +62,9 @@ export interface FormattedMetrics {
 }
 
 /**
- * Locale-aware display values (decimal comma in lt). Ares come from the
- * unrounded area so the m² and ares figures cannot disagree through rounding.
+ * Locale-aware display values (decimal comma in lt). Ares derive from the
+ * same whole-m² figure that is shown, so the two cannot disagree through
+ * rounding (9 994,9 m² reads "9 995 m² · 100,0 a", not "· 99,9 a").
  */
 export function formatMetrics(
   m: { areaM2: number; perimeterM: number; corners: number },
@@ -71,9 +72,10 @@ export function formatMetrics(
 ): FormattedMetrics {
   const whole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   const one = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const wholeM2 = Math.round(m.areaM2);
   return {
-    areaM2: whole.format(m.areaM2),
-    ares: one.format(m.areaM2 / M2_PER_ARE),
+    areaM2: whole.format(wholeM2),
+    ares: one.format(wholeM2 / M2_PER_ARE),
     perimeterM: whole.format(m.perimeterM),
     corners: m.corners,
   };

@@ -1,5 +1,6 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -10,7 +11,13 @@ import { NAV_ITEMS } from "./nav-items";
  * Mobile bottom tab bar with a central quick-add button. Everything sits in the
  * thumb zone, which is where the design spec wants the primary actions.
  */
-export function BottomNav({ onQuickAdd, canAdd }: { onQuickAdd: () => void; canAdd: boolean }) {
+export function BottomNav({
+  onQuickAdd,
+  canAdd,
+}: {
+  onQuickAdd: (e: MouseEvent<HTMLElement>) => void;
+  canAdd: boolean;
+}) {
   const pathname = usePathname();
   const t = useTranslations("nav");
 

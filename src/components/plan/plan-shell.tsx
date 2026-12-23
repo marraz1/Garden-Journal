@@ -16,6 +16,7 @@ import { mapControlButtonClass, PlanMapControls } from "./plan-map-controls";
 import { ImageViewport } from "./image-viewport";
 import { Maximize } from "lucide-react";
 import type { ImageCamera } from "@/lib/plan/image-camera";
+import { PlanListStateContext, usePlanListStateStore } from "./plan-list-state";
 import { PlanViewToggle, type PlanView } from "./plan-view-toggle";
 import { usePageScrollLock } from "./use-page-scroll-lock";
 import { usePlanPrefs } from "./use-plan-prefs";
@@ -72,9 +73,11 @@ export function PlanShell({
   image,
 }: PlanShellProps) {
   const t = useTranslations("planShell");
+  const tNav = useTranslations("nav");
   usePageScrollLock();
 
   const [view, setView] = useState<PlanView>("map");
+  const listState = usePlanListStateStore();
   const [mode, setMode] = useState<PlanMode>(null);
   const modeState = useMemo(() => ({ mode, setMode }), [mode]);
   // Quick mark (and the draw modes) own the screen: the plan is always shown
@@ -114,6 +117,8 @@ export function PlanShell({
           data-testid="plan-shell"
           className="fixed inset-x-0 top-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 overscroll-none bg-muted md:bottom-0 md:left-60"
         >
+          {/* The plan has no visible page title; this keeps the heading outline rooted. */}
+          <h1 className="sr-only">{tNav("plan")}</h1>
           <div className="relative size-full overflow-hidden">
             <ImageViewport
               src={image.src}
@@ -140,9 +145,11 @@ export function PlanShell({
                 hasChips ? "pt-[11rem] md:pt-32" : "pt-32",
               )}
             >
-              {list ?? (
-                <p className="text-center text-balance text-muted-foreground">{t("listEmpty")}</p>
-              )}
+              <PlanListStateContext.Provider value={listState}>
+                {list ?? (
+                  <p className="text-center text-balance text-muted-foreground">{t("listEmpty")}</p>
+                )}
+              </PlanListStateContext.Provider>
             </section>
           )}
 
