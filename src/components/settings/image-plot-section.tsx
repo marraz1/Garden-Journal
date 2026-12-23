@@ -34,7 +34,8 @@ export function ImagePlotSection({
   gardenId: string;
   /** Needed only to build the upload path of a replacement; the server re-derives identity. */
   userId: string;
-  ring: LngLat[];
+  /** The stored outline, or null when the stored boundary cannot be read. */
+  ring: LngLat[] | null;
   /** Stored, server-computed area (m²), or null if missing. */
   areaM2: number | null;
   address: string | null;
@@ -51,13 +52,16 @@ export function ImagePlotSection({
     () => ({ widthPx: image.widthPx, heightPx: image.heightPx }),
     [image.widthPx, image.heightPx],
   );
-  const ringPx = useMemo(() => storedRingPx(ring, size, image.mpp), [ring, size, image.mpp]);
+  const ringPx = useMemo(
+    () => (ring ? storedRingPx(ring, size, image.mpp) : []),
+    [ring, size, image.mpp],
+  );
   const assessment = useMemo(
-    () => assessImageOutline(ringPx, size, image.mpp),
-    [ringPx, size, image.mpp],
+    () => (ring ? assessImageOutline(ringPx, size, image.mpp) : null),
+    [ring, ringPx, size, image.mpp],
   );
   const metrics =
-    assessment.status === "ok"
+    assessment?.status === "ok"
       ? formatMetrics({ ...assessment, areaM2: areaM2 ?? assessment.areaM2 }, locale)
       : null;
   const points = ringPx.map((p) => `${p[0]},${p[1]}`).join(" ");
@@ -91,13 +95,21 @@ export function ImagePlotSection({
         className="w-full rounded-2xl border border-border/70 bg-muted"
       >
         {image.src && <image href={image.src} width={size.widthPx} height={size.heightPx} />}
-        <polygon
-          points={points}
-          className="fill-primary/25 stroke-primary"
-          strokeWidth={strokeW}
-          strokeLinejoin="round"
-        />
+        {ring && (
+          <polygon
+            points={points}
+            className="fill-primary/25 stroke-primary"
+            strokeWidth={strokeW}
+            strokeLinejoin="round"
+          />
+        )}
       </svg>
+
+      {!ring && (
+        <p role="note" className="text-base text-muted-foreground">
+          {t("outlineUnreadable")}
+        </p>
+      )}
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-base">
         <dt className="text-muted-foreground">{t("area")}</dt>
@@ -125,7 +137,7 @@ export function ImagePlotSection({
                 onClick={(e) => open("outline", e.currentTarget)}
               >
                 <PencilIcon className="size-4" aria-hidden />
-                {t("editOutline")}
+                {ring ? t("editOutline") : t("drawOutline")}
               </Button>
               <Button
                 type="button"

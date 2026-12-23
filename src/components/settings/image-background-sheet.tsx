@@ -124,7 +124,7 @@ export function ImageBackgroundSheet({
   /** The normalised picture URL of the stored image, or null if it could not be shown. */
   src: string | null;
   /** The stored outline, to tell early whether a new scale would push it off the picture. */
-  ring: LngLat[];
+  ring: LngLat[] | null;
   replace: boolean;
   /** `saved` is true after a successful save (the page refreshes itself). */
   onClose: (saved: boolean) => void;
@@ -186,7 +186,9 @@ export function ImageBackgroundSheet({
     [size, mode, line, lengthText, widthText],
   );
   const mpp = scale?.ok ? scale.frame.mpp : null;
-  const fits = mpp !== null && size !== null && outlineFitsNewFrame(ring, size, mpp);
+  // No readable outline means nothing to push off the new picture.
+  const fits =
+    mpp !== null && size !== null && (ring === null || outlineFitsNewFrame(ring, size, mpp));
   const changed = replace || (mpp !== null && scaleChanged(image.mpp, mpp));
   const canContinue = mpp !== null && fits && changed;
 

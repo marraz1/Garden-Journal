@@ -229,7 +229,48 @@ describe("createGardenFromImage", () => {
 
 describe("updateGardenBackground", () => {
   beforeEach(() => {
-    h.gardenRow = { boundary, backgroundUrl: OLD };
+    h.gardenRow = { ownerId: "u1", boundary, backgroundUrl: OLD };
+  });
+
+  it("scale-only validates the stored file against the garden owner, not the saving user", async () => {
+    // A manager other than the uploader keeps the owner's file: allowed.
+    h.requireGardenAccess.mockResolvedValue({ user: { id: "u2" }, role: "owner" });
+    h.gardenRow = { ownerId: "u1", boundary, backgroundUrl: bg.url };
+    expect((await updateGardenBackground("g1", { background: { ...bg, mPerPx: 0.2 } })).ok).toBe(
+      true,
+    );
+    expect(h.del).not.toHaveBeenCalled();
+  });
+
+  it("a new upload must still sit under the saving user's own prefix", async () => {
+    h.requireGardenAccess.mockResolvedValue({ user: { id: "u2" }, role: "owner" });
+    h.gardenRow = { ownerId: "u1", boundary, backgroundUrl: OLD };
+    // Under the garden owner's path, but not the saver's: refused.
+    expect(await updateGardenBackground("g1", { background: bg })).toMatchObject({
+      ok: false,
+      error: "backgroundUrlInvalid",
+    });
+    // Under the saver's own path: accepted.
+    const mine = {
+      ...bg,
+      url: "https://abc123.public.blob.vercel-storage.com/backgrounds/u2/new.webp",
+      pathname: "backgrounds/u2/new.webp",
+    };
+    expect((await updateGardenBackground("g1", { background: mine })).ok).toBe(true);
+  });
+
+  it("does not let a scale-only save pass a stored URL that is not under the owner's path", async () => {
+    h.gardenRow = { ownerId: "u9", boundary, backgroundUrl: bg.url };
+    expect(await updateGardenBackground("g1", { background: bg })).toMatchObject({
+      ok: false,
+      error: "backgroundUrlInvalid",
+    });
+  });
+
+  it("replaces the picture of a garden whose stored outline is unreadable", async () => {
+    h.gardenRow = { ownerId: "u1", boundary: null, backgroundUrl: OLD };
+    expect((await updateGardenBackground("g1", { background: bg })).ok).toBe(true);
+    expect(h.updated).toMatchObject({ backgroundUrl: bg.url });
   });
 
   it("replaces the image, keeps origin 0/0, syncs the lawn and deletes the old blob after commit", async () => {
@@ -242,7 +283,7 @@ describe("updateGardenBackground", () => {
   });
 
   it("does not delete the file on a scale-only change", async () => {
-    h.gardenRow = { boundary, backgroundUrl: bg.url };
+    h.gardenRow = { ownerId: "u1", boundary, backgroundUrl: bg.url };
     expect((await updateGardenBackground("g1", { background: { ...bg, mPerPx: 0.2 } })).ok).toBe(
       true,
     );
@@ -264,7 +305,7 @@ describe("updateGardenBackground", () => {
   });
 
   it("refuses a garden that is not an image garden", async () => {
-    h.gardenRow = { boundary, backgroundUrl: null };
+    h.gardenRow = { ownerId: "u1", boundary, backgroundUrl: null };
     expect(await updateGardenBackground("g1", { background: bg })).toMatchObject({
       ok: false,
       error: "notImageGarden",
@@ -329,7 +370,7 @@ describe("store-host check is wired into the actions (M22)", () => {
       ok: false,
       error: "backgroundUrlInvalid",
     });
-    h.gardenRow = { boundary, backgroundUrl: OLD };
+    h.gardenRow = { ownerId: "u1", boundary, backgroundUrl: OLD };
     expect(await updateGardenBackground("g1", { background: bg })).toMatchObject({
       ok: false,
       error: "backgroundUrlInvalid",

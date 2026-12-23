@@ -764,6 +764,8 @@
     "discard": "Discard",
     "dangerTitle": "Danger zone",
     "imagePreviewLabel": "Your picture with the outline of the plot",
+    "drawOutline": "Draw outline",
+    "outlineUnreadable": "The saved outline of this garden could not be read, so it is not shown. Draw it again; you can also replace the picture.",
     "editOutline": "Edit outline",
     "changeScale": "Change scale",
     "replacePicture": "Replace picture",

@@ -764,6 +764,8 @@
     "discard": "Atmesti",
     "dangerTitle": "Pavojinga zona",
     "imagePreviewLabel": "Jūsų paveikslėlis su sklypo kontūru",
+    "drawOutline": "Nubraižyti kontūrą",
+    "outlineUnreadable": "Šio sodo išsaugoto kontūro nepavyko nuskaityti, todėl jo nerodome. Nubraižykite jį iš naujo; taip pat galite pakeisti paveikslėlį.",
     "editOutline": "Redaguoti kontūrą",
     "changeScale": "Keisti mastelį",
     "replacePicture": "Pakeisti paveikslėlį",

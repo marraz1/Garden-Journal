@@ -123,22 +123,18 @@ export async function updateGardenBackground(
 
     const parsed = updateGardenBackgroundSchema.safeParse(input);
     if (!parsed.success) return fail("backgroundUrlInvalid");
-    const bg = validateBackground(
-      parsed.data.background,
-      user.id,
-      expectedBlobHost(process.env.BLOB_READ_WRITE_TOKEN),
-    );
-    if (!bg.ok) return fail(bg.error);
-    const { frame } = bg.background;
 
     // Garden row first (same lock order as every object write), so no object can
     // slip in between the fit check and the update.
     const result = await db.transaction(
-      async (tx): Promise<ActionResult<{ oldUrl: string; oldPathname: string | null }>> => {
+      async (
+        tx,
+      ): Promise<ActionResult<{ oldUrl: string; oldPathname: string | null; newUrl: string }>> => {
         await lockGarden(tx, gardenId);
 
         const [garden] = await tx
           .select({
+            ownerId: gardens.ownerId,
             boundary: gardens.boundary,
             backgroundUrl: gardens.backgroundUrl,
             backgroundPathname: gardens.backgroundPathname,
@@ -149,8 +145,24 @@ export async function updateGardenBackground(
         if (!garden) return fail("notFound");
         if (!garden.backgroundUrl) return fail("notImageGarden");
 
+        // Keeping the stored file (scale-only) is checked against the garden
+        // owner, who uploaded it, not against whoever saves; a NEW file must
+        // still sit under the current user's own `backgrounds/<id>/` prefix.
+        const keepsStoredFile = parsed.data.background.url === garden.backgroundUrl;
+        const bg = validateBackground(
+          parsed.data.background,
+          keepsStoredFile ? garden.ownerId : user.id,
+          expectedBlobHost(process.env.BLOB_READ_WRITE_TOKEN),
+        );
+        if (!bg.ok) return fail(bg.error);
+        const { frame } = bg.background;
+
+        // A stored outline that cannot be read has nothing to push off the new
+        // picture; the owner re-draws it from Settings. Objects are still checked.
         const ring = toLngLatRing(garden.boundary?.coordinates?.[0]);
-        if (!ringInsideImage(ring, bg.background, frame.mpp).ok) return fail("backgroundTooSmall");
+        if (ring.length >= 3 && !ringInsideImage(ring, bg.background, frame.mpp).ok) {
+          return fail("backgroundTooSmall");
+        }
 
         const objects = await tx
           .select({ geometry: gardenObjects.geometry })
@@ -179,13 +191,17 @@ export async function updateGardenBackground(
           .where(eq(gardens.id, gardenId));
 
         await syncLawn(tx, gardenId);
-        return ok({ oldUrl: garden.backgroundUrl, oldPathname: garden.backgroundPathname });
+        return ok({
+          oldUrl: garden.backgroundUrl,
+          oldPathname: garden.backgroundPathname,
+          newUrl: bg.background.url,
+        });
       },
     );
     if (!result.ok) return result;
 
     // After commit and only when the file actually changed (scale-only edits reuse it).
-    if (result.data.oldUrl !== bg.background.url)
+    if (result.data.oldUrl !== result.data.newUrl)
       await deleteBackgroundBlob(result.data.oldUrl, result.data.oldPathname);
 
     revalidatePath("/", "layout");

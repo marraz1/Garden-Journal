@@ -155,7 +155,12 @@ export function PlanShell({
               scaleControl
               config={mapsConfig}
               onMapChange={setMap}
-              noticeClassName="left-3 right-16 top-[10.5rem] md:top-[8rem] md:right-auto md:max-w-md"
+              noticeClassName={
+                placing
+                  ? // Below the quick-mark bar (top 4.5rem) and its instruction line (top 8.5rem, up to two lines).
+                    "left-3 right-16 top-[13.5rem] md:top-[12rem] md:right-auto md:max-w-md"
+                  : "left-3 right-16 top-[10.5rem] md:top-[8rem] md:right-auto md:max-w-md"
+              }
             >
               {children}
             </PlanMapLayer>

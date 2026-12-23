@@ -77,7 +77,9 @@ describe("image Settings section imports no Google code", () => {
 
   it("the page routes image gardens to this section and map gardens keep PlotSection", () => {
     const page = readFileSync(join(SRC, "app/[locale]/(app)/settings/page.tsx"), "utf8");
-    expect(page).toMatch(/image\s*\?\s*\(\s*<ImagePlotSection/);
+    // Routed on the picture before the outline, so an unreadable boundary cannot demote it.
+    expect(page).toMatch(/kind === "image"[\s\S]*<ImagePlotSection/);
+    expect(page.indexOf("<ImagePlotSection")).toBeLessThan(page.indexOf("<PlotSection"));
     expect(page).toContain("<PlotSection");
   });
 

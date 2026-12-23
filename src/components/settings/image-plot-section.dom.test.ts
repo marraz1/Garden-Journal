@@ -9,7 +9,7 @@ import en from "../../../messages/en.json";
 import lt from "../../../messages/lt.json";
 import type { PixelPoint } from "@/lib/image-plan";
 import type { StoredImage } from "@/lib/image-settings";
-import { ringPxToLngLat } from "@/lib/image-wizard/outline";
+import { ringPxToLngLat, seedRingPx } from "@/lib/image-wizard/outline";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -20,7 +20,7 @@ const h = vi.hoisted(() => ({
   upload: vi.fn(),
   prepare: vi.fn(),
   toastSuccess: vi.fn(),
-  outline: null as null | { onRing: (r: PixelPoint[]) => void },
+  outline: null as null | { onRing: (r: PixelPoint[]) => void; ringPx: PixelPoint[] | null },
 }));
 
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ refresh: h.refresh }) }));
@@ -187,6 +187,48 @@ describe("who sees the controls (AC3)", () => {
   });
 });
 
+describe("unreadable stored outline (#175)", () => {
+  it("still gets the image section: summary, Replace picture and a draw-outline editor", async () => {
+    await mount({ ring: null });
+    expect(q('svg[role="img"]')).not.toBeNull();
+    expect(q("polygon")).toBeNull();
+    expect(text()).toContain("could not be read");
+    expect(btn("Replace picture")).toBeDefined();
+    expect(btn("Change scale")).toBeDefined();
+    expect(btn("Draw outline")).toBeDefined();
+    expect(btn("Edit outline")).toBeUndefined();
+  });
+
+  it("the outline editor starts from the wizard seed and saves it without edits", async () => {
+    await mount({ ring: null });
+    await click(btn("Draw outline"));
+    expect(h.outline!.ringPx).toEqual(seedRingPx(SIZE, 0.05));
+    await click(btn("Save"));
+    expect(h.updateBoundary).toHaveBeenCalledTimes(1);
+    expect(h.refresh).toHaveBeenCalled();
+  });
+
+  it("Cancel on the untouched seed closes without asking", async () => {
+    await mount({ ring: null });
+    await click(btn("Draw outline"));
+    await click(btn("Cancel"));
+    expect(q('[role="dialog"]')).toBeNull();
+  });
+
+  it("Replace picture works with no outline to check against", async () => {
+    await mount({ ring: null });
+    await click(btn("Replace picture"));
+    expect(q('[role="dialog"]')).not.toBeNull();
+    expect(text()).toContain("Replace picture");
+  });
+
+  it("a read-only member sees the summary and note only", async () => {
+    await mount({ ring: null, canManage: false });
+    expect(btn("Draw outline")).toBeUndefined();
+    expect(btn("Replace picture")).toBeUndefined();
+  });
+});
+
 describe("edit outline (AC1)", () => {
   async function open() {
     await mount();
@@ -256,8 +298,13 @@ describe("edit outline (AC1)", () => {
     await open();
     await act(async () => h.outline!.onRing(moved));
     const save = btn("Save")!;
-    await click(save);
-    await click(save);
+    // Both taps land before React re-renders, so only the ref guard (not the
+    // disabled button) can stop the second one.
+    await act(async () => {
+      for (let i = 0; i < 2; i++) {
+        save.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      }
+    });
     await act(async () => release({ ok: true, data: undefined }));
     expect(h.updateBoundary).toHaveBeenCalledTimes(1);
   });
