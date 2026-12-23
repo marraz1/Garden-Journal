@@ -332,7 +332,7 @@ export function ImageBackgroundSheet({
         onLine={onLine}
         onLength={setLengthText}
         onWidth={setWidthText}
-        className="h-full min-h-0"
+        className="mb-0 h-full min-h-0 md:mb-0"
         nav={header}
         hideTitle
         notice={

@@ -340,10 +340,18 @@ describe("scale step controls (AC5)", () => {
     // A 30rem minimum pushed Back/Next under the tab bar on 568 px screens.
     expect(root.className).not.toContain("min-h-[30rem]");
     expect(root.className).toContain("min-h-0");
-    expect(root.className).toContain("100dvh-10rem");
+    expect(root.className).toContain("100dvh-6rem-var(--bottom-nav-h");
     expect(root.className).toContain("landscape-short:flex-row");
     const panel = q('[data-testid="scale-panel"]')!;
     expect(panel.className).toContain("short:p-3");
+    // The page must not scroll behind the tab bar: the shell's bottom padding is cancelled.
+    expect(root.className).toContain("-mb-28");
+    expect(root.className).toContain("md:-mb-10");
+    // Sideways the panel is wide enough for the two-button mode toggle on one row (#219).
+    expect(panel.className).toContain("landscape-short:w-[26rem]");
+    expect(panel.className).toContain("landscape-short:max-w-[60%]");
+    expect(panel.firstElementChild!.className).toContain("landscape-short:gap-2");
+    expect(byText("I know the picture's width").className).toContain("landscape-short:px-2");
     // The "Step n of 4" row and the heading give way on short screens.
     expect(byText("Next").closest(".short\\:hidden")).toBeNull();
     expect(q("h1")!.className).toContain("short:sr-only");

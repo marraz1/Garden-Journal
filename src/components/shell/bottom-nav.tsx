@@ -1,11 +1,12 @@
 "use client";
 
-import type { MouseEvent } from "react";
+import { useRef, type MouseEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "./nav-items";
+import { useBottomNavHeight } from "./use-bottom-nav-height";
 
 /**
  * Mobile bottom tab bar with a central quick-add button. Everything sits in the
@@ -20,11 +21,14 @@ export function BottomNav({
 }) {
   const pathname = usePathname();
   const t = useTranslations("nav");
+  const navRef = useRef<HTMLElement>(null);
+  useBottomNavHeight(navRef);
 
   const [left, right] = [NAV_ITEMS.slice(0, 2), NAV_ITEMS.slice(2)];
 
   return (
     <nav
+      ref={navRef}
       aria-label={t("dashboard")}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 glass pb-[env(safe-area-inset-bottom)] md:hidden"
     >
