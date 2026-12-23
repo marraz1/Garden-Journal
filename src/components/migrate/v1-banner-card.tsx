@@ -63,6 +63,9 @@ export function V1BannerCard({ gardenId, bedCount }: { gardenId: string; bedCoun
           {t("later")}
         </Button>
       </div>
+      <Button asChild variant="outline" size="touch">
+        <Link href="/plan/link/image">{t("linkWithPicture")}</Link>
+      </Button>
     </section>
   );
 }

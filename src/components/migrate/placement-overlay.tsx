@@ -48,6 +48,7 @@ export function PlacementOverlay({
   beds,
   placement,
   onChange,
+  label,
 }: {
   camera: { center: { lat: number; lng: number }; zoom: number };
   origin: GeoOrigin;
@@ -57,6 +58,8 @@ export function PlacementOverlay({
   beds: readonly GridBed[];
   placement: Placement;
   onChange: (next: Placement) => void;
+  /** Accessible name of the region; defaults to the map wording. */
+  label?: string;
 }) {
   const t = useTranslations("migrate");
   const hintId = useId();
@@ -189,7 +192,7 @@ export function PlacementOverlay({
     <div
       ref={rootRef}
       role="region"
-      aria-label={t("overlayLabel")}
+      aria-label={label ?? t("overlayLabel")}
       className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
     >
       {ready && (

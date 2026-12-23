@@ -21,6 +21,7 @@ import {
   type ImageFrame,
 } from "@/lib/image-plan";
 import type { LngLat } from "@/lib/geo";
+import { linkV1PlanSchema } from "@/lib/v1-migration";
 import type { Geometry } from "@/lib/validation";
 
 export const BACKGROUND_URL_MAX = 2048;
@@ -38,6 +39,15 @@ export type BackgroundInput = z.infer<typeof backgroundInputSchema>;
 /** Name/address/boundary exactly as the map flow, plus the background. */
 export const createGardenFromImageSchema = createGardenFromMapSchema.extend({
   boundary: boundarySchema,
+  background: backgroundInputSchema,
+});
+
+/**
+ * Linking a V1 grid plan onto a picture: the V1 placement (cell size, rotation,
+ * offset in metres from the picture centre) and the plot outline, plus the
+ * picture. Same shape as the map link, so the same transform applies.
+ */
+export const linkV1PlanToImageSchema = linkV1PlanSchema.extend({
   background: backgroundInputSchema,
 });
 

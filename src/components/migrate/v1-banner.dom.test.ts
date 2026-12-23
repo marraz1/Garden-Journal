@@ -68,6 +68,10 @@ describe("V1BannerCard", () => {
     expect(host.textContent).toContain("8 beds");
     expect(host.querySelector("a")?.getAttribute("href")).toBe("/plan/link");
     expect(host.querySelector("a")?.textContent).toBe("Link");
+    // The picture route needs no Google key (IMG-09).
+    const links = [...host.querySelectorAll("a")];
+    expect(links.map((a) => a.getAttribute("href"))).toContain("/plan/link/image");
+    expect(links.map((a) => a.textContent)).toContain("Link using a picture");
     expect(button("Later")).toBeTruthy();
   });
   it("speaks Lithuanian with the design wording", async () => {

@@ -800,6 +800,9 @@
     "rotation": "Rotation",
     "summary": "Plan {w} × {h} m · {count, plural, one {# bed} other {# beds}}. You can move each bed separately afterwards.",
     "saving": "Saving…",
-    "linked": "Plan linked to the map"
+    "linked": "Plan linked to the map",
+    "linkWithPicture": "Link using a picture",
+    "imageOverlayLabel": "Old plan on the picture",
+    "linkedImage": "Plan linked to the picture"
   }
 }

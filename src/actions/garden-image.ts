@@ -13,6 +13,7 @@ import {
   createGardenFromImageSchema,
   expectedBlobHost,
   geometriesFitFrame,
+  linkV1PlanToImageSchema,
   toLngLatRing,
   updateGardenBackgroundSchema,
   validateBackground,
@@ -20,6 +21,7 @@ import {
 import { IMAGE_GARDEN_ORIGIN, ringInsideImage } from "@/lib/image-plan";
 import { deleteBackgroundBlob } from "@/lib/background-blob";
 import { lockGarden, syncLawn } from "@/lib/lawn-sync";
+import { planV1Beds, writeV1Beds } from "@/lib/v1-link-tx";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 
 /**
@@ -206,5 +208,111 @@ export async function updateGardenBackground(
 
     revalidatePath("/", "layout");
     return ok();
+  });
+}
+
+/**
+ * Links a V1 garden (grid plan, no boundary) to an uploaded picture instead of
+ * a map. Owner only. One transaction: boundary, origin 0/0, the five
+ * background columns, one `bed` object per V1 bed (same transform as the map
+ * link, `lib/v1-migration`) and the lawn. Beds keep their relative layout;
+ * plants, tasks and entries hang off `bed.id`, which never changes.
+ *
+ * The outline and every converted bed must lie inside the picture's frame,
+ * otherwise nothing is written (`ringOutsideImage` / `objectOutsideImage`).
+ * An already linked garden (boundary set) is refused as `alreadyLinked`,
+ * re-checked under the garden lock so a double submit loses.
+ */
+export async function linkV1PlanToImage(
+  gardenId: string,
+  input: unknown,
+): Promise<ActionResult<{ linked: number }>> {
+  return withAction(async () => {
+    const { user } = await requireGardenAccess(gardenId, "manageGarden");
+
+    const parsed = linkV1PlanToImageSchema.safeParse(input);
+    if (!parsed.success) {
+      const fieldErrors = z.flattenError(parsed.error).fieldErrors as Record<string, unknown>;
+      if (fieldErrors.background) return fail("backgroundUrlInvalid");
+      return fail(fieldErrors.boundary ? "boundaryInvalid" : "linkInvalid");
+    }
+    const { cellM, rotationDeg, offset, boundary } = parsed.data;
+
+    // Uploaded through our route for THIS user, same rule as creating an image garden.
+    const bg = validateBackground(
+      parsed.data.background,
+      user.id,
+      expectedBlobHost(process.env.BLOB_READ_WRITE_TOKEN),
+    );
+    if (!bg.ok) return fail(bg.error);
+    const { frame } = bg.background;
+
+    const computed = computeBoundary(boundary, IMAGE_GARDEN_ORIGIN);
+    if (!computed.ok) return fail(computed.error);
+    const inside = ringInsideImage(
+      toLngLatRing(computed.boundary.coordinates[0]),
+      bg.background,
+      frame.mpp,
+    );
+    if (!inside.ok)
+      return fail(inside.error === "ringOutsideImage" ? "ringOutsideImage" : "boundaryInvalid");
+
+    const result = await db.transaction(async (tx): Promise<ActionResult<{ linked: number }>> => {
+      await lockGarden(tx, gardenId);
+
+      const [garden] = await tx
+        .select({
+          boundary: gardens.boundary,
+          backgroundUrl: gardens.backgroundUrl,
+          gridCols: gardens.gridCols,
+          gridRows: gardens.gridRows,
+        })
+        .from(gardens)
+        .where(eq(gardens.id, gardenId))
+        .limit(1);
+      if (!garden) return fail("notFound");
+      if (garden.boundary || garden.backgroundUrl) return fail("alreadyLinked");
+
+      const planned = await planV1Beds(
+        tx,
+        gardenId,
+        { cols: garden.gridCols, rows: garden.gridRows },
+        { cellM, rotationDeg, offset },
+      );
+      if (!planned.ok) return planned;
+      const items = planned.data;
+      if (
+        !geometriesFitFrame(
+          items.map((i) => i.geometry),
+          frame,
+        )
+      ) {
+        return fail("objectOutsideImage");
+      }
+
+      await tx
+        .update(gardens)
+        .set({
+          boundary: computed.boundary,
+          areaM2: computed.areaM2,
+          originLat: IMAGE_GARDEN_ORIGIN.lat,
+          originLng: IMAGE_GARDEN_ORIGIN.lng,
+          backgroundUrl: bg.background.url,
+          backgroundPathname: bg.background.pathname,
+          backgroundWidthPx: bg.background.widthPx,
+          backgroundHeightPx: bg.background.heightPx,
+          backgroundMPerPx: bg.background.mPerPx,
+        })
+        .where(eq(gardens.id, gardenId));
+
+      await writeV1Beds(tx, gardenId, user.id, items);
+      // Last write: the lawn is the new boundary minus the beds just placed.
+      await syncLawn(tx, gardenId);
+      return ok({ linked: items.length });
+    });
+    if (!result.ok) return result;
+
+    revalidatePath("/", "layout");
+    return result;
   });
 }
