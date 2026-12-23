@@ -24,12 +24,13 @@ let hook: Hook;
 const onSaved = vi.fn();
 const onFinished = vi.fn();
 const getStart = () => ({ centre: [0, 0] as const, pxPerM: 20 });
+let probeKind: "bed" | "path" = "bed";
 
 function Probe() {
   const h = useDrawShape({
     gardenId: "g1",
     active: true,
-    kind: "bed",
+    kind: probeKind,
     getStart,
     onSaved,
     onFinished,
@@ -52,10 +53,15 @@ beforeEach(async () => {
   createObject.mockReset().mockResolvedValue({ ok: true, data: { id: "left" } });
   onSaved.mockReset();
   onFinished.mockReset();
+  probeKind = "bed";
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () =>
+  await mount();
+});
+
+const mount = () =>
+  act(async () =>
     root.render(
       createElement(NextIntlClientProvider, {
         locale: "en",
@@ -64,7 +70,12 @@ beforeEach(async () => {
       }),
     ),
   );
-});
+
+/** Re-render with a different kind: a "path" is drawn point by point, a "bed" is a rect. */
+async function drawAs(kind: "bed" | "path") {
+  probeKind = kind;
+  await mount();
+}
 
 afterEach(async () => {
   await act(async () => root.unmount());
@@ -155,5 +166,58 @@ describe("useDrawShape while a save is running", () => {
       await Promise.all([first, second]);
     });
     expect(createObject).toHaveBeenCalledTimes(1);
+  });
+});
+
+// #193: the two guards below are unreachable from the UI (Save disables the form), so a
+// removed `saveRunning()` would go unnoticed without these.
+describe("useDrawShape guards that need a running save", () => {
+  it("place() adds no point while the save runs (control: it does before)", async () => {
+    await drawAs("path");
+    await act(async () => hook.place(0, 0, 1_000));
+    await act(async () => hook.place(5, 0, 2_000));
+    expect(hook.draft?.points).toHaveLength(2);
+    await act(async () => hook.place(5, 5, 3_000));
+    expect(hook.draft?.points).toHaveLength(3);
+
+    const finishSave = deferredSave();
+    let saving!: Promise<void>;
+    await act(async () => {
+      saving = hook.save();
+    });
+    const frozen = hook.draft;
+    await act(async () => hook.place(9, 9, 4_000));
+    expect(hook.draft).toBe(frozen);
+    expect(hook.draft?.points).toHaveLength(3);
+    expect(createObject.mock.calls[0][1].geometry.points).toHaveLength(3);
+
+    await act(async () => {
+      finishSave("o1");
+      await saving;
+    });
+  });
+
+  it("beforeunload is prevented while a save runs even when the draft is not dirty", async () => {
+    const unload = () => {
+      const e = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(hook.draft?.dirty).toBe(false);
+    expect(unload()).toBe(false); // clean draft, no save: the page may leave silently
+
+    const finishSave = deferredSave();
+    let saving!: Promise<void>;
+    await act(async () => {
+      saving = hook.save();
+    });
+    expect(hook.busy).toBe("saving");
+    expect(hook.draft?.dirty).toBe(false);
+    expect(unload()).toBe(true);
+
+    await act(async () => {
+      finishSave("o1");
+      await saving;
+    });
   });
 });

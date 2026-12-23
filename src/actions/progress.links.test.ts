@@ -73,3 +73,35 @@ describe("createProgressLog bed/plant links", () => {
     expect(h.inserted).toMatchObject({ bedId: "b1", plantId: "p1" });
   });
 });
+
+// #193: a bad metric used to come back as a generic "required".
+describe("createProgressLog metric range errors", () => {
+  it.each([
+    ["200000 kg", { harvestKg: 200000 }, "metrics.harvestKg"],
+    ["1e3", { harvestKg: "1e3" }, "metrics.harvestKg"],
+    ["negative", { heightCm: -1 }, "metrics.heightCm"],
+    ["10001 cm", { heightCm: 10001 }, "metrics.heightCm"],
+    ["text", { heightCm: "abc" }, "metrics.heightCm"],
+  ])(
+    "%s returns a field-level metricOutOfRange and inserts nothing",
+    async (_n, metrics, field) => {
+      const res = await createProgressLog("g1", { note: "n", metrics });
+      expect(res).toMatchObject({
+        ok: false,
+        error: "metricOutOfRange",
+        fieldErrors: { [field]: ["metricOutOfRange"] },
+      });
+      expect(h.inserted).toBeNull();
+    },
+  );
+
+  it("a missing note stays a plain required, and in-range metrics are stored", async () => {
+    expect(await createProgressLog("g1", { metrics: { harvestKg: 1 } })).toMatchObject({
+      ok: false,
+      error: "required",
+    });
+    const res = await createProgressLog("g1", { note: "n", metrics: { harvestKg: "2,5" } });
+    expect(res.ok).toBe(true);
+    expect(h.inserted).toMatchObject({ metrics: { harvestKg: 2.5 } });
+  });
+});

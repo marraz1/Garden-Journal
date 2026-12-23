@@ -8,12 +8,23 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalidDate");
 /**
  * Characters that render as nothing: whitespace, NBSP, zero-width space/joiners
  * (U+200B-200D), the LRM/RLM marks and bidi embeddings/overrides (U+200E-200F,
- * U+202A-202E), word joiner, bidi isolates (U+2066-2069) and the BOM. A name made
- * only of these looks empty, so it is rejected; legitimate letters are untouched.
+ * U+202A-202E), word joiner, bidi isolates (U+2066-2069) and the BOM, plus the characters that
+ * render blank without being whitespace: the Braille blank U+2800, the Hangul fillers
+ * U+3164 and U+115F, the soft hyphen U+00AD and the combining grapheme joiner U+034F.
+ * A name made only of these looks empty, so it is rejected; legitimate letters are
+ * untouched. This set is only used to ask "is anything visible?": it never strips
+ * text that is stored (a ZWJ inside an emoji sequence or a soft hyphen in a word stays).
  */
-export const INVISIBLE_CHARS = /[\s\u00a0\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g;
+export const INVISIBLE_CHARS =
+  /[\s\u00a0\u00ad\u034f\u115f\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\u2800\u3164\ufeff]/g;
 export const hasVisibleChar = (v: string) => v.replace(INVISIBLE_CHARS, "").length > 0;
 
+/**
+ * Required label fields: garden name, bed name, task title. A label of only invisible
+ * characters is as empty as a blank one, so the visible-character check belongs with the
+ * trim/min(1) it extends. Optional free text (notes, plant free-form names) does not use
+ * this helper and is not affected.
+ */
 const trimmed = (max: number) =>
   z.string().trim().min(1, "required").max(max, "tooLong").refine(hasVisibleChar, "required");
 
