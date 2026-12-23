@@ -31,7 +31,11 @@ export default async function PlanPage({ params }: { params: Promise<{ locale: s
   if (!active) return <NoGarden />;
 
   return (
-    <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
+    <Suspense
+      fallback={
+        <Skeleton className="h-[calc(100dvh-12rem)] w-full rounded-2xl md:h-[calc(100dvh-8.5rem)]" />
+      }
+    >
       <Plan gardenId={active.id} locale={locale} />
     </Suspense>
   );

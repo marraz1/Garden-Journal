@@ -113,6 +113,15 @@ describe("PlanList", () => {
     expect(container.querySelectorAll("li a").length).toBe(3);
   });
 
+  it("wraps a long unbroken query in the no-results title", async () => {
+    await render();
+    await type("x".repeat(80));
+    const title = [...container.querySelectorAll("p")].find((p) =>
+      p.textContent?.includes("Nothing matches"),
+    )!;
+    expect(title.className).toContain("break-words");
+  });
+
   it("shows an empty state when there are no objects", async () => {
     await render({ objects: [] });
     expect(container.textContent).toContain("No objects yet");

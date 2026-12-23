@@ -16,6 +16,7 @@ import {
   lngLatToRingPx,
   MAX_AREA_HA,
   MAX_CORNERS,
+  outlineTone,
   ringPxToLngLat,
   type OutlineAssessment,
 } from "@/lib/image-wizard/outline";
@@ -111,7 +112,7 @@ export function OutlineStep({
               src={image.previewUrl}
               ringPx={ringPx}
               mpp={mpp}
-              tone={error ? "invalid" : "default"}
+              tone={outlineTone(error)}
               onRing={handleRing}
             />
           )}

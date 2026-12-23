@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildProgressInput, parseMetric } from "./progress-form";
+import { buildProgressInput, hasInvalidMetric, parseMetric } from "./progress-form";
 import { MAX_PROGRESS_PHOTOS, progressLogSchema } from "./validation";
 
 const base = {
@@ -20,6 +20,15 @@ describe("parseMetric", () => {
     expect(parseMetric("-1")).toBeNull();
     expect(parseMetric("abc")).toBeNull();
     expect(parseMetric("Infinity")).toBeNull();
+  });
+});
+
+describe("hasInvalidMetric", () => {
+  it("flags typed text that would be dropped, not blanks", () => {
+    expect(hasInvalidMetric({ harvestKg: "", heightCm: "  " })).toBe(false);
+    expect(hasInvalidMetric({ harvestKg: "1,5", heightCm: "0" })).toBe(false);
+    expect(hasInvalidMetric({ harvestKg: "-1", heightCm: "" })).toBe(true);
+    expect(hasInvalidMetric({ harvestKg: "", heightCm: "abc" })).toBe(true);
   });
 });
 

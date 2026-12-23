@@ -20,8 +20,10 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   const garden = await getActiveGarden();
   if (!garden) return <StartPlot />;
 
+  const t = await getTranslations("dashboard");
   return (
     <section className="flex flex-col gap-4 py-2">
+      <h1 className="sr-only">{t("title")}</h1>
       <Suspense fallback={<DashboardSkeleton />}>
         <DashboardGrid gardenId={garden.id} locale={locale} />
       </Suspense>

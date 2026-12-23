@@ -22,6 +22,15 @@ export function parseMetric(raw: string): number | null {
   return Number.isFinite(value) && value >= 0 ? value : null;
 }
 
+/** True when a measurement field holds text that `parseMetric` would drop. */
+export function hasInvalidMetric(
+  state: Pick<ProgressFormState, "harvestKg" | "heightCm">,
+): boolean {
+  return [state.harvestKg, state.heightCm].some(
+    (raw) => raw.trim() !== "" && parseMetric(raw) === null,
+  );
+}
+
 export function buildProgressInput(state: ProgressFormState): ProgressLogInput {
   const metrics: Record<string, number> = {};
   const harvestKg = parseMetric(state.harvestKg);

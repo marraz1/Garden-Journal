@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { todayInAppZone } from "@/lib/dates";
-import { buildProgressInput } from "@/lib/progress-form";
+import { buildProgressInput, hasInvalidMetric } from "@/lib/progress-form";
 import { PhotoUploader, type UploadedPhoto } from "./photo-uploader";
 
 export function ProgressFormDialog({
@@ -44,11 +44,20 @@ export function ProgressFormDialog({
   const [harvestKg, setHarvestKg] = useState("");
   const [heightCm, setHeightCm] = useState("");
   const [showMore, setShowMore] = useState(false);
+  const [metricError, setMetricError] = useState(false);
 
   const canSubmit = Boolean(note.trim()) || photos.length > 0;
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
+
+    // Never drop a typed measurement silently: stop and say what is wrong.
+    if (hasInvalidMetric({ harvestKg, heightCm })) {
+      setMetricError(true);
+      setShowMore(true);
+      return;
+    }
+    setMetricError(false);
 
     startTransition(async () => {
       const result = await createProgressLog(
@@ -140,6 +149,8 @@ export function ProgressFormDialog({
                     step="0.1"
                     min={0}
                     value={harvestKg}
+                    aria-invalid={metricError || undefined}
+                    aria-describedby={metricError ? "metric-error" : undefined}
                     onChange={(event) => setHarvestKg(event.target.value)}
                     className="h-11 text-base"
                   />
@@ -152,10 +163,21 @@ export function ProgressFormDialog({
                     inputMode="numeric"
                     min={0}
                     value={heightCm}
+                    aria-invalid={metricError || undefined}
+                    aria-describedby={metricError ? "metric-error" : undefined}
                     onChange={(event) => setHeightCm(event.target.value)}
                     className="h-11 text-base"
                   />
                 </div>
+                {metricError && (
+                  <p
+                    id="metric-error"
+                    role="alert"
+                    className="col-span-2 text-base text-destructive"
+                  >
+                    {t("metricInvalid")}
+                  </p>
+                )}
               </fieldset>
             </div>
           )}

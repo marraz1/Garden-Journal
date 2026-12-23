@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 import type { MemberRole } from "@/db/schema";
 import { usePathname } from "@/i18n/navigation";
 import { resolveAddSheetMode } from "@/lib/add-sheet";
@@ -31,13 +31,20 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  // The sheet is a controlled Dialog without a Trigger, so Radix has nothing to
+  // hand focus back to on close; remember the button that opened it.
+  const openerRef = useRef<HTMLElement | null>(null);
+  const openQuickAdd = (e: MouseEvent<HTMLElement>) => {
+    openerRef.current = e.currentTarget;
+    setQuickAddOpen(true);
+  };
   const pathname = usePathname();
   const addMode = resolveAddSheetMode({ role: activeRole, isV2: activeIsV2, pathname });
   const canAdd = addMode !== "hidden";
 
   return (
     <div className="flex min-h-dvh">
-      <SideNav canAdd={canAdd} onQuickAdd={() => setQuickAddOpen(true)} />
+      <SideNav canAdd={canAdd} onQuickAdd={openQuickAdd} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-border/70 glass px-2 pt-[env(safe-area-inset-top)] sm:px-4">
@@ -51,9 +58,16 @@ export function AppShell({
         </main>
       </div>
 
-      <BottomNav canAdd={canAdd} onQuickAdd={() => setQuickAddOpen(true)} />
+      <BottomNav canAdd={canAdd} onQuickAdd={openQuickAdd} />
 
-      {canAdd && <AddSheet open={quickAddOpen} onOpenChange={setQuickAddOpen} mode={addMode} />}
+      {canAdd && (
+        <AddSheet
+          open={quickAddOpen}
+          onOpenChange={setQuickAddOpen}
+          mode={addMode}
+          returnFocusRef={openerRef}
+        />
+      )}
     </div>
   );
 }
