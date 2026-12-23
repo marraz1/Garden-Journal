@@ -197,6 +197,26 @@ export function useDrawShape({
     setCursor([start.centre[0], start.centre[1]]);
   }, [active, kind, setDraft, leaveDraft]);
 
+  /**
+   * Re-aims an untouched starting rectangle once the real chrome is measured
+   * (the draw bar and sheet do not exist when the session starts). A draft the
+   * user has changed, or one that is saving, is never moved.
+   */
+  const refit = useCallback(() => {
+    const d = draftRef.current;
+    const k = draftKindRef.current;
+    if (!d || !k || d.dirty || d.cls !== "rect" || saveRunning()) return;
+    const start = getStartRef.current();
+    if (!start.fit) return;
+    const fresh = newDraft(k, start.centre, start.pxPerM, start.fit);
+    if (!fresh?.rect) return;
+    const a = d.rect;
+    const b = fresh.rect;
+    if (a && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h) return;
+    settledRect.current = fresh.rect;
+    setDraft(fresh);
+  }, [setDraft]);
+
   const update = useCallback(
     (fn: (d: DrawDraft) => DrawDraft) => {
       if (saveRunning() || !draftRef.current) return;
@@ -353,6 +373,7 @@ export function useDrawShape({
     refusal,
     issue,
     place,
+    refit,
     undo,
     setName,
     setSide,

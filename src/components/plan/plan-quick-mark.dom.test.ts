@@ -323,6 +323,9 @@ describe("saving", () => {
     // The hint sits in the same flow column as the bar: a wrapping count pushes it down, nothing covers it.
     const hint = q('[data-testid="quick-mark-top"]')!.children[1] as HTMLElement;
     expect(hint.contains(bar)).toBe(false);
+    // flex-col is what stacks them; as a block the gap-2 spacing is lost and a wrapping bar overlaps.
+    expect(bar.parentElement!.className).toMatch(/\bflex\b/);
+    expect(bar.parentElement!.className).toMatch(/\bflex-col\b/);
     expect(hint.parentElement).toBe(bar.parentElement);
     expect(bar.className).not.toMatch(/\babsolute\b/);
     expect(hint.className).not.toMatch(/\babsolute\b/);

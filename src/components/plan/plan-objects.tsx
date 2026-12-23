@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { updateObject } from "@/actions/objects";
@@ -9,7 +9,7 @@ import { toLocal } from "@/lib/geo";
 import { createCommitQueue } from "@/lib/plan/commit-queue";
 import { EMPTY_FACTS, type ObjectFacts } from "@/lib/plan/object-facts";
 import { patchForChange } from "@/lib/plan/object-gestures";
-import { draftAsObject, isDrawKind } from "@/lib/plan/draw";
+import { draftAsObject, isDrawKind, measuredBand } from "@/lib/plan/draw";
 import { freeSpotNear, marksAsObjects } from "@/lib/plan/quick-mark";
 import { screenToLocal, type ObjectTransform, type PlanObject } from "@/lib/plan/object-layer";
 import type { Geometry } from "@/lib/validation";
@@ -38,6 +38,8 @@ export interface PlanObjectsProps {
 /** Share of the layer height that is clear of the draw bars (top) and the bottom sheet. */
 const VISIBLE_TOP = 0.2;
 const VISIBLE_BOTTOM = 0.5;
+/** Room kept between the draw chrome and the new rectangle, for its handles. */
+const CHROME_MARGIN_PX = 28;
 
 type SavePatch = { geometry: Geometry } | { diameterM: number };
 type Override = { geometry: Geometry; saved: boolean };
@@ -119,6 +121,8 @@ export function PlanObjects({
 
   // Drawing (V2-19): one area or line at a time, editors only (the action re-checks).
   const drawing = canEdit && mode?.type === "draw" && isDrawKind(mode.kind) ? mode : null;
+  /** Real draw chrome band (px from the layer top), measured once the chrome is on screen. */
+  const chromeBand = useRef<{ top: number; bottom: number } | null>(null);
   const getStart = useCallback((): DrawStart => {
     const tr = transformRef.current;
     const el = rootRef.current?.querySelector('[data-testid="plan-object-layer"]');
@@ -128,8 +132,10 @@ export function PlanObjects({
       const centre = screenToLocal(tr, r.width / 2, r.height * 0.3);
       if (!pictureM) return { centre, pxPerM: tr.s };
       // The part of the layer above the bottom sheet, not the whole viewport.
-      const a = screenToLocal(tr, 0, r.height * VISIBLE_TOP);
-      const b = screenToLocal(tr, r.width, r.height * VISIBLE_BOTTOM);
+      // Measured bar/sheet rects when known, else the estimates (first frame, no layout).
+      const band = chromeBand.current;
+      const a = screenToLocal(tr, 0, band ? band.top : r.height * VISIBLE_TOP);
+      const b = screenToLocal(tr, r.width, band ? band.bottom : r.height * VISIBLE_BOTTOM);
       return {
         centre,
         pxPerM: tr.s,
@@ -156,6 +162,49 @@ export function PlanObjects({
     onSaved: useCallback((shape: SavedShape) => setSavedShapes((all) => [...all, shape]), []),
     onFinished: useCallback(() => setMode(null), [setMode]),
   });
+  // The draw bar, hint and sheet are not in the DOM when a session starts, so the first start
+  // uses the estimates; once they are, measure them and re-aim the still untouched rectangle.
+  const chromeUp = drawing !== null && draw.draft !== null;
+  const { refit } = draw;
+  // A layout effect: the measured start is settled before the first paint, so no visible jump.
+  useLayoutEffect(() => {
+    if (!chromeUp) {
+      chromeBand.current = null;
+      return;
+    }
+    const root = rootRef.current;
+    if (!root) return;
+    const pick = (id: string) => root.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+    const measure = () => {
+      const layer = pick("plan-object-layer");
+      const bar = pick("draw-bar");
+      const hint = pick("draw-hint");
+      const sheet = pick("draw-sheet");
+      if (!layer || !bar || !sheet) return;
+      const l = layer.getBoundingClientRect();
+      const tops = [bar, hint]
+        .filter((e): e is HTMLElement => e !== null)
+        .map((e) => e.getBoundingClientRect().bottom - l.top);
+      const next = measuredBand(
+        l.height,
+        tops,
+        sheet.getBoundingClientRect().top - l.top,
+        CHROME_MARGIN_PX,
+      );
+      const prev = chromeBand.current;
+      if (prev?.top === next?.top && prev?.bottom === next?.bottom) return;
+      chromeBand.current = next;
+      refit();
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    for (const id of ["plan-object-layer", "draw-bar", "draw-hint", "draw-sheet"]) {
+      const e = pick(id);
+      if (e) ro.observe(e);
+    }
+    return () => ro.disconnect();
+  }, [chromeUp, refit]);
   // A draw mode nobody may use (viewer, lawn, point kind) would hide the browse chrome for nothing.
   useEffect(() => {
     if (mode?.type === "draw" && !(canEdit && isDrawKind(mode.kind))) setMode(null);
