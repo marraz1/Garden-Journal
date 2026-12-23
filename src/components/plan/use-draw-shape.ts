@@ -21,6 +21,7 @@ import {
   type DrawIssue,
   type PlaceRefusal,
   type RectSide,
+  type StartFit,
 } from "@/lib/plan/draw";
 import { isDuplicateTap } from "@/lib/plan/quick-mark";
 import type { PlanObject } from "@/lib/plan/object-layer";
@@ -32,6 +33,8 @@ export type DrawBusy = "saving" | null;
 export interface DrawStart {
   centre: readonly [number, number];
   pxPerM?: number;
+  /** Image gardens: the picture and the visible part of it the shape must start in. */
+  fit?: StartFit;
 }
 
 /** A shape the server accepted, kept on screen until the refreshed objects include it. */
@@ -187,7 +190,7 @@ export function useDrawShape({
     draftKindRef.current = kind;
     sessionRef.current += 1;
     const start = getStartRef.current();
-    const fresh = newDraft(kind, start.centre, start.pxPerM);
+    const fresh = newDraft(kind, start.centre, start.pxPerM, start.fit);
     if (!fresh) return;
     settledRect.current = fresh.rect;
     setDraft(fresh);

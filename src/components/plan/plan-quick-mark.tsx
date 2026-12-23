@@ -49,66 +49,81 @@ export function PlanQuickMark({
 
   return (
     <>
+      {/* Bar and hint share one column, so a count that wraps pushes the hint down instead of being covered. */}
       <div
-        role="region"
-        aria-label={t("barLabel")}
-        data-testid="quick-mark-bar"
-        className="pointer-events-auto absolute inset-x-3 top-[4.5rem] flex items-center gap-2 rounded-2xl border border-border/70 glass p-1.5 pl-3"
+        data-testid="quick-mark-top"
+        className="pointer-events-none absolute inset-x-3 top-[4.5rem] flex flex-col gap-2"
       >
-        <span
-          aria-hidden
-          className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white dark:text-neutral-900"
-          style={{ backgroundColor: colour }}
+        <div
+          role="region"
+          aria-label={t("barLabel")}
+          data-testid="quick-mark-bar"
+          className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-border/70 glass p-1.5 pl-3"
         >
-          <Icon className="size-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-base leading-tight font-medium">{t(`title.${kind}`)}</p>
-          <p
-            role="status"
-            data-testid="quick-mark-count"
-            className="truncate text-base leading-tight text-muted-foreground"
+          <span
+            aria-hidden
+            className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white dark:text-neutral-900"
+            style={{ backgroundColor: colour }}
           >
-            {t("marked", { count })}
-          </p>
+            <Icon className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-base leading-tight font-medium text-balance">{t(`title.${kind}`)}</p>
+            <p
+              role="status"
+              data-testid="quick-mark-count"
+              className="text-base leading-tight text-pretty text-muted-foreground"
+            >
+              {t("marked", { count })}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="touch"
+            className="shrink-0"
+            disabled={!canUndo || busy !== null}
+            onClick={onUndo}
+          >
+            <Undo2 aria-hidden />
+            {/* Icon only on a phone: the title and count get the room instead of being cut. */}
+            <span className="sr-only min-[420px]:not-sr-only">{t("undo")}</span>
+          </Button>
+          <Button
+            type="button"
+            size="touch"
+            className="shrink-0"
+            disabled={saving}
+            onClick={onDone}
+          >
+            {saving ? t("saving") : t("done")}
+          </Button>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="touch"
-          disabled={!canUndo || busy !== null}
-          onClick={onUndo}
-        >
-          <Undo2 aria-hidden />
-          {t("undo")}
-        </Button>
-        <Button type="button" size="touch" disabled={saving} onClick={onDone}>
-          {saving ? t("saving") : t("done")}
-        </Button>
-      </div>
 
-      {error ? (
-        <p
-          role="alert"
-          data-testid="quick-mark-error"
-          className="pointer-events-auto absolute top-[8.5rem] right-16 left-3 max-h-[5.5rem] overflow-y-auto rounded-2xl border border-destructive/50 glass p-3 text-base text-destructive"
-        >
-          {t("saveFailed")}{" "}
-          {tErr.has(error as "generic") ? tErr(error as "generic") : tErr("generic")}
-        </p>
-      ) : (
-        <p className="pointer-events-none absolute top-[8.5rem] right-16 left-3 rounded-2xl border border-border/70 glass px-3 py-2 text-base">
-          {t("hint")}
-        </p>
-      )}
+        {error ? (
+          <p
+            role="alert"
+            data-testid="quick-mark-error"
+            className="pointer-events-auto z-30 mr-[3.25rem] max-h-[30vh] overflow-y-auto rounded-2xl border border-destructive/50 glass p-3 text-base text-destructive"
+          >
+            {t("saveFailed")}{" "}
+            {tErr.has(error as "generic") ? tErr(error as "generic") : tErr("generic")}
+          </p>
+        ) : (
+          <p className="pointer-events-none mr-[3.25rem] rounded-2xl border border-border/70 glass px-3 py-2 text-base">
+            {t("hint")}
+          </p>
+        )}
+      </div>
 
       <div
         role="group"
         aria-label={t("types")}
         data-testid="quick-mark-types"
-        className="pointer-events-auto absolute inset-x-0 bottom-10 flex items-center gap-2 rounded-t-3xl border border-border/70 glass p-3"
+        className="pointer-events-auto absolute inset-x-0 bottom-10 flex items-end gap-2 rounded-t-3xl border border-border/70 glass p-3"
       >
-        <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
+        {/* Wraps to a second row rather than scrolling sideways. */}
+        <div className="flex min-w-0 flex-1 flex-wrap gap-2">
           {QUICK_MARK_KINDS.map((k) => {
             const KindIcon = OBJECT_CATALOG[k].icon;
             const on = k === kind;
@@ -136,6 +151,7 @@ export function PlanQuickMark({
           type="button"
           variant="outline"
           size="icon-touch"
+          className="shrink-0"
           aria-label={t("atCentre")}
           title={t("atCentre")}
           onClick={onPlaceAtCentre}

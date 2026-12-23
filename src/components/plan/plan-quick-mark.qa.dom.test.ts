@@ -214,7 +214,7 @@ describe("QA V2-18", () => {
     expect(types.className).toContain("bottom-10");
     expect(types.className).not.toContain("bottom-0");
     const err = container.querySelector('[data-testid="quick-mark-error"]')!;
-    expect(err.className).toContain("right-16");
+    expect(err.className).toContain("mr-[3.25rem]");
     expect(err.className).toContain("max-h-");
   });
 });

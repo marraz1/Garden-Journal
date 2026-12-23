@@ -61,6 +61,8 @@ export function useQuickMark({
   const gardenRef = useRef(gardenId);
   const kindRef = useRef(kind);
   const inflight = useRef<Promise<boolean> | null>(null);
+  /** Done was pressed and its save is running: the batch is fixed until it answers. */
+  const finishing = useRef(false);
   const lastTap = useRef<{ x: number; y: number; at: number } | null>(null);
   const seq = useRef(0);
   const live = useRef(false);
@@ -168,7 +170,8 @@ export function useQuickMark({
   const place = useCallback(
     (x: number, y: number, now = Date.now()) => {
       const k = kindRef.current;
-      if (!k) return;
+      // While Done is saving, a new mark would miss the batch and split the count: ignore it.
+      if (!k || finishing.current) return;
       const tap = { x, y, at: now };
       if (isDuplicateTap(lastTap.current, tap)) return;
       const mark = newMark(k, x, y, `qm-${(seq.current += 1)}`);
@@ -200,7 +203,15 @@ export function useQuickMark({
   }, [t, update]);
 
   const done = useCallback(async () => {
-    if (!(await flush())) return;
+    // `flush` is single-flight, so a second Done simply joins the running save.
+    finishing.current = true;
+    let saved: boolean;
+    try {
+      saved = await flush();
+    } finally {
+      finishing.current = false;
+    }
+    if (!saved) return;
     update(() => []);
     onFinished();
   }, [flush, onFinished, update]);

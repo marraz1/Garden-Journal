@@ -31,7 +31,13 @@ export interface PlanObjectsProps {
   canEdit: boolean;
   origin: PlanObjectLayerProps["origin"];
   initialCamera: PlanObjectLayerProps["initialCamera"];
+  /** Image gardens: the picture's size in metres. New shapes must start inside it. */
+  pictureM?: { widthM: number; heightM: number };
 }
+
+/** Share of the layer height that is clear of the draw bars (top) and the bottom sheet. */
+const VISIBLE_TOP = 0.2;
+const VISIBLE_BOTTOM = 0.5;
 
 type SavePatch = { geometry: Geometry } | { diameterM: number };
 type Override = { geometry: Geometry; saved: boolean };
@@ -59,6 +65,7 @@ export function PlanObjects({
   canEdit,
   origin,
   initialCamera,
+  pictureM,
 }: PlanObjectsProps) {
   const t = useTranslations("planPeek");
   const tErr = useTranslations("errors");
@@ -118,12 +125,29 @@ export function PlanObjects({
     const r = el?.getBoundingClientRect();
     // A bit above the middle, so the new shape is not under the bottom sheet.
     if (tr && r && r.width > 0 && r.height > 0) {
-      return { centre: screenToLocal(tr, r.width / 2, r.height * 0.3), pxPerM: tr.s };
+      const centre = screenToLocal(tr, r.width / 2, r.height * 0.3);
+      if (!pictureM) return { centre, pxPerM: tr.s };
+      // The part of the layer above the bottom sheet, not the whole viewport.
+      const a = screenToLocal(tr, 0, r.height * VISIBLE_TOP);
+      const b = screenToLocal(tr, r.width, r.height * VISIBLE_BOTTOM);
+      return {
+        centre,
+        pxPerM: tr.s,
+        fit: {
+          picture: { halfW: pictureM.widthM / 2, halfH: pictureM.heightM / 2 },
+          visible: {
+            minX: Math.min(a[0], b[0]),
+            maxX: Math.max(a[0], b[0]),
+            minY: Math.min(a[1], b[1]),
+            maxY: Math.max(a[1], b[1]),
+          },
+        },
+      };
     }
     const c = map?.getCenter();
     const ll = c ?? initialCamera.center;
     return { centre: toLocal([ll.lng, ll.lat], origin) };
-  }, [map, origin, initialCamera.center]);
+  }, [map, origin, initialCamera.center, pictureM]);
   const draw = useDrawShape({
     gardenId,
     active: drawing !== null,

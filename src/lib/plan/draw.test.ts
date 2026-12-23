@@ -1,5 +1,6 @@
 import en from "../../../messages/en.json";
 import lt from "../../../messages/lt.json";
+import { geometriesFitFrame } from "@/lib/garden-image";
 import { describe, expect, it } from "vitest";
 import { OBJECT_KINDS, USER_CREATABLE_KINDS } from "@/lib/garden-objects";
 import { isLocalRingSelfIntersecting } from "@/lib/geo";
@@ -72,6 +73,59 @@ describe("rectangle", () => {
     const d = newDraft("bed", [0, 0], 5)!; // 5 px per metre: 2 m would be 10 px
     expect(d.rect!.w * 5).toBeGreaterThanOrEqual(120);
     expect(d.rect!.w / d.rect!.h).toBe(2);
+  });
+
+  it("starts inside the picture and the visible part of it (image garden)", () => {
+    // A wide, short picture; the tap-aimed centre is far above it.
+    const picture = { halfW: 50, halfH: 15 };
+    const d = newDraft("greenhouse", [0, 44], 3, {
+      picture,
+      visible: { minX: -62, maxX: 62, minY: -12, maxY: 40 },
+    })!;
+    const r = d.rect!;
+    expect(r.y + r.h / 2).toBeLessThanOrEqual(picture.halfH);
+    expect(r.y - r.h / 2).toBeGreaterThanOrEqual(-12); // inside the visible span too
+    expect(Math.abs(r.x) + r.w / 2).toBeLessThanOrEqual(picture.halfW);
+  });
+
+  it("never starts past the picture edge once rounded to cm (server slack is 1 mm)", () => {
+    const frames = [
+      { widthM: 300 * 0.016723, heightM: 1200 * 0.016723 }, // 5.0169 x 20.0676 m
+      { widthM: 7.3333, heightM: 2.1111 },
+    ];
+    let seed = 42;
+    const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+    for (let i = 0; i < 400; i++) {
+      frames.push({ widthM: 1 + rnd() * 80, heightM: 1 + rnd() * 80 });
+    }
+    for (const f of frames) {
+      for (const kind of ["bed", "greenhouse"] as const) {
+        const d = newDraft(kind, [(rnd() - 0.5) * 200, (rnd() - 0.5) * 200], 0.5 + rnd() * 30, {
+          picture: { halfW: f.widthM / 2, halfH: f.heightM / 2 },
+        })!;
+        const frame = { ok: true as const, mpp: 1, ...f };
+        expect(geometriesFitFrame([d.rect], frame), JSON.stringify({ f, rect: d.rect })).toBe(true);
+      }
+    }
+  });
+
+  it("lets the picture win when the visible span lies outside it", () => {
+    const d = newDraft("bed", [200, 200], 40, {
+      picture: { halfW: 10, halfH: 5 },
+      visible: { minX: 150, maxX: 250, minY: 150, maxY: 250 },
+    })!;
+    expect(d.rect!.x + d.rect!.w / 2).toBeLessThanOrEqual(10);
+    expect(d.rect!.y + d.rect!.h / 2).toBeLessThanOrEqual(5);
+  });
+
+  it("shrinks a rectangle larger than a tiny picture", () => {
+    const d = newDraft("greenhouse", [0, 0], undefined, { picture: { halfW: 2, halfH: 1 } })!;
+    expect(d.rect!.w).toBeLessThanOrEqual(4);
+    expect(d.rect!.h).toBeLessThanOrEqual(2);
+  });
+
+  it("is unchanged without a fit (map gardens)", () => {
+    expect(newDraft("bed", [900, -900])!.rect).toMatchObject({ x: 900, y: -900 });
   });
 
   it("steps and sets sides within limits", () => {
