@@ -21,6 +21,40 @@ const EPS_PX = 0.5;
 export interface Span {
   top: number;
   bottom: number;
+  /** Right edge of the free area (px from the layer's left); the layer's width when absent. */
+  right?: number;
+}
+
+/**
+ * The draw chrome (bar, hint, sheet) stacked in a column on the right (short landscape): its left
+ * edge, top (the bar's) and bottom (the sheet's), px in the layer. The map is the rest.
+ */
+/** The map buttons sit just left of the column; their 44 px and a gap are not free map either. */
+export const DOCK_GUTTER_PX = 56;
+
+export interface Dock {
+  left: number;
+  top: number;
+  bottom: number;
+}
+
+/**
+ * The sheet's rect (px from the layer's top-left) as a right-hand dock, or null when it spans the
+ * layer (the bottom sheet of a portrait phone). The free area is then left of the sheet, so the
+ * sheet's top no longer limits it from below (#217).
+ */
+export function sheetDock(
+  layer: { width: number; height: number },
+  sheet: { left: number; right: number; bottom: number },
+  columnTop: number,
+): Dock | null {
+  const nums = [layer.width, layer.height, sheet.left, sheet.right, sheet.bottom, columnTop];
+  if (!nums.every(Number.isFinite) || !(layer.width > 0)) return null;
+  // Only a column on the right edge, in its right half, is a dock; a full-width sheet starts at 0.
+  if (sheet.left < layer.width / 2 || sheet.right < layer.width - 1) return null;
+  if (sheet.bottom < 0 || sheet.bottom > layer.height || columnTop < 0 || columnTop >= sheet.bottom)
+    return null;
+  return { left: sheet.left - DOCK_GUTTER_PX, top: columnTop, bottom: sheet.bottom };
 }
 
 /**
@@ -33,11 +67,14 @@ export function chromeSpan(
   layerH: number,
   topBottoms: readonly number[],
   sheetTop: number | null,
+  dock?: Dock | null,
 ): Span | null {
   if (!(layerH > 0) || topBottoms.length === 0 || sheetTop === null) return null;
   if (![...topBottoms, sheetTop].every(Number.isFinite)) return null;
   const top = Math.max(...topBottoms);
   if (top < 0 || top > layerH || sheetTop < 0 || sheetTop > layerH) return null;
+  // Docked: the bar, hint and sheet are beside the free area, not above or under it.
+  if (dock) return { top: dock.top, bottom: dock.bottom, right: dock.left };
   return { top, bottom: sheetTop };
 }
 
@@ -95,17 +132,22 @@ export function revealRect(input: RevealInput): RevealTarget | null {
     bottom: vp.height * ESTIMATE_BOTTOM,
   };
   const reach = HANDLE_REACH_PX;
+  const right = span.right !== undefined && span.right < vp.width ? span.right : vp.width;
   // One handle zone either side of a minimum-size rectangle: below this no position is workable
   // (short landscape, where the sheet starts above the end of the hint), and guessing one would
   // only move the handles under the chrome. Leave the camera where it is.
-  if (span.bottom - span.top < MIN_SIDE_PX + 2 * reach) return null;
+  if (
+    span.bottom - span.top < MIN_SIDE_PX + 2 * reach ||
+    (span.right !== undefined && right < MIN_SIDE_PX + 2 * reach)
+  )
+    return null;
 
   // Zoom out only when the rectangle with its handles is bigger than the free area. The handle
   // reach is fixed in px, so the largest scale that fits is solved for, not scaled.
   let s = scale;
   const fitScale = Math.min(
     (span.bottom - span.top - 2 * reach) / rect.h,
-    (vp.width - 2 * reach) / rect.w,
+    (right - 2 * reach) / rect.w,
   );
   if (fitScale < scale) {
     const floor = MIN_SIDE_PX / Math.min(rect.w, rect.h);
@@ -120,7 +162,7 @@ export function revealRect(input: RevealInput): RevealTarget | null {
   const sy = vp.height / 2 - s * (rect.y - centre[1]);
   const halfW = (rect.w * s) / 2 + reach;
   const halfH = (rect.h * s) / 2 + reach;
-  const dx = shiftInto(sx - halfW, sx + halfW, 0, vp.width);
+  const dx = shiftInto(sx - halfW, sx + halfW, 0, right);
   const dy = shiftInto(sy - halfH, sy + halfH, span.top, span.bottom);
 
   let cx = centre[0] - dx / s;
@@ -141,7 +183,7 @@ export function revealRect(input: RevealInput): RevealTarget | null {
     const hh = (rect.h * scl) / 2 + reach;
     return (
       Math.max(0, -(x - hw)) +
-      Math.max(0, x + hw - vp.width) +
+      Math.max(0, x + hw - right) +
       Math.max(0, span.top - (y - hh)) +
       Math.max(0, y + hh - span.bottom)
     );

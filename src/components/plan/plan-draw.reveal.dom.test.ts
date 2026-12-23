@@ -63,6 +63,8 @@ let pic = picture;
 let setModeOut: (m: PlanMode) => void = () => {};
 /** Measured [top, bottom] of the draw chrome by test id; absent ids span the whole layer. */
 let chromeRects: Record<string, [number, number]> = {};
+/** Horizontal extent (left, right) per test id; the whole 375 px layer when absent. */
+let chromeCols: Record<string, [number, number]> = {};
 const camera = { center: { lat: 0, lng: 0 }, zoom: zoomForScale(SCALE), heading: 0 };
 
 /** An image camera stand-in: moves instantly, counts calls that move it, can be moved "by the user". */
@@ -156,6 +158,7 @@ beforeEach(() => {
   layerH = 667;
   pic = picture;
   chromeRects = {};
+  chromeCols = {};
   fake = makeCamera(true);
   FakeRO.all = [];
   vi.stubGlobal("ResizeObserver", FakeRO);
@@ -168,13 +171,13 @@ beforeEach(() => {
     const top = id && chromeRects[id] ? chromeRects[id][0] : 0;
     const bottom = id && chromeRects[id] ? chromeRects[id][1] : layerH;
     return {
-      width: 375,
+      width: id && chromeCols[id] ? chromeCols[id][1] - chromeCols[id][0] : 375,
       height: bottom - top,
-      x: 0,
+      x: id && chromeCols[id] ? chromeCols[id][0] : 0,
       y: top,
       top,
-      left: 0,
-      right: 375,
+      left: id && chromeCols[id] ? chromeCols[id][0] : 0,
+      right: id && chromeCols[id] ? chromeCols[id][1] : 375,
       bottom,
       toJSON() {},
     };
@@ -364,6 +367,52 @@ describe("the camera follows an untouched new rectangle (#211)", () => {
     };
     await act(async () => root.render(createElement(Harness)));
     expect(fake.calls.panTo + fake.calls.setZoom).toBe(0);
+  });
+
+  it("short landscape: bar, hint and sheet stacked in a right column leave the whole left side (#217)", async () => {
+    // The real 667 x 375 numbers (QA): bar y72-130, hint y136-202, sheet to y255, layer 295 high.
+    // The column is the right half of the (375 px wide) mock layer. Stacked on the left, the
+    // free span would be 202..255 (52 px) and the camera would never move.
+    layerH = 295;
+    pic = { widthM: 80, heightM: 30 };
+    chromeRects = {
+      "draw-bar": [110, 150],
+      "draw-hint": [156, 202],
+      "draw-sheet": [210, 255],
+    };
+    chromeCols = { "draw-bar": [200, 375], "draw-hint": [200, 375], "draw-sheet": [200, 375] };
+    await act(async () => root.render(createElement(Harness)));
+    const b = await boxNow();
+    expect(b.top).toBeGreaterThanOrEqual(110 - 0.01);
+    expect(b.bottom).toBeLessThanOrEqual(255 + 0.01);
+    // The zoom buttons sit in the 56 px gutter left of the column: handles stay clear of it too.
+    expect(b.right).toBeLessThanOrEqual(200 - 56 + 0.01);
+    expect(b.left).toBeGreaterThanOrEqual(-0.01);
+  });
+
+  it("a scrollbar inside the column does not stop it counting as a dock (568 x 320, #217)", async () => {
+    // The column scrolls under 20 rem, so its sheet is a scrollbar narrower than the column; the
+    // sheet alone then stops short of the layer's edge.
+    layerH = 240;
+    pic = { widthM: 80, heightM: 30 };
+    chromeRects = {
+      "draw-chrome": [72, 200],
+      "draw-bar": [72, 130],
+      "draw-hint": [0, 0],
+      "draw-sheet": [138, 480],
+    };
+    chromeCols = { "draw-chrome": [200, 375], "draw-bar": [208, 365], "draw-sheet": [200, 360] };
+    await act(async () => root.render(createElement(Harness)));
+    const b = await boxNow();
+    expect(b.right).toBeLessThanOrEqual(200 - 56 + 0.01);
+  });
+
+  it("the same numbers, stacked across the full width as before, leave the camera alone", async () => {
+    layerH = 295;
+    pic = { widthM: 60, heightM: 30 };
+    chromeRects = { "draw-bar": [72, 130], "draw-hint": [136, 202], "draw-sheet": [210, 295] };
+    await act(async () => root.render(createElement(Harness)));
+    expect(fake.calls.setZoom).toBe(0);
   });
 
   it("stops after a handful of moves when the camera never gets where it was told to go", async () => {

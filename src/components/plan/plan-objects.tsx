@@ -10,7 +10,7 @@ import { createCommitQueue } from "@/lib/plan/commit-queue";
 import { EMPTY_FACTS, type ObjectFacts } from "@/lib/plan/object-facts";
 import { patchForChange } from "@/lib/plan/object-gestures";
 import { draftAsObject, isDrawKind, measuredBand } from "@/lib/plan/draw";
-import { chromeSpan, revealRect, type Span } from "@/lib/plan/draw-reveal";
+import { chromeSpan, revealRect, sheetDock, type Span } from "@/lib/plan/draw-reveal";
 import { freeSpotNear, marksAsObjects } from "@/lib/plan/quick-mark";
 import { screenToLocal, type ObjectTransform, type PlanObject } from "@/lib/plan/object-layer";
 import { CONTROL_MAX_ZOOM, CONTROL_MIN_ZOOM } from "@/lib/maps/controls";
@@ -126,7 +126,7 @@ export function PlanObjects({
   // Drawing (V2-19): one area or line at a time, editors only (the action re-checks).
   const drawing = canEdit && mode?.type === "draw" && isDrawKind(mode.kind) ? mode : null;
   /** Real draw chrome band (px from the layer top), measured once the chrome is on screen. */
-  const chromeBand = useRef<{ top: number; bottom: number } | null>(null);
+  const chromeBand = useRef<{ top: number; bottom: number; right?: number } | null>(null);
   /** The same chrome without margin or minimum: what the camera needs (null until measured). */
   const chromeFree = useRef<Span | null>(null);
   /** Bumped when the measured chrome changes, so the camera is re-aimed even if the rectangle was not. */
@@ -145,7 +145,11 @@ export function PlanObjects({
       // Measured bar/sheet rects when known, else the estimates (first frame, no layout).
       const band = chromeBand.current;
       const a = screenToLocal(tr, 0, band ? band.top : r.height * VISIBLE_TOP);
-      const b = screenToLocal(tr, r.width, band ? band.bottom : r.height * VISIBLE_BOTTOM);
+      const b = screenToLocal(
+        tr,
+        band?.right ?? r.width,
+        band ? band.bottom : r.height * VISIBLE_BOTTOM,
+      );
       return {
         centre,
         pxPerM: tr.s,
@@ -197,13 +201,30 @@ export function PlanObjects({
         .filter((e): e is HTMLElement => e !== null)
         .map((e) => e.getBoundingClientRect().bottom - l.top);
       const sheetTop = sheet.getBoundingClientRect().top - l.top;
-      const next = measuredBand(l.height, tops, sheetTop, CHROME_MARGIN_PX);
-      const free = chromeSpan(l.height, tops, sheetTop);
+      const s = sheet.getBoundingClientRect();
+      // On a very short screen the column scrolls and the sheet runs past its end: the column's
+      // own bottom is what the map can count on.
+      const column = pick("draw-chrome")?.getBoundingClientRect();
+      const colBottom = Math.min(s.bottom, column?.bottom ?? s.bottom);
+      const dock = sheetDock(
+        l,
+        // The column, not the sheet, reaches the edge: a scrollbar narrows the sheet inside it.
+        {
+          left: s.left - l.left,
+          right: Math.max(s.right, column?.right ?? 0) - l.left,
+          bottom: colBottom - l.top,
+        },
+        bar.getBoundingClientRect().top - l.top,
+      );
+      const next = measuredBand(l.height, tops, sheetTop, CHROME_MARGIN_PX, dock);
+      const free = chromeSpan(l.height, tops, sheetTop, dock);
       const prev = chromeBand.current;
       const prevFree = chromeFree.current;
       if (
         prev?.top === next?.top &&
         prev?.bottom === next?.bottom &&
+        prev?.right === next?.right &&
+        prevFree?.right === free?.right &&
         prevFree?.top === free?.top &&
         prevFree?.bottom === free?.bottom
       )
@@ -217,7 +238,7 @@ export function PlanObjects({
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(measure);
-    for (const id of ["plan-object-layer", "draw-bar", "draw-hint", "draw-sheet"]) {
+    for (const id of ["plan-object-layer", "draw-bar", "draw-hint", "draw-sheet", "draw-chrome"]) {
       const e = pick(id);
       if (e) ro.observe(e);
     }
