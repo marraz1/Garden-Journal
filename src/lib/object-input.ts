@@ -5,7 +5,7 @@
 import { z } from "zod";
 import type { ObjectKind } from "@/db/schema";
 import { OBJECT_KINDS } from "@/lib/garden-objects";
-import { singleLine } from "@/lib/validation";
+import { hasVisibleChar, singleLine } from "@/lib/validation";
 
 /** Crown / plant diameter in metres: 10 cm up to a 50 m giant. */
 export const DIAMETER_MIN_M = 0.1;
@@ -19,14 +19,22 @@ const CATALOG_KINDS: readonly ObjectKind[] = ["tree", "bush", "plant"];
 export const kindAllowsCatalog = (kind: ObjectKind) => CATALOG_KINDS.includes(kind);
 
 const kindSchema = z.enum(OBJECT_KINDS as [ObjectKind, ...ObjectKind[]]);
+/** Empty clears the name; a non-empty one needs something visible (not only zero-width/bidi marks). */
+const visibleOrEmpty = (v: string) => v === "" || hasVisibleChar(v);
 const nameSchema = z
   .string()
   .trim()
   .max(120)
   .refine(singleLine)
+  .refine(visibleOrEmpty)
   .nullish()
   .transform((v) => v || null);
 const catalogIdSchema = z.string().min(1).max(100).nullish();
+
+const patchAttributesSchema = z.strictObject({
+  variety: z.string().nullable().optional(),
+  plantedYear: z.number().int().nullable().optional(),
+});
 
 /**
  * Geometry and attributes stay `unknown` here on purpose: they are validated
@@ -48,8 +56,20 @@ export const objectPatchSchema = z
   .strictObject({
     kind: kindSchema.optional(),
     geometry: z.unknown().optional(),
-    attributes: z.unknown().optional(),
-    name: z.string().trim().max(120).refine(singleLine).nullable().optional(),
+    /**
+     * MERGED into the stored attributes (absent key = unchanged, null = remove),
+     * so a partial patch never wipes the other keys. The merged result is then
+     * validated per kind by `validateObjectInput`.
+     */
+    attributes: patchAttributesSchema.optional(),
+    name: z
+      .string()
+      .trim()
+      .max(120)
+      .refine(singleLine)
+      .refine(visibleOrEmpty)
+      .nullable()
+      .optional(),
     catalogId: catalogIdSchema,
     /** Crown / plant diameter in metres; applied to the locked row's point radius. */
     diameterM: z.number().finite().min(DIAMETER_MIN_M).max(DIAMETER_MAX_M).optional(),

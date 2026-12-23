@@ -114,7 +114,7 @@ describe("ObjectEditForm", () => {
     await type(input("Planting year"), "2015");
     await submit();
     expect(h.update).toHaveBeenCalledWith("g1", "o1", {
-      attributes: { variety: "Antaninis", plantedYear: 2015 },
+      attributes: { plantedYear: 2015 },
     });
     expect(h.success).toHaveBeenCalledWith("Saved");
     expect(h.push).toHaveBeenCalledWith("/objects/o1");

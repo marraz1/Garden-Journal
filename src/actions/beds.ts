@@ -6,12 +6,9 @@ import { z } from "zod";
 import { db } from "@/db";
 import { beds, gardens } from "@/db/schema";
 import { requireGardenAccess } from "@/lib/guards";
+import { lockGarden } from "@/lib/lawn-sync";
 import { bedPositionSchema, bedSchema } from "@/lib/validation";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
-
-async function gardenIdForBed(bedId: string): Promise<string | null> {
-  return (await bedRef(bedId))?.gardenId ?? null;
-}
 
 async function bedRef(
   bedId: string,
@@ -37,44 +34,62 @@ export async function createBed(
     }
     const data = parsed.data;
 
-    // Keep the bed inside the garden's grid, whatever the client sent.
-    const [garden] = await db
-      .select({ cols: gardens.gridCols, rows: gardens.gridRows })
-      .from(gardens)
-      .where(eq(gardens.id, gardenId))
-      .limit(1);
-    if (!garden) return fail("notFound");
+    // Same lock as the V1 -> map link (`linkV1PlanToImage`) and object writes: a bed
+    // created while a link runs would be missed by it, and one created after it
+    // would be a grid bed on a garden that no longer shows the grid.
+    const result = await db.transaction(async (tx): Promise<ActionResult<{ id: string }>> => {
+      await lockGarden(tx, gardenId);
 
-    const gridW = Math.min(data.gridW, garden.cols);
-    const gridH = Math.min(data.gridH, garden.rows);
+      const [garden] = await tx
+        .select({
+          cols: gardens.gridCols,
+          rows: gardens.gridRows,
+          boundary: gardens.boundary,
+          backgroundUrl: gardens.backgroundUrl,
+        })
+        .from(gardens)
+        .where(eq(gardens.id, gardenId))
+        .limit(1);
+      if (!garden) return fail("notFound");
+      // A boundary or background means a V2 garden: beds there are map objects.
+      if (garden.boundary || garden.backgroundUrl) return fail("alreadyLinked");
 
-    const [created] = await db
-      .insert(beds)
-      .values({
-        gardenId,
-        name: data.name,
-        gridX: Math.min(data.gridX, garden.cols - gridW),
-        gridY: Math.min(data.gridY, garden.rows - gridH),
-        gridW,
-        gridH,
-        colorKey: data.colorKey ?? null,
-        sunExposure: data.sunExposure ?? null,
-        soilType: data.soilType || null,
-        notes: data.notes || null,
-      })
-      .returning({ id: beds.id });
+      // Keep the bed inside the garden's grid, whatever the client sent.
+      const gridW = Math.min(data.gridW, garden.cols);
+      const gridH = Math.min(data.gridH, garden.rows);
+
+      const [created] = await tx
+        .insert(beds)
+        .values({
+          gardenId,
+          name: data.name,
+          gridX: Math.min(data.gridX, garden.cols - gridW),
+          gridY: Math.min(data.gridY, garden.rows - gridH),
+          gridW,
+          gridH,
+          colorKey: data.colorKey ?? null,
+          sunExposure: data.sunExposure ?? null,
+          soilType: data.soilType || null,
+          notes: data.notes || null,
+        })
+        .returning({ id: beds.id });
+      return ok({ id: created.id });
+    });
+    if (!result.ok) return result;
 
     revalidatePath("/plan");
     revalidatePath("/");
-    return ok({ id: created.id });
+    return result;
   });
 }
 
 export async function updateBed(bedId: string, input: unknown): Promise<ActionResult> {
   return withAction(async () => {
-    const gardenId = await gardenIdForBed(bedId);
-    if (!gardenId) return fail("notFound");
-    await requireGardenAccess(gardenId, "editContent");
+    const ref = await bedRef(bedId);
+    if (!ref) return fail("notFound");
+    await requireGardenAccess(ref.gardenId, "editContent");
+    // A migrated/V2 bed is renamed through updateObject, which keeps this row's name in step.
+    if (ref.objectId) return fail("notFound");
 
     const parsed = bedSchema.safeParse(input);
     if (!parsed.success) {
@@ -91,7 +106,7 @@ export async function updateBed(bedId: string, input: unknown): Promise<ActionRe
         soilType: data.soilType || null,
         notes: data.notes || null,
       })
-      .where(eq(beds.id, bedId));
+      .where(and(eq(beds.id, bedId), isNull(beds.objectId)));
 
     revalidatePath("/plan");
     revalidatePath(`/beds/${bedId}`);

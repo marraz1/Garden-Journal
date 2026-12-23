@@ -4,7 +4,18 @@ import type { ObjectKind } from "@/db/schema";
 /** Shared between the client forms (React Hook Form) and the server actions. */
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalidDate");
-const trimmed = (max: number) => z.string().trim().min(1, "required").max(max, "tooLong");
+
+/**
+ * Characters that render as nothing: whitespace, NBSP, zero-width space/joiners
+ * (U+200B-200D), the LRM/RLM marks and bidi embeddings/overrides (U+200E-200F,
+ * U+202A-202E), word joiner, bidi isolates (U+2066-2069) and the BOM. A name made
+ * only of these looks empty, so it is rejected; legitimate letters are untouched.
+ */
+export const INVISIBLE_CHARS = /[\s\u00a0\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g;
+export const hasVisibleChar = (v: string) => v.replace(INVISIBLE_CHARS, "").length > 0;
+
+const trimmed = (max: number) =>
+  z.string().trim().min(1, "required").max(max, "tooLong").refine(hasVisibleChar, "required");
 
 /* Authentication -------------------------------------------------------- */
 
@@ -132,6 +143,34 @@ export type TaskInput = z.infer<typeof taskSchema>;
 /** Photos per progress entry; the uploader and the schema share this one number. */
 export const MAX_PROGRESS_PHOTOS = 10;
 
+/** Sanity bounds, not agronomy: they reject garbage like 1e308 or -5, not real harvests. */
+export const MAX_HARVEST_KG = 100_000;
+export const MAX_HEIGHT_CM = 10_000;
+
+/**
+ * A metric arrives as a number or a numeric string ("2,5" as typed in a Lithuanian
+ * keyboard) and is stored as a number. Stored rows may still hold strings; the
+ * read paths handle both, so this only tightens what is written from now on.
+ */
+const metricValue = (max: number) =>
+  z
+    .union([
+      z.number(),
+      z
+        .string()
+        .trim()
+        .max(20)
+        .regex(/^\d+([.,]\d+)?$/)
+        .transform((v) => Number(v.replace(",", "."))),
+    ])
+    .pipe(z.number().finite().min(0).max(max));
+
+/** Strict: an unknown key is a client bug and would otherwise be stored as-is in jsonb. */
+export const progressMetricsSchema = z.strictObject({
+  harvestKg: metricValue(MAX_HARVEST_KG).optional(),
+  heightCm: metricValue(MAX_HEIGHT_CM).optional(),
+});
+
 export const progressLogSchema = z
   .object({
     note: z.string().trim().max(2000).optional().or(z.literal("")),
@@ -140,7 +179,7 @@ export const progressLogSchema = z
     plantId: z.string().min(1).nullable().optional(),
     // V2: the map object the entry belongs to. Checked against the garden on create.
     objectId: z.string().min(1).nullable().optional(),
-    metrics: z.record(z.string().max(40), z.union([z.string().max(80), z.number()])).optional(),
+    metrics: progressMetricsSchema.optional(),
     photos: z
       .array(
         z.object({
