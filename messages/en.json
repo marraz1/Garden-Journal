@@ -273,6 +273,7 @@
     "date": "Date",
     "object": "Object",
     "photoLimit": "Limit — {max, plural, one {# photo} other {# photos}}",
+    "photoPrivacyNote": "Photos are stored on Vercel Blob at a public but unguessable link. Only people who have the link can open them.",
     "empty": "No entries yet. Photograph how the garden looks today.",
     "by": "By {name}"
   },
@@ -355,7 +356,8 @@
       "preparing": "Preparing the picture…",
       "previewLabel": "Preview of the chosen picture",
       "size": "{width} × {height} px",
-      "formats": "JPEG, PNG or WebP. Large pictures are shrunk for you."
+      "formats": "JPEG, PNG or WebP. Large pictures are shrunk for you.",
+      "privacyNote": "Your picture is stored on Vercel Blob at a public but unguessable link. Only people who have the link can open it. The app does not send map requests to Google."
     },
     "scale": {
       "title": "Set the scale",

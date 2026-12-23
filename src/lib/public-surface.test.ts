@@ -41,6 +41,72 @@ describe("public surface carries no coordinates", () => {
     expect(preview).toContain("gardenName: gardens.name");
   });
 
+  it("the public InvitePreview shape carries no coordinate field", () => {
+    const source = read(path.join(SRC, "lib/queries/invites.ts"));
+    const shape = source.slice(
+      source.indexOf("export interface InvitePreview"),
+      source.indexOf("/** Public lookup"),
+    );
+    expect(shape).toContain("gardenName");
+    expect(shape).not.toMatch(FORBIDDEN);
+  });
+
+  it("the invite preview select lists explicit columns only", () => {
+    const source = read(path.join(SRC, "lib/queries/invites.ts"));
+    const start = source.indexOf(".select({", source.indexOf("getInvitePreview"));
+    const list = source.slice(start + ".select({".length, source.indexOf("})", start));
+    const entries = list
+      .split("\n")
+      .map((l) => l.trim().replace(/,$/, ""))
+      .filter(Boolean);
+    expect(entries.length).toBeGreaterThan(0);
+    // `name: table.column` only: a whole table (`gardens,` / `garden: gardens` /
+    // `...gardens`) would pull in the coordinate columns.
+    for (const entry of entries) expect(entry).toMatch(/^\w+: \w+\.\w+$/);
+  });
+
+  // Public pages and the client components they render. Anything that can load
+  // garden data (guards, active-garden, garden-image, db, other queries) is
+  // deliberately absent: adding one must be a conscious edit of this list.
+  const ALLOWED_IMPORTS = [
+    /^@\/lib\/auth$/,
+    /^@\/lib\/queries\/invites$/,
+    /^@\/lib\/passwords$/,
+    /^@\/actions\/(auth|invites)$/,
+    /^@\/components\/(ui\/[\w-]+|auth\/[\w-]+|garden\/join-button|google-icon|theme-provider)$/,
+    /^@\/i18n\/[\w-]+$/,
+    /^\.\.\/globals\.css$/,
+    /^\.\/[\w-]+$/,
+    /^(next|next\/[\w/-]+|react|next-intl|next-intl\/server|lucide-react|sonner)$/,
+  ];
+  // The blob token route is the one public-path file that legitimately reads
+  // membership, and it does so through the guards before issuing any token.
+  const EXTRA_IMPORTS: Record<string, RegExp[]> = {
+    "app/api/blob/upload/route.ts": [
+      /^@vercel\/blob\/client$/,
+      /^@\/lib\/blob-upload$/,
+      /^@\/lib\/guards$/,
+    ],
+  };
+  const publicSurface = [
+    ...publicFiles,
+    path.join(SRC, "components/garden/join-button.tsx"),
+    ...files(path.join(SRC, "components/auth")),
+  ];
+
+  it.each(publicSurface.map((f) => [rel(f), f]))("%s imports only allowed modules", (_n, file) => {
+    const source = read(file);
+    const specs = [...source.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)].map(
+      (m) => m[1],
+    );
+    for (const spec of specs) {
+      expect(
+        [...ALLOWED_IMPORTS, ...(EXTRA_IMPORTS[rel(file)] ?? [])].some((re) => re.test(spec)),
+        `${rel(file)} imports ${spec}`,
+      ).toBe(true);
+    }
+  });
+
   it("the join page components do not import map or plan code", () => {
     const join = read(path.join(SRC, "app/[locale]/join/[token]/page.tsx"));
     expect(join).not.toMatch(/components\/(plan|boundary|garden-wizard|migrate|object)/);
