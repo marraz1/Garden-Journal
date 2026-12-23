@@ -73,6 +73,14 @@
     "passwordHint": "Bent {min} simbolių.",
     "backToSignIn": "Grįžti į prisijungimą"
   },
+  "email": {
+    "senderName": "Sodo žurnalas",
+    "passwordResetSubject": "Sodo žurnalo slaptažodžio keitimas",
+    "passwordResetHeading": "Pakeiskite slaptažodį",
+    "passwordResetBody": "Paspauskite mygtuką žemiau ir pasirinkite naują slaptažodį. Nuoroda galioja 1 valandą.",
+    "passwordResetButton": "Pasirinkti naują slaptažodį",
+    "passwordResetIgnore": "Jei to neprašėte — tiesiog ignoruokite šį laišką, niekas nepasikeis."
+  },
   "dashboard": {
     "title": "Pradžia",
     "todayTasks": "Šiandienos darbai",
