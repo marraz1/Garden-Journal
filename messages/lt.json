@@ -70,6 +70,7 @@
     "resetSubtitle": "Pasirinkite naują slaptažodį savo paskyrai.",
     "resetSubmit": "Išsaugoti slaptažodį",
     "resetDone": "Slaptažodis pakeistas. Galite prisijungti.",
+    "resetRequestNew": "Prašyti naujos nuorodos",
     "passwordHint": "Bent {min} simbolių.",
     "backToSignIn": "Grįžti į prisijungimą"
   },

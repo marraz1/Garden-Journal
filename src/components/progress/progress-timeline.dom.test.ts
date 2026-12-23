@@ -98,3 +98,13 @@ describe("ProgressTimeline linked object", () => {
     expect(text.match(/Morkos/g)).toHaveLength(1);
   });
 });
+
+describe("ProgressTimeline date display", () => {
+  it("shows the Vilnius calendar date only, never a fabricated time", () => {
+    // Date-only input is stored at 12:00Z, which used to render as "02:00 PM".
+    mount([entry({ occurredAt: new Date("2026-12-23T12:00:00Z") })]);
+    const text = host.textContent ?? "";
+    expect(text).toContain("December 23, 2026");
+    expect(text).not.toMatch(/\d:\d\d|AM|PM/);
+  });
+});

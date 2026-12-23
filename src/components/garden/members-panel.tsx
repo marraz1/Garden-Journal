@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Check, Copy, Link2, Trash2 } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { formatAppDate } from "@/lib/dates";
 import type { MemberRole } from "@/db/schema";
 import type { MemberRow } from "@/lib/queries/members";
 
@@ -49,6 +50,7 @@ export function MembersPanel({
   const t = useTranslations("members");
   const tc = useTranslations("common");
   const tErr = useTranslations("errors");
+  const locale = useLocale();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
@@ -206,7 +208,7 @@ export function MembersPanel({
                     {roleLabel(invite.role)}
                   </Badge>
                   <span className="text-base text-muted-foreground">
-                    {t("expiresAt", { date: invite.expiresAt.toLocaleDateString() })} ·{" "}
+                    {t("expiresAt", { date: formatAppDate(invite.expiresAt, locale) })} ·{" "}
                     {t("usesLeft", { count: invite.maxUses - invite.useCount })}
                   </span>
 

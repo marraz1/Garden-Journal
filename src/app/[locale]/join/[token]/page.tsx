@@ -1,7 +1,9 @@
+import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Sprout } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { getInvitePreview } from "@/lib/queries/invites";
+import { isInviteGone } from "@/lib/invite-state";
 import { Button } from "@/components/ui/button";
 import { JoinButton } from "@/components/garden/join-button";
 import { Link } from "@/i18n/navigation";
@@ -19,6 +21,8 @@ export default async function JoinPage({
   const tAuth = await getTranslations("auth");
 
   const invite = await getInvitePreview(token);
+  // Unknown and revoked links are a real 404, not a 200 with a not-found body.
+  if (isInviteGone(invite)) notFound();
   const session = await auth();
 
   if (!invite || invite.status !== "valid") {
