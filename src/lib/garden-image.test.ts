@@ -3,6 +3,7 @@ import {
   expectedBlobHost,
   geometriesFitFrame,
   geometryExtent,
+  isOwnBackgroundFile,
   validateBackground,
 } from "@/lib/garden-image";
 import { frameFromScale } from "@/lib/image-plan";
@@ -134,5 +135,104 @@ describe("geometriesFitFrame", () => {
     expect(geometryExtent({ type: "point", x: NaN, y: 0 })).toBeNull();
     expect(geometriesFitFrame([null], frame)).toBe(false);
     expect(geometriesFitFrame(["junk", 5], frame)).toBe(false);
+  });
+});
+
+describe("isOwnBackgroundFile", () => {
+  const file = { url: good.url, pathname: good.pathname };
+  it("accepts the user's own file", () => {
+    expect(isOwnBackgroundFile(file, "u1", HOST)).toBe(true);
+    expect(isOwnBackgroundFile(file, "u1", null)).toBe(true);
+  });
+  it("rejects another user's file, another store and a mismatched pathname", () => {
+    expect(isOwnBackgroundFile(file, "u2", HOST)).toBe(false);
+    expect(isOwnBackgroundFile(file, "u1", "other.public.blob.vercel-storage.com")).toBe(false);
+    expect(isOwnBackgroundFile({ ...file, pathname: "backgrounds/u1/g.webp" }, "u1", HOST)).toBe(
+      false,
+    );
+    expect(isOwnBackgroundFile({ url: "https://evil.example/x", pathname: "x" }, "u1", null)).toBe(
+      false,
+    );
+  });
+});
+
+describe("isOwnBackgroundFile table (#169)", () => {
+  const ok = { url: good.url, pathname: good.pathname };
+  const cases: [string, { url: string; pathname: string }, string, string | null, boolean][] = [
+    ["own file", ok, "u1", HOST, true],
+    ["another user's file", ok, "u2", HOST, false],
+    ["another user's file, store host unknown", ok, "u2", null, false],
+    [
+      "pathname does not match the URL",
+      { ...ok, pathname: "backgrounds/u1/g.webp" },
+      "u1",
+      HOST,
+      false,
+    ],
+    ["query string", { ...ok, url: `${good.url}?x=1` }, "u1", HOST, false],
+    ["fragment", { ...ok, url: `${good.url}#x` }, "u1", HOST, false],
+    [
+      "dot-dot in the URL",
+      { ...ok, url: `https://${HOST}/backgrounds/u1/../u2/f.webp` },
+      "u1",
+      HOST,
+      false,
+    ],
+    [
+      "dot-dot in the pathname",
+      { ...ok, pathname: "backgrounds/u1/../u2/f.webp" },
+      "u1",
+      HOST,
+      false,
+    ],
+    [
+      "encoded dot-dot",
+      { ...ok, url: `https://${HOST}/backgrounds/u1/%2e%2e/f.webp` },
+      "u1",
+      HOST,
+      false,
+    ],
+    ["encoded slash", { ...ok, url: `https://${HOST}/backgrounds/u1%2Ff.webp` }, "u1", HOST, false],
+    [
+      "uppercase prefix",
+      { url: `https://${HOST}/Backgrounds/u1/f.webp`, pathname: "Backgrounds/u1/f.webp" },
+      "u1",
+      HOST,
+      false,
+    ],
+    [
+      "uppercase host with a (rejected, fail-closed like validateBackground)",
+      { ...ok, url: `https://${HOST.toUpperCase()}/backgrounds/u1/f.webp` },
+      "u1",
+      HOST,
+      false,
+    ],
+    ["another store host", ok, "u1", "other.public.blob.vercel-storage.com", false],
+    [
+      "host with a suffix",
+      { ...ok, url: `https://${HOST}.evil.com/backgrounds/u1/f.webp` },
+      "u1",
+      HOST,
+      false,
+    ],
+    ["http", { ...ok, url: `http://${HOST}/backgrounds/u1/f.webp` }, "u1", HOST, false],
+    [
+      "trailing-dot host",
+      { ...ok, url: `https://${HOST}./backgrounds/u1/f.webp` },
+      "u1",
+      HOST,
+      false,
+    ],
+    [
+      "directory only",
+      { url: `https://${HOST}/backgrounds/u1/`, pathname: "backgrounds/u1/" },
+      "u1",
+      HOST,
+      false,
+    ],
+    ["empty user id", ok, "", HOST, false],
+  ];
+  it.each(cases)("%s", (_name, input, userId, host, expected) => {
+    expect(isOwnBackgroundFile(input, userId, host)).toBe(expected);
   });
 });

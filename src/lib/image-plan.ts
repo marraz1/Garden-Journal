@@ -90,7 +90,16 @@ export function lngLatToPixel(p: LngLat, size: ImageSize, mpp: number): PixelPoi
   return localToPixel(toLocal(p, IMAGE_GARDEN_ORIGIN), size, mpp);
 }
 
-/** Metres-per-pixel from a drawn reference line of known real length. */
+/**
+ * Metres-per-pixel from a drawn reference line of known real length.
+ *
+ * Caller contract: this checks only the mpp range (`mppError`), NOT the frame
+ * cap (no side of the picture may exceed `MAX_FRAME_SIDE_M`). Anything that
+ * stores or uses the result MUST pass `scale.mpp` through `frameFromScale`
+ * (as `resolveScale` does and the server does on the stored mpp) and use the
+ * frame it returns. Kept as two steps so a line check can be unit-tested apart
+ * from the picture size; the only production caller is `resolveScale`.
+ */
 export function scaleFromReferenceLine(
   a: PixelPoint,
   b: PixelPoint,
@@ -201,6 +210,11 @@ export function ringInsideImage(
   return { ok: true };
 }
 
+// Assumption: a Blob store host has exactly ONE label before this suffix
+// (`<storeId>.public.blob.vercel-storage.com`). That follows the @vercel/blob SDK
+// source, it is not a published contract; if Vercel adds sub-labels, relax the
+// `label.includes(".")` check below. Which store is ours is decided elsewhere
+// (`expectedBlobHost`, IMG-05); this check only bounds the family of hosts.
 const BLOB_HOST_SUFFIX = ".public.blob.vercel-storage.com";
 /** Whitespace and C0/C1 controls (incl. NUL, tab, CR/LF) anywhere in the raw input. */
 const BAD_RAW_CHARS = /[\s\u0000-\u001f\u007f-\u009f]/;

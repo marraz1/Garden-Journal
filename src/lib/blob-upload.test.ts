@@ -12,8 +12,15 @@ const G = "11111111-1111-4111-8111-111111111111";
 const G2 = "22222222-2222-4222-8222-222222222222";
 
 describe("parseUploadPayload", () => {
-  it("accepts the legacy bare garden id as progress", () => {
-    expect(parseUploadPayload(G)).toEqual({ kind: "progress", gardenId: G });
+  it("no longer accepts a bare garden id (legacy form removed)", () => {
+    expect(parseUploadPayload(G)).toBeNull();
+  });
+  it("rejects a uuid with leading or trailing junk (anchors)", () => {
+    for (const bad of [` x${G}`, `${G}x`, `x${G}`, `${G}\n`, `${G}/..`, `${G.slice(0, -1)}`]) {
+      expect(parseUploadPayload(JSON.stringify({ kind: "progress", gardenId: bad }))).toBeNull();
+      expect(parseUploadPayload(JSON.stringify({ kind: "background", gardenId: bad }))).toBeNull();
+    }
+    expect(parseUploadPayload(JSON.stringify({ kind: "progress", gardenId: `\n${G}` }))).toBeNull();
   });
   it("parses structured payloads", () => {
     expect(parseUploadPayload(JSON.stringify({ kind: "progress", gardenId: G }))).toEqual({

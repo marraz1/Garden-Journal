@@ -12,11 +12,15 @@ import lt from "../../../messages/lt.json";
 
 const h = vi.hoisted(() => ({
   create: vi.fn(),
+  discard: vi.fn(),
   upload: vi.fn(),
   replace: vi.fn(),
   prepare: vi.fn(),
 }));
-vi.mock("@/actions/garden-image", () => ({ createGardenFromImage: h.create }));
+vi.mock("@/actions/garden-image", () => ({
+  createGardenFromImage: h.create,
+  discardPendingBackground: h.discard,
+}));
 vi.mock("@/lib/background-upload", () => ({ uploadBackgroundImage: h.upload }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ replace: h.replace }) }));
 vi.mock("@/lib/images", () => ({
@@ -49,6 +53,7 @@ beforeEach(() => {
     toJSON() {},
   });
   h.create.mockReset().mockResolvedValue({ ok: true, data: { id: "g1" } });
+  h.discard.mockReset().mockResolvedValue({ ok: true });
   h.upload.mockReset().mockResolvedValue({
     url: "https://abc.public.blob.vercel-storage.com/backgrounds/u1/x.webp",
     pathname: "backgrounds/u1/x.webp",
@@ -283,6 +288,42 @@ describe("review submit (D-1..D-4 follow-ups)", () => {
         await next();
       }
     }
+  });
+});
+
+describe("pending upload cleanup (#169)", () => {
+  it("discards the uploaded file when a different picture is picked after a failed save", async () => {
+    h.create.mockResolvedValueOnce({ ok: false, error: "ringOutsideImage" });
+    await mount();
+    await chooseFile();
+    await next();
+    await type(q<HTMLInputElement>("input[inputmode=decimal]")!, "25");
+    await next();
+    await next();
+    await act(async () => {
+      q<HTMLFormElement>("form")!.dispatchEvent(
+        new Event("submit", { bubbles: true, cancelable: true }),
+      );
+    });
+    expect(h.upload).toHaveBeenCalledTimes(1);
+    expect(h.discard).not.toHaveBeenCalled();
+    await click(byText("Back"));
+    await click(byText("Back"));
+    await click(byText("Back"));
+    await chooseFile();
+    expect(h.discard).toHaveBeenCalledTimes(1);
+    expect(h.discard).toHaveBeenCalledWith({
+      url: "https://abc.public.blob.vercel-storage.com/backgrounds/u1/x.webp",
+      pathname: "backgrounds/u1/x.webp",
+    });
+  });
+
+  it("does not discard anything when nothing was uploaded", async () => {
+    await mount();
+    await chooseFile();
+    await chooseFile();
+    expect(h.upload).not.toHaveBeenCalled();
+    expect(h.discard).not.toHaveBeenCalled();
   });
 });
 

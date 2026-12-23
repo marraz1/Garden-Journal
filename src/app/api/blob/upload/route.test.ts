@@ -26,7 +26,11 @@ vi.mock("@vercel/blob/client", () => ({
   }) => {
     h.onBefore = opts.onBeforeGenerateToken;
     if (h.throwIn) throw h.throwIn;
-    if (h.rethrow) await opts.onBeforeGenerateToken(`gardens/${G}/a.jpg`, G);
+    if (h.rethrow)
+      await opts.onBeforeGenerateToken(
+        `gardens/${G}/a.jpg`,
+        JSON.stringify({ kind: "progress", gardenId: G }),
+      );
     return { type: "blob.generate-client-token", clientToken: "fake" };
   },
 }));
@@ -41,6 +45,7 @@ async function call(pathname: string, payload: string | null) {
   return h.onBefore!(pathname, payload);
 }
 
+const prog = (gardenId: string) => JSON.stringify({ kind: "progress", gardenId });
 const bg = (gardenId?: string) => JSON.stringify({ kind: "background", gardenId });
 
 beforeEach(() => {
@@ -49,9 +54,9 @@ beforeEach(() => {
 });
 
 describe("progress photos (regression)", () => {
-  it("still issues the original policy for a bare garden id (editor)", async () => {
+  it("issues the original progress policy (editor)", async () => {
     h.role = "editor";
-    await expect(call(`gardens/${G}/a.jpg`, G)).resolves.toEqual({
+    await expect(call(`gardens/${G}/a.jpg`, prog(G))).resolves.toEqual({
       allowedContentTypes: ["image/jpeg", "image/png", "image/webp", "image/heic"],
       maximumSizeInBytes: 8 * 1024 * 1024,
       addRandomSuffix: true,
@@ -65,11 +70,11 @@ describe("progress photos (regression)", () => {
   });
   it("rejects a viewer, a non-member and anonymous", async () => {
     h.role = "viewer";
-    await expect(call(`gardens/${G}/a.jpg`, G)).rejects.toThrow();
+    await expect(call(`gardens/${G}/a.jpg`, prog(G))).rejects.toThrow();
     h.role = null;
-    await expect(call(`gardens/${G}/a.jpg`, G)).rejects.toThrow();
+    await expect(call(`gardens/${G}/a.jpg`, prog(G))).rejects.toThrow();
     h.session = null;
-    await expect(call(`gardens/${G}/a.jpg`, G)).rejects.toThrow();
+    await expect(call(`gardens/${G}/a.jpg`, prog(G))).rejects.toThrow();
   });
 });
 
@@ -129,16 +134,25 @@ describe("background, replace (owner only)", () => {
   });
 });
 
+describe("a bare garden id is rejected", () => {
+  it("fails with badPayload (legacy fallback removed)", async () => {
+    h.role = "editor";
+    await expect(call(`gardens/${G}/a.jpg`, G)).rejects.toThrow("badPayload");
+  });
+});
+
 describe("progress path scope", () => {
   it("rejects an editor writing under another user's backgrounds or another garden", async () => {
     h.role = "editor";
     for (const p of ["backgrounds/u2/x.jpg", `gardens/${G2}/x.jpg`, `gardens/${G}/../x.jpg`]) {
-      await expect(call(p, G)).rejects.toThrow("badPath");
+      await expect(call(p, prog(G))).rejects.toThrow("badPath");
     }
   });
 });
 
 describe("error handling", () => {
+  const post = () => POST(new Request("http://x/api/blob/upload", { method: "POST", body: "{}" }));
+
   it("returns 400 JSON for a malformed body instead of throwing", async () => {
     const res = await POST(
       new Request("http://x/api/blob/upload", { method: "POST", body: "{bad" }),
@@ -149,16 +163,40 @@ describe("error handling", () => {
   it("does not echo unknown (e.g. database) errors", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     h.throwIn = new Error('relation "garden_member" does not exist');
-    const res = await POST(new Request("http://x/api/blob/upload", { method: "POST", body: "{}" }));
+    const res = await post();
     h.throwIn = null;
     expect(res.status).toBe(400);
     expect(JSON.stringify(await res.json())).not.toContain("garden_member");
   });
-  it("keeps the distinguishable guard messages", async () => {
+  it("401 with the AuthError body when there is no session", async () => {
+    h.session = null;
+    h.rethrow = true;
+    const res = await post();
+    h.rethrow = false;
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: "Not signed in" });
+  });
+  it("404 with a generic body for a non-member, never 403", async () => {
     h.role = null;
     h.rethrow = true;
-    const res = await POST(new Request("http://x/api/blob/upload", { method: "POST", body: "{}" }));
+    const res = await post();
     h.rethrow = false;
+    expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: "Garden not found" });
+  });
+  it("403 for a member whose role is too low", async () => {
+    h.role = "viewer";
+    h.rethrow = true;
+    const res = await post();
+    h.rethrow = false;
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "Insufficient permissions" });
+  });
+  it("400 with the 'Upload rejected:' passthrough body for a validation failure", async () => {
+    h.throwIn = new Error("Upload rejected: badPath");
+    const res = await post();
+    h.throwIn = null;
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Upload rejected: badPath" });
   });
 });

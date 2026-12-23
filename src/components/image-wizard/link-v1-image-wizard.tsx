@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useReducer, useRef } from "react";
+import { discardPendingBackground } from "@/actions/garden-image";
 import { imageWizardReducer, initialImageWizardState, scaleOf } from "@/lib/image-wizard/state";
 import type { ReferenceLine, ScaleMode } from "@/lib/image-wizard/scale";
 import type { PixelPoint } from "@/lib/image-plan";
@@ -101,7 +102,11 @@ export function LinkV1ImageWizard({
   return (
     <ImageStep
       image={state.image}
-      onImage={(image) => dispatch({ type: "image", image })}
+      onImage={(image) => {
+        // A picture uploaded for a failed save is now orphaned: drop it (best effort).
+        if (state.uploaded) void discardPendingBackground(state.uploaded).catch(() => {});
+        dispatch({ type: "image", image });
+      }}
       onNext={next}
     />
   );
