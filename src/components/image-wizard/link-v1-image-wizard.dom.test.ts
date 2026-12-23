@@ -149,8 +149,12 @@ describe("placement panel on short phones (#212)", () => {
     const panel = q('[data-testid="place-panel"]')!;
     const root = panel.parentElement!;
     expect(root.className).not.toContain("min-h-[30rem]");
-    expect(root.className).toContain("100dvh-10rem");
+    expect(root.className).toContain("100dvh-6rem-var(--bottom-nav-h");
     expect(root.className).toContain("landscape-short:flex-row");
+    // Sideways the heading gives way so the rotation slider is on screen (#219).
+    expect(panel.querySelector("h2")!.className).toContain("landscape-short:sr-only");
+    expect(panel.firstElementChild!.className).toContain("landscape-short:gap-2");
+    expect(root.className).toContain("-mb-28");
     // "Cell size, m" must not be squeezed to three lines: the row wraps instead.
     for (const id of ["v1-cell-size", "v1-rotation"]) {
       const row = panel.querySelector(`label[for="${id}"]`)!.parentElement!;

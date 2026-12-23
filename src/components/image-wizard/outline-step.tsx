@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { ImageLoupe } from "./image-loupe";
 import { useCameraTick } from "./use-camera-tick";
 import { useThrottled } from "./use-throttled";
+import { WIZARD_MAP, WIZARD_PANEL, WIZARD_ROOT, WIZARD_SCROLLER } from "./wizard-layout";
 import { WizardActions, WizardNav } from "./wizard-nav";
 
 const ANNOUNCE_MS = 1000;
@@ -98,8 +99,8 @@ export function OutlineStep({
   const error = assessment.status === "error" ? assessment.error : null;
 
   return (
-    <div className={cn("flex h-[calc(100dvh-9rem)] min-h-[30rem] flex-col gap-3", className)}>
-      <div className="relative min-h-40 flex-1 overflow-hidden rounded-3xl bg-muted">
+    <div className={cn(WIZARD_ROOT, className)}>
+      <div className={WIZARD_MAP}>
         <ImageViewport
           src={image.previewUrl}
           widthPx={image.widthPx}
@@ -119,10 +120,16 @@ export function OutlineStep({
         </ImageViewport>
       </div>
 
-      <div className="flex max-h-[50%] flex-col gap-3 rounded-3xl border border-border/70 bg-card p-4 shadow-xl">
+      <div data-testid="outline-panel" className={WIZARD_PANEL}>
         {/* Only this part scrolls; Back/Next stay pinned below it. */}
-        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
-          {nav === undefined ? <WizardNav step="outline" /> : nav}
+        <div className={WIZARD_SCROLLER}>
+          {nav === undefined ? (
+            <div className="short:hidden">
+              <WizardNav step="outline" />
+            </div>
+          ) : (
+            nav
+          )}
           <p className="text-base text-muted-foreground">{t("hint")}</p>
           <OutlineMetrics assessment={assessment} announced={announced} locale={locale} />
           {error && (

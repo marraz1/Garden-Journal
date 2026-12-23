@@ -134,7 +134,7 @@ export function ImageOutlineSheet({
         mpp={image.mpp}
         ringPx={ringPx}
         onRing={onRing}
-        className="h-full min-h-0"
+        className="mb-0 h-full min-h-0 md:mb-0"
         nav={
           <h2
             id="edit-outline-title"
