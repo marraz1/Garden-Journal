@@ -113,10 +113,10 @@ describe("QA probes", () => {
     expect(document.activeElement?.id).toBe("pick");
   });
 
-  it("a saved value whose object is gone shows the fallback label and can be cleared", async () => {
+  it("a saved value whose object was deleted says so and can be cleared", async () => {
     await render("gone");
     await act(async () => new Promise((r) => setTimeout(r, 10)));
-    expect(document.querySelector("#pick")!.textContent).toContain("Linked object");
+    expect(document.querySelector("#pick")!.textContent).toContain("This object no longer exists");
     expect(document.querySelector('button[aria-label="Remove the linked object"]')).not.toBeNull();
   });
 });

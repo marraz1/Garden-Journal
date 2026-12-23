@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildProgressInput, parseMetric } from "./progress-form";
-import { MAX_PROGRESS_PHOTOS, progressLogSchema } from "./validation";
+import { buildProgressInput, hasInvalidMetric, parseMetric } from "./progress-form";
+import {
+  MAX_HARVEST_KG,
+  MAX_HEIGHT_CM,
+  MAX_PROGRESS_PHOTOS,
+  progressLogSchema,
+} from "./validation";
 
 const base = {
   note: "Ripe",
@@ -20,6 +25,24 @@ describe("parseMetric", () => {
     expect(parseMetric("-1")).toBeNull();
     expect(parseMetric("abc")).toBeNull();
     expect(parseMetric("Infinity")).toBeNull();
+  });
+});
+
+describe("hasInvalidMetric", () => {
+  it("flags typed text that would be dropped, not blanks", () => {
+    expect(hasInvalidMetric({ harvestKg: "", heightCm: "  " })).toBe(false);
+    expect(hasInvalidMetric({ harvestKg: "1,5", heightCm: "0" })).toBe(false);
+    expect(hasInvalidMetric({ harvestKg: "-1", heightCm: "" })).toBe(true);
+    expect(hasInvalidMetric({ harvestKg: "", heightCm: "abc" })).toBe(true);
+  });
+});
+
+describe("hasInvalidMetric bounds", () => {
+  it("accepts exactly the server maximum and rejects one past it", () => {
+    expect(hasInvalidMetric({ harvestKg: String(MAX_HARVEST_KG), heightCm: "" })).toBe(false);
+    expect(hasInvalidMetric({ harvestKg: String(MAX_HARVEST_KG + 1), heightCm: "" })).toBe(true);
+    expect(hasInvalidMetric({ harvestKg: "", heightCm: String(MAX_HEIGHT_CM) })).toBe(false);
+    expect(hasInvalidMetric({ harvestKg: "", heightCm: String(MAX_HEIGHT_CM + 1) })).toBe(true);
   });
 });
 

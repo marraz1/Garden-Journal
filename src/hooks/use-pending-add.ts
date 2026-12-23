@@ -21,7 +21,8 @@ export function usePendingAdd(): { pending: PendingAdd | null; clear: () => void
     pending,
     clear() {
       const rest = withoutPendingAdd(searchParams.toString());
-      router.replace(rest ? `${pathname}?${rest}` : pathname);
+      // Dropping the intent must not jump the page back to the top.
+      router.replace(rest ? `${pathname}?${rest}` : pathname, { scroll: false });
     },
   };
 }

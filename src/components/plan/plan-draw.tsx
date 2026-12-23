@@ -53,10 +53,10 @@ export interface PlanDrawProps {
   onAddPoint: () => void;
 }
 
-/** "2,5" and "2.5" both mean two and a half; anything else is not a number. */
+/** "2,5" and "2.5" both mean two and a half, ".5" and "2." are half and two; anything else is not a number. */
 export function parseMetres(raw: string): number | null {
   const s = raw.trim().replace(",", ".");
-  if (!/^\d+(\.\d+)?$/.test(s)) return null;
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return null;
   const n = Number(s);
   return Number.isFinite(n) ? n : null;
 }

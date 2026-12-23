@@ -1,5 +1,6 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, Settings, Sprout } from "lucide-react";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -8,7 +9,13 @@ import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "./nav-items";
 
 /** Desktop counterpart of the bottom tab bar. */
-export function SideNav({ onQuickAdd, canAdd }: { onQuickAdd: () => void; canAdd: boolean }) {
+export function SideNav({
+  onQuickAdd,
+  canAdd,
+}: {
+  onQuickAdd: (e: MouseEvent<HTMLElement>) => void;
+  canAdd: boolean;
+}) {
   const pathname = usePathname();
   const t = useTranslations("nav");
   const tc = useTranslations("common");

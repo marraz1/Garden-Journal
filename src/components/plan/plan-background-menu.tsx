@@ -82,7 +82,7 @@ export function PlanBackgroundMenu({
               onChange={(e) => onVeilChange(Number(e.target.value))}
               className="h-11 w-full accent-primary disabled:opacity-50"
             />
-            <p id={hintId} className="text-sm text-muted-foreground">
+            <p id={hintId} className="text-base text-muted-foreground">
               {t("veilHintImage")}
             </p>
           </div>

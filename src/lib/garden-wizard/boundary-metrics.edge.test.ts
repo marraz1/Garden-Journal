@@ -8,16 +8,14 @@ const noSpace = (s: string) => s.replace(/\s/g, "");
 
 describe("formatMetrics edge cases", () => {
   /**
-   * KNOWN INCONSISTENCY (#118 item 3), pinned as it is today, NOT as it should
-   * be. m2 is rounded to whole metres but ares from the UNROUNDED area to one
-   * decimal, so 9994.9 m2 shows "9 995 m2 · 99,9 a" (9 995 m2 would read 99,95
-   * a). If the formatter is ever made consistent, this test must change on purpose.
+   * #118 item 3, fixed in #189: ares are derived from the ROUNDED m2, so the two
+   * figures always agree (9 995 m2 is 100,0 a, never 99,9 a).
    */
-  it("CURRENT behaviour: 9994.9 m2 shows 9 995 m2 next to 99.9 a (ares from the unrounded area)", () => {
+  it("9994.9 m2 shows 9 995 m2 next to 100.0 a (ares from the rounded area)", () => {
     expect(noSpace(fmt(9994.9, "lt").areaM2)).toBe("9995");
-    expect(fmt(9994.9, "lt").ares).toBe("99,9");
+    expect(fmt(9994.9, "lt").ares).toBe("100,0");
     expect(fmt(9994.9, "en").areaM2).toBe("9,995");
-    expect(fmt(9994.9, "en").ares).toBe("99.9");
+    expect(fmt(9994.9, "en").ares).toBe("100.0");
   });
 
   /** KNOWN COSMETIC ISSUE (#118 item 3): the 1 m2 minimum plot reads "0.0 a". */

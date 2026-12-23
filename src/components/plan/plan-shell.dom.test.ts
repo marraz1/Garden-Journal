@@ -158,6 +158,16 @@ describe("full-screen shell", () => {
   });
 });
 
+describe("page heading", () => {
+  it("has exactly one visually hidden h1 naming the page", async () => {
+    await render();
+    const h1s = container.querySelectorAll("h1");
+    expect(h1s).toHaveLength(1);
+    expect(h1s[0].textContent).toBe(en.nav.plan);
+    expect(h1s[0].className).toContain("sr-only");
+  });
+});
+
 describe("map / list toggle", () => {
   it("switches views without remounting the viewport", async () => {
     await render();
@@ -225,6 +235,16 @@ describe("veil", () => {
     expect(JSON.parse(window.localStorage.getItem("gj:plan:g1")!)).toEqual({ veil: 20 });
   });
 
+  it("the veil hint meets the 16px body-text floor", async () => {
+    await render();
+    await click(byLabel(en.planShell.backgroundMenuImage));
+    const slider = document.querySelector<HTMLInputElement>("input[type=range]")!;
+    const hint = document.getElementById(slider.getAttribute("aria-describedby")!)!;
+    expect(hint.textContent).toBe(en.planShell.veilHintImage);
+    expect(hint.className).toContain("text-base");
+    expect(hint.className).not.toContain("text-sm");
+  });
+
   it("stored preferences apply on load", async () => {
     window.localStorage.setItem("gj:plan:g1", JSON.stringify({ veil: 10, filters: ["tree"] }));
     await render();
@@ -285,6 +305,40 @@ describe("type filters (R3.1)", () => {
     const chips = [...group.querySelectorAll("button")];
     expect(chips.map((c) => c.textContent)).toEqual(["Beds1", "Trees2"]);
     expect(chips.every((c) => c.getAttribute("aria-pressed") === "true")).toBe(true);
+  });
+
+  it("keeps the list search text across a map/list toggle", async () => {
+    await render(withList());
+    await click(byText(en.planShell.viewList));
+    const search = () => container.querySelector<HTMLInputElement>("input[type=search]")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        search(),
+        "oak",
+      );
+      search().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await click(byText(en.planShell.viewMap));
+    expect(container.querySelector("input[type=search]")).toBeNull();
+    await click(byText(en.planShell.viewList));
+    expect(search().value).toBe("oak");
+  });
+
+  it("starts the list search afresh for another garden (the page keys the shell by garden)", async () => {
+    const search = () => container.querySelector<HTMLInputElement>("input[type=search]")!;
+    await render({ ...withList(), key: "g1", gardenId: "g1" } as Props);
+    await click(byText(en.planShell.viewList));
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        search(),
+        "oak",
+      );
+      search().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(search().value).toBe("oak");
+    await render({ ...withList(), key: "g2", gardenId: "g2" } as Props);
+    await click(byText(en.planShell.viewList));
+    expect(search().value).toBe("");
   });
 
   it("renders no chip row when the garden has no filterable objects", async () => {

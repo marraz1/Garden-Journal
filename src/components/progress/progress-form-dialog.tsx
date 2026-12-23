@@ -19,7 +19,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { todayInAppZone } from "@/lib/dates";
-import { buildProgressInput } from "@/lib/progress-form";
+import { MAX_HARVEST_KG, MAX_HEIGHT_CM } from "@/lib/validation";
+import { buildProgressInput, hasInvalidMetric } from "@/lib/progress-form";
 import { PhotoUploader, type UploadedPhoto } from "./photo-uploader";
 
 export function ProgressFormDialog({
@@ -44,11 +45,20 @@ export function ProgressFormDialog({
   const [harvestKg, setHarvestKg] = useState("");
   const [heightCm, setHeightCm] = useState("");
   const [showMore, setShowMore] = useState(false);
+  const [metricError, setMetricError] = useState(false);
 
   const canSubmit = Boolean(note.trim()) || photos.length > 0;
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
+
+    // Never drop a typed measurement silently: stop and say what is wrong.
+    if (hasInvalidMetric({ harvestKg, heightCm })) {
+      setMetricError(true);
+      setShowMore(true);
+      return;
+    }
+    setMetricError(false);
 
     startTransition(async () => {
       const result = await createProgressLog(
@@ -72,7 +82,14 @@ export function ProgressFormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // A stale metric error must not greet the next opening.
+        setMetricError(false);
+        onOpenChange(next);
+      }}
+    >
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("add")}</DialogTitle>
@@ -140,7 +157,12 @@ export function ProgressFormDialog({
                     step="0.1"
                     min={0}
                     value={harvestKg}
-                    onChange={(event) => setHarvestKg(event.target.value)}
+                    aria-invalid={metricError || undefined}
+                    aria-describedby={metricError ? "metric-error" : undefined}
+                    onChange={(event) => {
+                      setHarvestKg(event.target.value);
+                      setMetricError(false);
+                    }}
                     className="h-11 text-base"
                   />
                 </div>
@@ -152,10 +174,24 @@ export function ProgressFormDialog({
                     inputMode="numeric"
                     min={0}
                     value={heightCm}
-                    onChange={(event) => setHeightCm(event.target.value)}
+                    aria-invalid={metricError || undefined}
+                    aria-describedby={metricError ? "metric-error" : undefined}
+                    onChange={(event) => {
+                      setHeightCm(event.target.value);
+                      setMetricError(false);
+                    }}
                     className="h-11 text-base"
                   />
                 </div>
+                {metricError && (
+                  <p
+                    id="metric-error"
+                    role="alert"
+                    className="col-span-2 text-base text-destructive"
+                  >
+                    {t("metricInvalid", { harvest: MAX_HARVEST_KG, height: MAX_HEIGHT_CM })}
+                  </p>
+                )}
               </fieldset>
             </div>
           )}

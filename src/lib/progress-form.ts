@@ -3,7 +3,7 @@
  * payload. Kept out of the component so the rules (one linked object, metrics
  * only when valid) are unit-tested without a DOM.
  */
-import type { ProgressLogInput } from "@/lib/validation";
+import { MAX_HARVEST_KG, MAX_HEIGHT_CM, type ProgressLogInput } from "@/lib/validation";
 
 export interface ProgressFormState {
   note: string;
@@ -20,6 +20,18 @@ export function parseMetric(raw: string): number | null {
   if (text === "") return null;
   const value = Number(text);
   return Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+/** True when a measurement field holds text `parseMetric` would drop, or a value the server rejects (same bounds). */
+export function hasInvalidMetric(
+  state: Pick<ProgressFormState, "harvestKg" | "heightCm">,
+): boolean {
+  const bad = (raw: string, max: number) => {
+    if (raw.trim() === "") return false;
+    const value = parseMetric(raw);
+    return value === null || value > max;
+  };
+  return bad(state.harvestKg, MAX_HARVEST_KG) || bad(state.heightCm, MAX_HEIGHT_CM);
 }
 
 export function buildProgressInput(state: ProgressFormState): ProgressLogInput {

@@ -182,7 +182,10 @@ export function ObjectPicker({
     : value && load.status === "loading"
       ? t("loadingValue")
       : value
-        ? t("unknownObject")
+        ? // Only a finished load proves the object is gone; on an error it may still exist.
+          load.status === "ready"
+          ? t("deletedObject")
+          : t("unknownObject")
         : t("placeholder");
 
   return (
