@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   chromeSpan,
+  DOCK_GUTTER_PX,
   HANDLE_REACH_PX,
   MIN_SIDE_PX,
   revealRect,
+  sheetDock,
   type RevealInput,
   type RevealTarget,
 } from "./draw-reveal";
@@ -233,5 +235,76 @@ describe("chromeSpan", () => {
     expect(chromeSpan(667, [NaN], 100)).toBeNull();
     expect(chromeSpan(667, [-5], 100)).toBeNull();
     expect(chromeSpan(667, [10], 900)).toBeNull();
+  });
+});
+
+describe("the draw chrome docked to the right (short landscape, #217)", () => {
+  // Real measurements at 667 x 375: the column is x 334..667, y 72..255 (bar, hint and sheet in it).
+  const layer = { width: 667, height: 295 };
+  const column = { left: 334, right: 667, bottom: 255 };
+
+  it("sheetDock: a column on the right edge is a dock, a full-width sheet is not", () => {
+    // 56 px gutter for the zoom buttons that sit left of the column.
+    expect(sheetDock(layer, column, 72)).toEqual({
+      left: 334 - DOCK_GUTTER_PX,
+      top: 72,
+      bottom: 255,
+    });
+    expect(sheetDock(layer, { left: 0, right: 667, bottom: 295 }, 72)).toBeNull();
+    // Narrow but on the left, or not touching the right edge: not ours to interpret.
+    expect(sheetDock(layer, { left: 0, right: 300, bottom: 255 }, 72)).toBeNull();
+    expect(sheetDock(layer, { left: 334, right: 500, bottom: 255 }, 72)).toBeNull();
+    expect(sheetDock(layer, { ...column, left: NaN }, 72)).toBeNull();
+    expect(sheetDock(layer, { ...column, bottom: 900 }, 72)).toBeNull();
+    expect(sheetDock(layer, column, 300)).toBeNull();
+  });
+
+  it("chromeSpan: the old stacked layout leaves ~52 px, the dock leaves the whole left side", () => {
+    // Bar 72-130, hint 136-202, sheet from 255: the span the QA measured (too thin to move for).
+    expect(chromeSpan(295, [130, 202], 255)).toEqual({ top: 202, bottom: 255 });
+    expect(chromeSpan(295, [130, 202], 255, { left: 334, top: 72, bottom: 255 })).toEqual({
+      top: 72,
+      bottom: 255,
+      right: 334,
+    });
+  });
+
+  const dockedInput: RevealInput = {
+    ...base,
+    viewport: layer,
+    span: { top: 72, bottom: 255, right: 334 },
+    rect: { x: 0, y: 0, w: 20, h: 14 },
+  };
+
+  it("revealRect: the old span moves nothing, the docked one brings the handles into reach", () => {
+    // Centred, the 60 px rectangle reaches 363 + 22 px: over the column.
+    expect(revealRect({ ...dockedInput, span: { top: 202, bottom: 255 } })).toBeNull();
+    const t = revealRect(dockedInput)!;
+    expect(t).not.toBeNull();
+    const b = boxAfter(dockedInput, t);
+    expect(b.right).toBeLessThanOrEqual(334 + 1e-6);
+    expect(b.left).toBeGreaterThanOrEqual(-1e-6);
+    expect(b.top).toBeGreaterThanOrEqual(72 - 1e-6);
+    expect(b.bottom).toBeLessThanOrEqual(255 + 1e-6);
+  });
+
+  it("zooms out when the rectangle is wider than the free area", () => {
+    const i = { ...dockedInput, rect: { x: 0, y: 0, w: 110, h: 20 } };
+    const t = revealRect(i)!;
+    expect(t.zoom).toBeLessThan(i.zoom);
+    expect(boxAfter(i, t).right).toBeLessThanOrEqual(334 + 1e-6);
+  });
+
+  it("does nothing when the free area is too narrow to hold a handle zone each side", () => {
+    expect(revealRect({ ...dockedInput, span: { top: 72, bottom: 255, right: 80 } })).toBeNull();
+  });
+
+  it("without a right edge the span ends at the layer, as before", () => {
+    const i = {
+      ...dockedInput,
+      span: { top: 72, bottom: 255 },
+      rect: { x: 10, y: 0, w: 20, h: 14 },
+    };
+    expect(revealRect(i)).toBeNull();
   });
 });
