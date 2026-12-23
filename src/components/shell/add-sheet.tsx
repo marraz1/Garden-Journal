@@ -34,9 +34,8 @@ const iconBoxClass =
  * `resolveAddSheetMode`; object types come from the catalog.
  *
  * Placement: a floating glass card above the tab bar. On the V2 plan it also
- * clears the strip where Google draws its logo and copyright (bottom-left of
- * the map box), and the backdrop stops above that strip, so the attribution is
- * never covered or dimmed while the sheet is open.
+ * clears a bottom strip of the plan box, and the backdrop stops above that
+ * strip, so the strip is never covered or dimmed while the sheet is open.
  */
 export function AddSheet({ open, onOpenChange, mode }: AddSheetProps) {
   const t = useTranslations("addSheet");
@@ -73,7 +72,7 @@ export function AddSheet({ open, onOpenChange, mode }: AddSheetProps) {
           data-testid="add-sheet-overlay"
           className={cn(
             "fixed inset-x-0 top-0 z-50 bg-black/20 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
-            // Stops above the tab bar (5rem) + the attribution strip so Google's logo stays crisp.
+            // Stops above the tab bar (5rem) + the bottom strip of the plan box.
             onPlan ? "bottom-[calc(7.75rem+env(safe-area-inset-bottom))] md:bottom-14" : "bottom-0",
           )}
         />

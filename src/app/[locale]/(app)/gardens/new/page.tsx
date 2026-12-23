@@ -5,8 +5,7 @@ import { localizedPath } from "@/i18n/paths";
 import { auth } from "@/lib/auth";
 
 /**
- * New garden from an uploaded picture. It needs no Google Maps key: nothing
- * here reads the maps config. The user id only builds the upload path.
+ * New garden from an uploaded picture. The user id only builds the upload path.
  */
 export default async function NewGardenPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

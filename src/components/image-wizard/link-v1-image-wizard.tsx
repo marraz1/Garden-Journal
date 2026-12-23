@@ -15,7 +15,7 @@ import { ScaleStep } from "./scale-step";
  * V1 link flow on a picture (IMG-09): picture -> scale -> outline -> place the
  * old grid. Same reducer and first three screens as `NewImageGardenWizard`;
  * its fourth step ("review" in the reducer, which only names the garden) is the
- * placement here. No Google Maps anywhere in this graph (guarded by a test).
+ * placement here.
  * `userId` only builds the upload path; the server re-derives identity.
  */
 export function LinkV1ImageWizard({

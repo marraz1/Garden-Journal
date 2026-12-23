@@ -1,6 +1,6 @@
 /**
- * Transaction pieces shared by the two V1 link actions (`linkV1Plan` on a map,
- * `linkV1PlanToImage` on a picture). Google-independent: it only turns grid
+ * Transaction pieces of the V1 link action (`linkV1PlanToImage`, on a picture).
+ * It only turns grid
  * beds into local-metre `bed` objects with `v1-migration`'s transform, and
  * knows nothing about maps or pictures. Callers own the lock order (garden
  * row first), the garden-row update between the two steps, and the lawn sync.

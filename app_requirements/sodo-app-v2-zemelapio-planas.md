@@ -7,6 +7,7 @@
 
 | Data | Sprendimas | Pasekmė |
 |---|---|---|
+| 2026-12-23 | **Google Maps pašalintas (IMG-11).** Planas ant įkelto paveikslėlio arba tuščias planas. Šiame dokumente Google Maps, Places ir `NEXT_PUBLIC_GOOGLE_MAPS_*` aprašymai nebegalioja. | Esami sodai, sukurti ant žemėlapio, išlaiko kontūrą, lysves, augalus, užduotis ir įrašus; neteko tik palydovinio fono. Paveikslėlio pridėjimas prie jų kol kas neįgyvendintas. |
 | 2026-12-16 | **Google žemėlapis naudojamas tik kaip fonas.** Automatinio objektų atpažinimo nėra. | Ribas ir objektus žymi naudotojas. Iš Google nieko nesaugome; žemėlapis rodomas per Maps JavaScript API su matomu logotipu ir priskyrimu. |
 | 2026-12-16 | **Vedlys — 2 žingsniai** (sklypas → pavadinimas). Objektai žymimi plane, ne vedlyje. | Viena žymėjimo sąsaja vietoj dviejų. |
 | 2026-12-16 | **Planas per visą ekraną**, valdikliai plaukia virš žemėlapio. | Nėra konflikto tarp puslapio slinkimo ir žemėlapio tempimo. |

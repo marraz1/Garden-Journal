@@ -6,9 +6,9 @@ export interface PlanLatLng {
 }
 
 /**
- * What the plan layers need from whatever sits underneath them (a Google map
- * today, an uploaded image viewport later). Structural, so a test can pass a
- * plain object. Zoom is in Google zoom levels; the object layer derives its
+ * What the plan layers need from whatever sits underneath them (the image
+ * viewport). Structural, so a test can pass a plain object. Zoom is in
+ * Web Mercator zoom levels; the object layer derives its
  * transform from centre, zoom and heading alone.
  */
 export interface PlanCamera extends ControllableMap {

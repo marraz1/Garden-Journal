@@ -17,7 +17,7 @@ journalling progress with photos. Requirements (in Lithuanian) live in
 | i18n | next-intl — `lt` is the default (unprefixed), `en` is prefixed |
 | UI | Tailwind v4 + shadcn/ui (radix-nova preset) + Lucide |
 | Forms | Server Actions + Zod (`src/lib/validation.ts`) |
-| Plan editor | V2 = Google Maps + HTML/SVG overlays; dnd-kit only for V1 gardens (no canvas library) |
+| Plan editor | V2 = an uploaded picture (or a blank plan) + HTML/SVG overlays; dnd-kit only for V1 gardens (no canvas library) |
 | Photos | Client-side compression → direct upload to Vercel Blob |
 | Tests | Vitest, unit only, `src/**/*.test.ts` |
 

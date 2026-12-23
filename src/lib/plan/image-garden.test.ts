@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { imageFrameOf } from "@/lib/garden-image";
 import { IMAGE_GARDEN_ORIGIN } from "@/lib/image-plan";
 import { resolvePlanCamera } from "@/lib/plan/camera";
-import { IMAGE_PLAN_ORIGIN, resolveImagePlan, type ImageGardenColumns } from "./image-garden";
+import { toLocal } from "@/lib/geo";
+import {
+  IMAGE_PLAN_ORIGIN,
+  resolveImagePlan,
+  resolvePlanSurface,
+  type ImageGardenColumns,
+} from "./image-garden";
 
 const URL_OK = "https://abc123.public.blob.vercel-storage.com/backgrounds/owner1/plan.jpg";
 const image: ImageGardenColumns = {
@@ -95,5 +101,108 @@ describe("imageFrameOf", () => {
     expect(
       imageFrameOf({ backgroundWidthPx: 20, backgroundHeightPx: 20, backgroundMPerPx: 0.05 }),
     ).toBeNull();
+  });
+});
+
+describe("resolvePlanSurface", () => {
+  const noPicture = {
+    ...image,
+    backgroundUrl: null,
+    backgroundWidthPx: null,
+    backgroundHeightPx: null,
+    backgroundMPerPx: null,
+  };
+  // A ~100 m x 70 m plot in Vilnius, as a former map garden stored it.
+  const ring = [
+    [25.2793, 54.6869],
+    [25.2807, 54.6869],
+    [25.2807, 54.6875],
+    [25.2793, 54.6875],
+    [25.2793, 54.6869],
+  ];
+  const mapGarden = {
+    ...noPicture,
+    boundary: { type: "Polygon" as const, coordinates: [ring] },
+    originLat: 54.6872,
+    originLng: 25.28,
+  };
+
+  it("is null for a V1 garden (no boundary): it keeps the grid plan", () => {
+    expect(
+      resolvePlanSurface({ ...noPicture, boundary: null, originLat: null, originLng: null }),
+    ).toBeNull();
+  });
+
+  it("an image garden keeps its picture and camera, and is not blank", () => {
+    const r = resolvePlanSurface({
+      ...image,
+      boundary: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [-0.0001, -0.0001],
+            [0.0001, -0.0001],
+            [0.0001, 0.0001],
+            [-0.0001, 0.0001],
+            [-0.0001, -0.0001],
+          ],
+        ],
+      },
+      originLat: 0,
+      originLng: 0,
+    })!;
+    expect(r.blank).toBe(false);
+    expect(r.image).toEqual(resolveImagePlan(image));
+    expect(Math.abs(r.center.lat)).toBeLessThan(1e-3);
+  });
+
+  it("a map garden gets a blank frame on the 0/0 frame: no src, centred, contains the whole outline", () => {
+    const r = resolvePlanSurface(mapGarden)!;
+    expect(r.blank).toBe(true);
+    expect(r.image.src).toBeNull();
+    // Camera is expressed in the synthetic frame, not at the real place.
+    expect(Math.abs(r.center.lat)).toBeLessThan(0.01);
+    expect(Math.abs(r.center.lng)).toBeLessThan(0.01);
+    const halfW = (r.image.widthPx * r.image.mpp) / 2;
+    const halfH = (r.image.heightPx * r.image.mpp) / 2;
+    for (const p of ring) {
+      const [x, y] = toLocal([p[0], p[1]], { lat: 54.6872, lng: 25.28 });
+      expect(Math.abs(x)).toBeLessThan(halfW);
+      expect(Math.abs(y)).toBeLessThan(halfH);
+    }
+  });
+
+  it("a map garden whose outline cannot be read still opens, on a default frame", () => {
+    const r = resolvePlanSurface({
+      ...mapGarden,
+      boundary: { type: "Polygon", coordinates: [[]] },
+    })!;
+    expect(r.blank).toBe(true);
+    expect(r.center).toEqual({ lat: 0, lng: 0 });
+    expect(r.image.mpp).toBeGreaterThan(0);
+  });
+
+  it("an image garden with incomplete picture columns opens blank (its outline is already synthetic)", () => {
+    const r = resolvePlanSurface({
+      ...image,
+      backgroundMPerPx: null,
+      boundary: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [-0.0002, -0.0002],
+            [0.0002, -0.0002],
+            [0.0002, 0.0002],
+            [-0.0002, 0.0002],
+            [-0.0002, -0.0002],
+          ],
+        ],
+      },
+      originLat: 54.6,
+      originLng: 25.2,
+    })!;
+    expect(r.blank).toBe(true);
+    // Read from 0/0, not from the stray origin: the frame is a few tens of metres, not thousands.
+    expect(r.image.widthPx * r.image.mpp).toBeLessThan(500);
   });
 });

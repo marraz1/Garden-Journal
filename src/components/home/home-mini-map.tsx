@@ -3,9 +3,8 @@ import type { OverviewSketch } from "@/lib/home";
 
 /**
  * Vector mini map of the whole plot. Plain SVG, rendered on the server: it
- * never loads Maps JS, needs no API key and holds only local metres (no
- * lat/lng). It shows no Google imagery, so there is no Google logo or
- * attribution to keep. Colours are theme variables, so dark mode works.
+ * needs no map provider and holds only local metres (no lat/lng). Colours
+ * are theme variables, so dark mode works.
  */
 export function HomeMiniMap({ sketch, label }: { sketch: OverviewSketch; label: string }) {
   const u = sketch.unit;

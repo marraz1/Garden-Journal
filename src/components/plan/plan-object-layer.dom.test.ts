@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import lt from "../../../messages/lt.json";
 import { localToScreen, objectTransform, type PlanObject } from "@/lib/plan/object-layer";
-import { googlePlanCamera } from "@/lib/maps/google-camera";
+import type { PlanCamera, PlanLatLng } from "@/lib/plan/plan-camera";
 import { PlanLayerContext } from "./plan-layer-context";
 import { PlanObjectLayer } from "./plan-object-layer";
 
@@ -73,23 +73,36 @@ class FakeRO {
   disconnect() {}
 }
 
+/** A plain camera: the test moves the centre and fires the events by hand. */
 function fakeMap() {
-  const handlers = new Map<string, ((e?: unknown) => void)[]>();
-  return {
-    handlers,
-    getCenter: () => ({ lat: () => origin.lat, lng: () => origin.lng }),
+  let center: PlanLatLng = { ...origin };
+  const moveSubs = new Set<() => void>();
+  const clickSubs = new Set<(p: PlanLatLng) => void>();
+  const camera: PlanCamera = {
+    getCenter: () => center,
     getZoom: () => 20,
     getHeading: () => 0,
-    addListener: (ev: string, fn: (e?: unknown) => void) => {
-      handlers.set(ev, [...(handlers.get(ev) ?? []), fn]);
-      return {
-        remove: () =>
-          handlers.set(
-            ev,
-            (handlers.get(ev) ?? []).filter((f) => f !== fn),
-          ),
-      };
+    setZoom: vi.fn(),
+    panTo: vi.fn(),
+    onMove(cb) {
+      moveSubs.add(cb);
+      return () => moveSubs.delete(cb);
     },
+    onClick(cb) {
+      clickSubs.add(cb);
+      return () => clickSubs.delete(cb);
+    },
+  };
+  return {
+    camera,
+    moveTo(next: PlanLatLng) {
+      center = next;
+      moveSubs.forEach((f) => f());
+    },
+    click(at: PlanLatLng) {
+      clickSubs.forEach((f) => f(at));
+    },
+    listeners: () => ({ move: moveSubs.size, click: clickSubs.size }),
   };
 }
 
@@ -98,7 +111,7 @@ let root: Root;
 
 function tree(
   props: Partial<Parameters<typeof PlanObjectLayer>[0]> = {},
-  ctx: { map: unknown; showNames: boolean } = { map: null, showNames: false },
+  ctx: { map: PlanCamera | null; showNames: boolean } = { map: null, showNames: false },
   messages: typeof en = en,
   locale = "en",
 ) {
@@ -106,11 +119,7 @@ function tree(
     locale,
     messages,
     children: createElement(PlanLayerContext.Provider, {
-      // The Google-shaped fake goes through the adapter, exactly as PlanShell wires the live map.
-      value: {
-        ...ctx,
-        map: ctx.map ? googlePlanCamera(ctx.map as google.maps.Map) : null,
-      } as never,
+      value: { ...ctx, visibleKinds: null },
       children: createElement(PlanObjectLayer, { objects, origin, initialCamera, ...props }),
     }),
   });
@@ -153,7 +162,7 @@ const q = (sel: string) => container.querySelector<HTMLElement>(sel);
 
 describe("PlanObjectLayer", () => {
   it("is click-through: only point buttons take pointer events", async () => {
-    await render({}, { map: fakeMap(), showNames: false });
+    await render({}, { map: fakeMap().camera, showNames: false });
     const layer = q("[data-testid=plan-object-layer]")!;
     expect(layer.className).toContain("pointer-events-none");
     expect(q("button[data-gj-object=tree1]")!.className).toContain("pointer-events-auto");
@@ -238,13 +247,12 @@ describe("PlanObjectLayer", () => {
 
   it("follows map camera events without re-rendering items", async () => {
     const map = fakeMap();
-    await render({}, { map, showNames: false });
+    await render({}, { map: map.camera, showNames: false });
     const before = q("button[data-gj-object=tree1]");
     const container = q("[data-gj-wrap]")!.parentElement!;
     const mBefore = container.style.transform;
-    map.getCenter = () => ({ lat: () => origin.lat, lng: () => origin.lng + 0.00001 });
     await act(async () => {
-      map.handlers.get("bounds_changed")!.forEach((f) => f());
+      map.moveTo({ lat: origin.lat, lng: origin.lng + 0.00001 });
     });
     expect(container.style.transform).not.toBe(mBefore);
     expect(q("button[data-gj-object=tree1]")).toBe(before);
@@ -259,34 +267,18 @@ describe("PlanObjectLayer", () => {
       geometry: { type: "point", x: 5000, y: 0 },
     };
     const map = fakeMap();
-    await render({ objects: [...objects, far] }, { map, showNames: false });
+    await render({ objects: [...objects, far] }, { map: map.camera, showNames: false });
     const wrap = q("[data-gj-wrap=far]")!;
     expect(wrap.style.display).toBe("none");
     expect(q("[data-gj-wrap=tree1]")!.style.display).toBe("");
     // pan east by ~5000 m (0.07 deg of longitude at this latitude)
-    map.getCenter = () => ({ lat: () => origin.lat, lng: () => origin.lng + 0.0775 });
     await act(async () => {
-      map.handlers.get("center_changed")!.forEach((f) => f());
+      map.moveTo({ lat: origin.lat, lng: origin.lng + 0.0775 });
     });
     expect(wrap.style.display).toBe("");
   });
 
-  it("re-pins tilt to 0 when the map tilts", async () => {
-    const map = Object.assign(fakeMap(), {
-      tilt: 45,
-      getTilt() {
-        return this.tilt;
-      },
-      setTilt: vi.fn(),
-    });
-    await render({}, { map, showNames: false });
-    await act(async () => {
-      map.handlers.get("tilt_changed")!.forEach((f) => f());
-    });
-    expect(map.setTilt).toHaveBeenCalledWith(0);
-  });
-
-  describe("without a map (background off, no key, loading, failed)", () => {
+  describe("without a camera (not mounted yet)", () => {
     const click = async (lx: number, ly: number) => {
       const tr = objectTransform({ ...initialCamera, width: 400, height: 600 }, origin);
       const p = localToScreen(tr, lx, ly);
@@ -379,7 +371,7 @@ describe("PlanObjectLayer", () => {
   it("emits selection for point taps and for map clicks on shapes", async () => {
     const map = fakeMap();
     const onSelect = vi.fn();
-    await render({ onSelect }, { map, showNames: false });
+    await render({ onSelect }, { map: map.camera, showNames: false });
     await act(async () => q("button[data-gj-object=tree1]")!.click());
     expect(onSelect).toHaveBeenLastCalledWith("tree1");
 
@@ -387,30 +379,25 @@ describe("PlanObjectLayer", () => {
     const lat = origin.lat + 2 / 111_195;
     const lng = origin.lng + 2 / (111_195 * Math.cos((origin.lat * Math.PI) / 180));
     await act(async () => {
-      map.handlers.get("click")!.forEach((f) => f({ latLng: { lat: () => lat, lng: () => lng } }));
+      map.click({ lat, lng });
     });
     expect(onSelect).toHaveBeenLastCalledWith("bed1");
 
     await act(async () => {
-      map.handlers.get("click")!.forEach((f) =>
-        f({
-          latLng: {
-            lat: () => origin.lat - 8 / 111_195,
-            lng: () => origin.lng - 8 / (111_195 * Math.cos((origin.lat * Math.PI) / 180)),
-          },
-        }),
-      );
+      map.click({
+        lat: origin.lat - 8 / 111_195,
+        lng: origin.lng - 8 / (111_195 * Math.cos((origin.lat * Math.PI) / 180)),
+      });
     });
     expect(onSelect).toHaveBeenLastCalledWith("lawn1");
   });
 
-  it("removes its map listeners on unmount", async () => {
+  it("removes its camera listeners on unmount", async () => {
     const map = fakeMap();
-    await render({}, { map, showNames: false });
-    expect(map.handlers.get("click")).toHaveLength(1);
+    await render({}, { map: map.camera, showNames: false });
+    expect(map.listeners()).toEqual({ move: 1, click: 1 });
     await act(async () => root.render(createElement("div")));
-    expect(map.handlers.get("click")).toHaveLength(0);
-    expect(map.handlers.get("bounds_changed")).toHaveLength(0);
+    expect(map.listeners()).toEqual({ move: 0, click: 0 });
   });
 
   it("shows names only when the setting is on", async () => {

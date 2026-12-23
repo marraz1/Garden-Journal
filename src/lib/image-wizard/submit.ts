@@ -1,6 +1,6 @@
 /**
  * Review-step submission, with its side effects injected so the whole path
- * (upload, then create) is unit-testable without Blob, a session or Google.
+ * (upload, then create) is unit-testable without Blob or a session.
  *
  * The file is uploaded here, at the last moment, not when it is picked: a
  * user who abandons the wizard earlier leaves nothing in blob storage. A

@@ -1,6 +1,6 @@
 "use client";
 
-import { MapIcon } from "lucide-react";
+import { ImageUpIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
 
 /**
- * "New: plan on map" card (R7.1). Rendered by the server only for the owner of
+ * "New: plan on a picture" card (R7.1). Rendered by the server only for the owner of
  * a V1 garden that has not dismissed it; "Later" hides it for this user and
  * garden (a cookie, see `dismissV1Banner`).
  */
@@ -40,7 +40,7 @@ export function V1BannerCard({ gardenId, bedCount }: { gardenId: string; bedCoun
       className="flex flex-col gap-3 rounded-3xl border border-primary/30 bg-primary/10 p-4"
     >
       <div className="flex items-start gap-3">
-        <MapIcon className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
+        <ImageUpIcon className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
         <div className="flex flex-col gap-1">
           <h2 id="v1-banner-title" className="text-lg font-semibold">
             {t("bannerTitle")}
@@ -50,7 +50,7 @@ export function V1BannerCard({ gardenId, bedCount }: { gardenId: string; bedCoun
       </div>
       <div className="flex gap-2">
         <Button asChild size="touch" className="flex-1">
-          <Link href="/plan/link">{t("link")}</Link>
+          <Link href="/plan/link/image">{t("linkWithPicture")}</Link>
         </Button>
         <Button
           type="button"
@@ -63,9 +63,6 @@ export function V1BannerCard({ gardenId, bedCount }: { gardenId: string; bedCoun
           {t("later")}
         </Button>
       </div>
-      <Button asChild variant="outline" size="touch">
-        <Link href="/plan/link/image">{t("linkWithPicture")}</Link>
-      </Button>
     </section>
   );
 }

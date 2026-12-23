@@ -60,7 +60,8 @@ describe("loadObjectPickerData", () => {
     expect(h.listPlanObjects).toHaveBeenCalledWith("g1");
     expect(h.listPlanObjectInfo).toHaveBeenCalledWith("g1", "en");
     expect(r).toMatchObject({ ok: true, data: { objects: [{ id: "o1" }] } });
-    if (r.ok) expect(r.data.map).toMatchObject({ origin: { lat: 54, lng: 25 }, heading: 12 });
+    if (r.ok)
+      expect(r.data.map).toMatchObject({ origin: { lat: 0, lng: 0 }, heading: 0, blank: true });
   });
 
   it("hides the garden from non-members and loads nothing", async () => {

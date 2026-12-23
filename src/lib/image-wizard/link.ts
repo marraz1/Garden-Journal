@@ -2,7 +2,7 @@
  * Pure parts of the "link my V1 grid plan to a picture" flow (IMG-09): the
  * default placement, the client-side frame check and the submission with its
  * side effects injected (upload, then `linkV1PlanToImage`), so the whole path
- * is unit-testable without Blob, a session or Google. The server re-derives
+ * is unit-testable without Blob or a session. The server re-derives
  * and re-checks everything; this only keeps a bad placement from being sent.
  */
 import type { ActionResult } from "@/lib/action-result";

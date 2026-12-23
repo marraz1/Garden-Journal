@@ -1,5 +1,5 @@
 /**
- * Camera for an uploaded-image plan background (IMG-03). No Google, no DOM.
+ * Camera for an uploaded-image plan background (IMG-03). No map provider, no DOM.
  *
  * The object layer derives its one affine transform from the camera's centre,
  * zoom and heading via `objectTransform`, which assumes Web Mercator

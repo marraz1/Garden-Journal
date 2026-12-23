@@ -18,8 +18,7 @@ import {
 } from "@/lib/queries/plan-objects";
 import { shouldShowFirstRun } from "@/lib/plan/first-run";
 import { countKinds } from "@/lib/plan/filters";
-import { resolvePlanCamera } from "@/lib/plan/camera";
-import { IMAGE_PLAN_ORIGIN, resolveImagePlan } from "@/lib/plan/image-garden";
+import { IMAGE_PLAN_ORIGIN, resolvePlanSurface } from "@/lib/plan/image-garden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
@@ -46,29 +45,19 @@ async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) 
   ]);
   if (!garden) return null;
 
-  // V2 gardens (drawn boundary) get the full-screen map; V1 gardens keep the grid.
-  const camera = resolvePlanCamera(garden);
-  if (camera) {
+  // V2 gardens (outlined plot) get the full-screen plan; V1 gardens keep the grid.
+  const surface = resolvePlanSurface(garden);
+  if (surface) {
     const [objects, facts, objectInfo] = await Promise.all([
       listPlanObjects(garden.id),
       listPlanObjectFacts(garden.id, locale),
       listPlanObjectInfo(garden.id, locale),
     ]);
-    // An image garden (uploaded background) never rotates and always sits on the 0/0 origin.
-    const image = resolveImagePlan(garden);
-    const bearing = image ? 0 : (garden.bearingDeg ?? 0);
-    const origin = image
-      ? IMAGE_PLAN_ORIGIN
-      : garden.originLat !== null && garden.originLng !== null
-        ? { lat: garden.originLat, lng: garden.originLng }
-        : camera.center;
+    // Local metres are relative to the garden origin, and the plan always sits on the 0/0 frame.
     return (
       <PlanShell
         gardenId={garden.id}
-        center={camera.center}
-        zoom={camera.zoom}
-        bearing={bearing}
-        image={image ?? undefined}
+        image={{ ...surface.image, blank: surface.blank }}
         gardenVeil={garden.mapVeil}
         kindCounts={countKinds(objects)}
         firstRun={shouldShowFirstRun(objects, can(role, "editContent"))}
@@ -86,14 +75,14 @@ async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) 
           objects={objects}
           facts={facts}
           canEdit={can(role, "editContent")}
-          origin={origin}
-          initialCamera={{ center: camera.center, zoom: camera.zoom, heading: bearing }}
+          origin={IMAGE_PLAN_ORIGIN}
+          initialCamera={{ center: surface.center, zoom: surface.zoom, heading: 0 }}
         />
       </PlanShell>
     );
   }
 
-  // V1 garden: the owner is invited to move the grid onto the map (V2-31).
+  // V1 garden: the owner is invited to move the grid onto a picture (IMG-09).
   return (
     <div className="flex flex-col gap-4">
       <V1LinkBanner gardenId={garden.id} userId={user.id} role={role} bedCount={beds.length} />

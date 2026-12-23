@@ -21,11 +21,11 @@ export function isPlanPath(pathname: string): boolean {
 
 export function resolveAddSheetMode(input: {
   role: MemberRole | null;
-  hasMap: boolean;
+  isV2: boolean;
   pathname: string;
 }): AddSheetMode {
   if (!input.role || !can(input.role, "editContent")) return "hidden";
-  if (!input.hasMap) return "legacy";
+  if (!input.isV2) return "legacy";
   return isPlanPath(input.pathname) ? "mark" : "add";
 }
 

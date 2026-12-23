@@ -45,8 +45,12 @@ describe("loadObjectPickerData for an image garden", () => {
     const r = await loadObjectPickerData("g1", "en");
     expect(r).toMatchObject({ ok: true });
     if (!r.ok) return;
-    expect(r.data.image).toEqual({ src: URL_OK, widthPx: 2000, heightPx: 1500, mpp: 0.05 });
-    expect(r.data.map).toMatchObject({ origin: { lat: 0, lng: 0 }, heading: 0 });
+    expect(r.data.map).toMatchObject({
+      origin: { lat: 0, lng: 0 },
+      heading: 0,
+      blank: false,
+      image: { src: URL_OK, widthPx: 2000, heightPx: 1500, mpp: 0.05 },
+    });
   });
 
   it("a stored url that fails normalisation yields src null, not the raw value", async () => {
@@ -55,21 +59,50 @@ describe("loadObjectPickerData for an image garden", () => {
       backgroundUrl: "https://evil.example.com/x.jpg",
     });
     const r = await loadObjectPickerData("g1", "en");
-    expect(r.ok && r.data.image?.src).toBeNull();
+    expect(r.ok && r.data.map?.image.src).toBeNull();
   });
 
-  it("a map garden has no image and keeps its bearing", async () => {
+  it("a map-era garden gets a blank plan on the 0/0 origin: same local metres, never rotated", async () => {
     h.getGarden.mockResolvedValue({
       ...imageGarden,
       backgroundUrl: null,
       backgroundWidthPx: null,
       backgroundHeightPx: null,
       backgroundMPerPx: null,
-      originLat: 54,
-      originLng: 25,
+      boundary: {
+        type: "Polygon" as const,
+        coordinates: [
+          [
+            [25.28, 54.68],
+            [25.2802, 54.68],
+            [25.2802, 54.6802],
+            [25.28, 54.6802],
+            [25.28, 54.68],
+          ],
+        ],
+      },
+      originLat: 54.6801,
+      originLng: 25.2801,
     });
     const r = await loadObjectPickerData("g1", "en");
-    expect(r.ok && r.data.image).toBeNull();
-    expect(r.ok && r.data.map).toMatchObject({ origin: { lat: 54, lng: 25 }, heading: 30 });
+    expect(r.ok && r.data.map).toMatchObject({
+      origin: { lat: 0, lng: 0 },
+      heading: 0,
+      blank: true,
+      image: { src: null },
+    });
+  });
+
+  it("a V1 garden (no boundary) has no map to pick on", async () => {
+    h.getGarden.mockResolvedValue({
+      ...imageGarden,
+      boundary: null,
+      backgroundUrl: null,
+      backgroundWidthPx: null,
+      backgroundHeightPx: null,
+      backgroundMPerPx: null,
+    });
+    const r = await loadObjectPickerData("g1", "en");
+    expect(r.ok && r.data.map).toBeNull();
   });
 });

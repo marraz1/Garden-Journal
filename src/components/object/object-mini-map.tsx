@@ -2,7 +2,7 @@ import type { Sketch } from "@/lib/object-page";
 
 /**
  * Vector mini map of the object inside the garden. Plain SVG, rendered on the
- * server: it never loads Maps JS and holds only local metres (no lat/lng).
+ * server: it needs no map provider and holds only local metres (no lat/lng).
  * Colours come from theme variables so dark mode works.
  */
 export function ObjectMiniMap({

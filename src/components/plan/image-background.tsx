@@ -73,7 +73,7 @@ export function ImageBackground({
           }}
         />
       )}
-      {!hidden && <MapVeil opacity={veil} attributionSafe={false} />}
+      {!hidden && <MapVeil opacity={veil} />}
       {showFailure && (
         <p
           role="alert"

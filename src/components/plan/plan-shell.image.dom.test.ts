@@ -15,7 +15,6 @@ import type { ImageCamera } from "@/lib/plan/image-camera";
 import type { ObjectKind } from "@/db/schema";
 
 // IMG-07: the plan shell over an uploaded image, with the real object layer on top.
-const h = vi.hoisted(() => ({ googleLoaded: false }));
 const createObjects = vi.fn();
 const updateObject = vi.fn();
 
@@ -34,15 +33,6 @@ vi.mock("@/i18n/navigation", async () => {
       c("a", { href, ...rest }, children),
     useRouter: () => ({ push: vi.fn() }),
   };
-});
-// Evaluating either module means Google code was pulled in; the factory flips the flag.
-vi.mock("@vis.gl/react-google-maps", () => {
-  h.googleLoaded = true;
-  return {};
-});
-vi.mock("@/components/plan/map-scene", () => {
-  h.googleLoaded = true;
-  return { default: () => null };
 });
 
 import { PlanObjects } from "./plan-objects";
@@ -100,8 +90,6 @@ function tree(canEdit: boolean, props: Partial<PlanShellProps> = {}, messages: t
     messages,
     children: createElement(PlanShell, {
       gardenId: "g1",
-      center: { lat: 0, lng: 0 },
-      zoom: 18,
       kindCounts: { bed: 1, tree: 1 },
       image: IMAGE,
       ...props,
@@ -172,7 +160,6 @@ function screenOf(x: number, y: number) {
 const markedTrees = () => container.querySelectorAll('[data-kind="tree"]').length;
 
 beforeEach(() => {
-  h.googleLoaded = false;
   camera = null;
   createObjects.mockReset().mockImplementation(async (_g: string, batch: unknown[]) => ({
     ok: true,
@@ -210,8 +197,8 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-describe("image plan: background and Google (AC1, AC5)", () => {
-  it("shows the image under the objects, with the veil, and loads no Google code", async () => {
+describe("image plan: background (AC1)", () => {
+  it("shows the image under the objects, with the veil", async () => {
     await render();
     expect(img()!.getAttribute("src")).toBe(SRC);
     expect(container.querySelector('[data-testid="map-veil"]')).not.toBeNull();
@@ -221,12 +208,9 @@ describe("image plan: background and Google (AC1, AC5)", () => {
     expect(
       surface().compareDocumentPosition(layer) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(h.googleLoaded).toBe(false);
-    expect(container.textContent).not.toContain(en.map.unavailableNotice);
-    expect(container.querySelector('script[src*="googleapis"]')).toBeNull();
   });
 
-  it("hands the image camera to the plan layers (zoom controls work, no locate)", async () => {
+  it("hands the image camera to the plan layers (zoom controls work, no locate button)", async () => {
     await render();
     expect(camera).not.toBeNull();
     expect(camera!.getCenter()).toEqual({ lat: 0, lng: 0 });
@@ -236,7 +220,7 @@ describe("image plan: background and Google (AC1, AC5)", () => {
       await new Promise((r) => setTimeout(r, 300));
     });
     expect(camera!.getZoom()!).toBeGreaterThan(z0);
-    expect(byLabel(en.planShell.myLocation)).toBeNull();
+    expect(container.querySelector('button[aria-label*="location" i]')).toBeNull();
     expect(byLabel(en.planShell.imageFit)).not.toBeNull();
   });
 
@@ -246,6 +230,28 @@ describe("image plan: background and Google (AC1, AC5)", () => {
     expect(container.querySelector('[role="alert"]')?.textContent).toBe(en.planShell.imageFailed);
     // The plan still works over the empty frame.
     expect(container.querySelector('[data-gj-object="tree1"]')).not.toBeNull();
+  });
+
+  it("a garden with no picture (it began on the old map) shows the plain plan: objects, no image, no failure notice, names-only layers menu", async () => {
+    await render(true, { image: { ...IMAGE, src: null, blank: true } });
+    expect(img()).toBeNull();
+    expect(container.querySelector('[data-testid="map-veil"]')).toBeNull();
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(container.querySelector('[data-gj-object="tree1"]')).not.toBeNull();
+    expect(container.querySelector('[data-gj-object="bed1"]')).not.toBeNull();
+    // Pan, zoom and fit still work (the camera exists).
+    expect(camera).not.toBeNull();
+    const z0 = camera!.getZoom()!;
+    await clickEl(byLabel(en.planShell.zoomIn));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 300));
+    });
+    expect(camera!.getZoom()!).toBeGreaterThan(z0);
+    // Nothing to switch off or veil: the layers menu offers only the names switch.
+    await clickEl(byLabel(en.planShell.backgroundMenuImage));
+    expect(document.body.querySelector('input[type="range"]')).toBeNull();
+    expect(document.body.textContent).not.toContain(en.planShell.backgroundShowImage);
+    expect(document.body.textContent).toContain(en.planObjects.showNames);
   });
 
   it("is localised in Lithuanian (menu labels)", async () => {

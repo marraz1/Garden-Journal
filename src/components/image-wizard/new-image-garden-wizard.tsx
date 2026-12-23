@@ -12,7 +12,7 @@ import { ScaleStep } from "./scale-step";
 
 /**
  * New-garden wizard on an uploaded picture: image -> scale -> outline ->
- * review. No Google Maps anywhere in this graph (guarded by a test). All state
+ * review. All state
  * lives in one reducer here, so Back and forward keep the picture, the scale
  * inputs and the outline. `userId` only builds the upload path; the server
  * re-derives identity from the session.

@@ -208,7 +208,7 @@ export function useDrawShape({
       const d = draftRef.current;
       if (!d || saveRunning()) return;
       const tap = { x, y, at: now };
-      // Google reports a double tap (its zoom gesture) as two clicks.
+      // A double tap (its zoom gesture) can arrive as two clicks.
       if (isDuplicateTap(lastTap.current, tap)) return;
       const res = addPoint(d, x, y);
       if (res.refused) {

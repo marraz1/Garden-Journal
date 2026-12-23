@@ -65,7 +65,7 @@ vi.mock("@/db", () => {
   };
 });
 
-import { createGardenFromMap, updateGardenBoundary } from "@/actions/gardens";
+import { updateGardenBoundary } from "@/actions/gardens";
 import { GardenNotFoundError } from "@/lib/guards";
 
 const ring = [
@@ -91,76 +91,6 @@ beforeEach(() => {
   h.cookieSet.mockClear();
   h.requireUser.mockResolvedValue({ id: "u1" });
   h.requireGardenAccess.mockResolvedValue({ user: { id: "u1" }, role: "owner" });
-});
-
-describe("createGardenFromMap", () => {
-  it("creates garden + owner membership, server-side area, origin, active cookie", async () => {
-    const r = await createGardenFromMap({
-      name: " Sodas ",
-      address: "Sodų g. 12",
-      boundary,
-      areaM2: 999999,
-      ownerId: "evil",
-    });
-    expect(r).toEqual({ ok: true, data: { id: "g1" } });
-    expect(h.insertedGarden).toMatchObject({ ownerId: "u1", name: "Sodas", address: "Sodų g. 12" });
-    expect(Number(h.insertedGarden!.areaM2)).toBeLessThan(350);
-    expect(h.insertedGarden!.originLat).toBeCloseTo(54.6801, 6);
-    expect(h.insertedMember).toEqual({ gardenId: "g1", userId: "u1", role: "owner" });
-    expect(h.cookieSet).toHaveBeenCalledWith("gj_active_garden", "g1", expect.any(Object));
-  });
-  it("syncs the lawn as the LAST write of the same transaction", async () => {
-    await createGardenFromMap({ name: "Sodas", boundary });
-    expect(h.syncLawn).toHaveBeenCalledTimes(1);
-    expect(h.syncLawn).toHaveBeenCalledWith(expect.anything(), "g1");
-    expect(h.calls).toEqual(["begin", "insertGarden", "insertMember", "syncLawn"]);
-  });
-  it("does not set the active cookie and reports generic when the lawn sync fails", async () => {
-    h.syncLawn.mockRejectedValue(new Error("boom"));
-    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    expect(await createGardenFromMap({ name: "Sodas", boundary })).toMatchObject({
-      ok: false,
-      error: "generic",
-    });
-    expect(h.cookieSet).not.toHaveBeenCalled();
-    spy.mockRestore();
-  });
-  it("does not open a transaction or sync for invalid input", async () => {
-    await createGardenFromMap({ name: "  ", boundary });
-    await createGardenFromMap({ name: "a", boundary: "junk" });
-    expect(h.calls).toEqual([]);
-    expect(h.syncLawn).not.toHaveBeenCalled();
-  });
-  it("rejects blank name with the existing validation error", async () => {
-    const r = await createGardenFromMap({ name: "  ", boundary });
-    expect(r).toMatchObject({
-      ok: false,
-      error: "required",
-      fieldErrors: { name: expect.any(Array) },
-    });
-    expect(h.insertedGarden).toBeNull();
-  });
-  it("maps boundary errors to error keys", async () => {
-    const bow = { type: "Polygon", coordinates: [[ring[0], ring[2], ring[1], ring[3]]] };
-    expect(await createGardenFromMap({ name: "a", boundary: bow })).toMatchObject({
-      error: "boundaryInvalid",
-    });
-    const small = { type: "Polygon", coordinates: [ring.slice(0, 2)] };
-    expect(await createGardenFromMap({ name: "a", boundary: small })).toMatchObject({
-      error: "boundaryTooSmall",
-    });
-    expect(await createGardenFromMap({ name: "a", boundary: "junk" })).toMatchObject({
-      error: "boundaryInvalid",
-    });
-    expect(h.insertedGarden).toBeNull();
-  });
-  it("requires a signed-in user", async () => {
-    const { AuthError } = await import("@/lib/guards");
-    h.requireUser.mockRejectedValue(new AuthError());
-    expect(await createGardenFromMap({ name: "a", boundary })).toMatchObject({
-      error: "signInRequired",
-    });
-  });
 });
 
 describe("updateGardenBoundary", () => {

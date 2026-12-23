@@ -34,7 +34,7 @@ const objects: PlanObject[] = [
   },
 ];
 
-/** A camera with no Google in sight: state is plain fields, events are plain sets. */
+/** A camera with no viewport in sight: state is plain fields, events are plain sets. */
 function fakeCamera(start: { center?: PlanLatLng; zoom?: number; heading?: number } = {}) {
   const state = {
     center: start.center ?? origin,
@@ -209,24 +209,9 @@ describe("PlanMapControls over a PlanCamera", () => {
     expect(f.camera.setZoom).toHaveBeenLastCalledWith(18);
   });
 
-  it("pans to the user's position and zooms in when further out", async () => {
-    const f = fakeCamera({ zoom: 15 });
-    vi.stubGlobal("navigator", {
-      geolocation: {
-        getCurrentPosition: (ok: (p: unknown) => void) =>
-          ok({ coords: { latitude: 54.1, longitude: 25.9 } }),
-      },
-    });
-    await renderControls(f.camera);
-    await act(async () => btn(en.planShell.myLocation).click());
-    expect(f.camera.panTo).toHaveBeenCalledWith({ lat: 54.1, lng: 25.9 });
-    expect(f.camera.setZoom).toHaveBeenLastCalledWith(19);
-  });
-
   it("is inert without a camera", async () => {
     await renderControls(null);
     expect(btn(en.planShell.zoomIn).disabled).toBe(true);
     expect(btn(en.planShell.zoomOut).disabled).toBe(true);
-    expect(btn(en.planShell.myLocation).disabled).toBe(true);
   });
 });

@@ -8,20 +8,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import type { ObjectPickerData } from "@/actions/object-picker";
 
-// IMG-07 AC5: the picker's "Pick on map" over an image garden loads no Google code.
-const h = vi.hoisted(() => ({ load: vi.fn(), googleLoaded: false }));
+// IMG-07: the picker's "Pick on map" draws the garden's picture, or a blank plan.
+const h = vi.hoisted(() => ({ load: vi.fn() }));
 
 vi.mock("@/actions/object-picker", () => ({
   loadObjectPickerData: (...a: unknown[]) => h.load(...a),
 }));
-vi.mock("@vis.gl/react-google-maps", () => {
-  h.googleLoaded = true;
-  return {};
-});
-vi.mock("@/components/plan/map-scene", () => {
-  h.googleLoaded = true;
-  return { default: () => null };
-});
 
 import { ObjectPicker } from "./object-picker";
 
@@ -46,8 +38,14 @@ const data: ObjectPickerData = {
     },
   ],
   info: {},
-  map: { origin: { lat: 0, lng: 0 }, center: { lat: 0, lng: 0 }, zoom: 18, heading: 0 },
-  image: { src: SRC, widthPx: 2000, heightPx: 1500, mpp: 0.05 },
+  map: {
+    origin: { lat: 0, lng: 0 },
+    center: { lat: 0, lng: 0 },
+    zoom: 18,
+    heading: 0,
+    image: { src: SRC, widthPx: 2000, heightPx: 1500, mpp: 0.05 },
+    blank: false,
+  },
 };
 
 class FakeRO {
@@ -65,7 +63,6 @@ const flush = () =>
   });
 
 beforeEach(() => {
-  h.googleLoaded = false;
   onChange.mockReset();
   h.load.mockReset().mockResolvedValue({ ok: true, data });
   vi.stubGlobal("ResizeObserver", FakeRO);
@@ -121,14 +118,29 @@ async function openMap() {
 }
 
 describe("ObjectPicker on an image garden", () => {
-  it("shows the image with the objects on it and loads no Google code", async () => {
+  it("shows the image with the objects on it", async () => {
     await openMap();
     const map = q('[data-testid="object-picker-map"]')!;
     expect(map.querySelector('[data-testid="image-background"]')!.getAttribute("src")).toBe(SRC);
     expect(map.querySelector('[data-gj-object="t1"]')).not.toBeNull();
     expect(map.querySelector('[data-gj-object="b1"]')).not.toBeNull();
-    expect(h.googleLoaded).toBe(false);
-    expect(document.body.textContent).not.toContain(en.map.unavailableNotice);
+  });
+
+  it("a garden that began on the old map has no picture: objects on a plain plan, no failure notice", async () => {
+    h.load.mockResolvedValue({
+      ok: true,
+      data: {
+        ...data,
+        map: { ...data.map!, image: { ...data.map!.image, src: null }, blank: true },
+      },
+    });
+    await openMap();
+    const map = q('[data-testid="object-picker-map"]')!;
+    expect(map.querySelector('[data-testid="image-background"]')).toBeNull();
+    expect(map.querySelector('[role="alert"]')).toBeNull();
+    expect(map.querySelector('[data-gj-object="t1"]')).not.toBeNull();
+    await act(async () => q<HTMLButtonElement>('button[data-gj-object="t1"]')!.click());
+    expect(onChange).toHaveBeenCalledWith("t1");
   });
 
   it("picking a point on the image chooses the object", async () => {

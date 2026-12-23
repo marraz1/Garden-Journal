@@ -1,14 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { cameraForRing, CAMERA_FALLBACK_ZOOM } from "./camera";
-import {
-  CONTROL_MAX_ZOOM,
-  CONTROL_MIN_ZOOM,
-  LOCATE_ZOOM,
-  flyToPosition,
-  locate,
-  zoomBy,
-  type ControllableMap,
-} from "./controls";
+import { CONTROL_MAX_ZOOM, CONTROL_MIN_ZOOM, zoomBy, type ControllableMap } from "./controls";
 
 const fakeMap = (zoom: number | undefined): ControllableMap & { zoom: number | undefined } => {
   const m = {
@@ -73,51 +65,6 @@ describe("zoomBy", () => {
   it("does nothing before the map has a zoom", () => {
     const m = fakeMap(undefined);
     expect(zoomBy(m, 1)).toBeNull();
-    expect(m.setZoom).not.toHaveBeenCalled();
-  });
-});
-
-describe("locate", () => {
-  const geo = (impl: (ok: PositionCallback, err: PositionErrorCallback) => void) => ({
-    getCurrentPosition: impl,
-  });
-
-  it("resolves the position", async () => {
-    const r = await locate(
-      geo((ok) => ok({ coords: { latitude: 54.7, longitude: 25.3 } } as GeolocationPosition)),
-    );
-    expect(r).toEqual({ ok: true, position: { lat: 54.7, lng: 25.3 } });
-  });
-
-  it.each([
-    [1, "denied"],
-    [2, "unavailable"],
-    [3, "timeout"],
-  ])("maps error code %i to %s", async (code, error) => {
-    const r = await locate(geo((_ok, err) => err({ code } as GeolocationPositionError)));
-    expect(r).toEqual({ ok: false, error });
-  });
-
-  it("reports unsupported when there is no geolocation or it throws", async () => {
-    expect(await locate(undefined)).toEqual({ ok: false, error: "unsupported" });
-    const throwing = geo(() => {
-      throw new Error("blocked by policy");
-    });
-    expect(await locate(throwing)).toEqual({ ok: false, error: "unsupported" });
-  });
-});
-
-describe("flyToPosition", () => {
-  it("pans and zooms in when further out than LOCATE_ZOOM", () => {
-    const m = fakeMap(15);
-    flyToPosition(m, { lat: 1, lng: 2 });
-    expect(m.panTo).toHaveBeenCalledWith({ lat: 1, lng: 2 });
-    expect(m.zoom).toBe(LOCATE_ZOOM);
-  });
-
-  it("never zooms out", () => {
-    const m = fakeMap(20);
-    flyToPosition(m, { lat: 1, lng: 2 });
     expect(m.setZoom).not.toHaveBeenCalled();
   });
 });

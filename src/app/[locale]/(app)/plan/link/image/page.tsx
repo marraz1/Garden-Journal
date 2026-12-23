@@ -10,7 +10,7 @@ import { listV1GridBeds } from "@/lib/queries/v1-beds";
 /**
  * V1 link flow on a picture (IMG-09). Owner of a V1 garden only: everyone else
  * gets the same "not found" as a stranger, and an already linked garden goes
- * back to its plan. Needs no Google Maps key: nothing here reads the maps config.
+ * back to its plan.
  */
 export default async function LinkPlanToImagePage({
   params,
