@@ -213,6 +213,7 @@ export function PhotoUploader({
       )}
 
       <p className="text-sm text-muted-foreground">{t("photoLimit", { max: MAX_PHOTOS })}</p>
+      <p className="text-sm text-muted-foreground">{t("photoPrivacyNote")}</p>
     </div>
   );
 }

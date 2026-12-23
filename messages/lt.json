@@ -272,6 +272,7 @@
     "date": "Data",
     "object": "Objektas",
     "photoLimit": "Limitas — {max, plural, one {# nuotrauka} few {# nuotraukos} other {# nuotraukų}}",
+    "photoPrivacyNote": "Nuotraukos saugomos „Vercel Blob“ viešoje, bet neatspėjamoje nuorodoje. Atidaryti jas gali tik tas, kas turi nuorodą.",
     "empty": "Įrašų dar nėra. Nufotografuokite, kaip atrodo sodas šiandien.",
     "by": "Įrašė {name}"
   },
@@ -354,7 +355,8 @@
       "preparing": "Ruošiamas paveikslėlis…",
       "previewLabel": "Pasirinkto paveikslėlio peržiūra",
       "size": "{width} × {height} px",
-      "formats": "JPEG, PNG arba WebP. Didelius paveikslėlius sumažinsime už jus."
+      "formats": "JPEG, PNG arba WebP. Didelius paveikslėlius sumažinsime už jus.",
+      "privacyNote": "Jūsų paveikslėlis saugomas „Vercel Blob“ viešoje, bet neatspėjamoje nuorodoje. Atidaryti jį gali tik tas, kas turi nuorodą. Programėlė nesiunčia žemėlapio užklausų į „Google“."
     },
     "scale": {
       "title": "Nustatykite mastelį",

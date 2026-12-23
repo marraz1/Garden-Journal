@@ -135,6 +135,8 @@ export function ImageStep({
         </p>
       </div>
 
+      <p className="text-base text-muted-foreground">{t("privacyNote")}</p>
+
       <p role="status" aria-live="polite" className="text-base text-muted-foreground">
         {busy ? t("preparing") : ""}
       </p>
