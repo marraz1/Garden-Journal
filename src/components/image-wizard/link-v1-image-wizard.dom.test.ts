@@ -143,6 +143,29 @@ async function toPlacement() {
   await next();
 }
 
+describe("placement panel on short phones (#212)", () => {
+  it("wraps the cell-size and rotation rows and fits between the bars", async () => {
+    await toPlacement();
+    const panel = q('[data-testid="place-panel"]')!;
+    const root = panel.parentElement!;
+    expect(root.className).not.toContain("min-h-[30rem]");
+    expect(root.className).toContain("100dvh-10rem");
+    expect(root.className).toContain("landscape-short:flex-row");
+    // "Cell size, m" must not be squeezed to three lines: the row wraps instead.
+    for (const id of ["v1-cell-size", "v1-rotation"]) {
+      const row = panel.querySelector(`label[for="${id}"]`)!.parentElement!;
+      expect(row.className).toContain("flex-wrap");
+    }
+    // The slider keeps a usable width of its own.
+    expect(q("#v1-rotation")!.parentElement!.className).toContain("min-w-40");
+    // The hint follows the controls; the step counter hides on short screens.
+    const cell = q("#v1-cell-size")!;
+    const hint = [...panel.querySelectorAll("p")].find((p) => p.textContent?.includes("Drag"));
+    expect(cell.compareDocumentPosition(hint!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(panel.querySelector(".short\\:hidden")).not.toBeNull();
+  });
+});
+
 describe("pending upload cleanup (#169)", () => {
   it("discards the uploaded file when a different picture is picked after a failed save", async () => {
     h.link.mockResolvedValueOnce({ ok: false, error: "alreadyLinked" });

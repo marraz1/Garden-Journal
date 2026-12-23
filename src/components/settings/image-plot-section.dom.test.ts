@@ -15,6 +15,7 @@ import { ringPxToLngLat, seedRingPx } from "@/lib/image-wizard/outline";
 
 const h = vi.hoisted(() => ({
   refresh: vi.fn(),
+  scrollIntoView: vi.fn(),
   updateBoundary: vi.fn(),
   updateBackground: vi.fn(),
   discard: vi.fn(),
@@ -87,6 +88,9 @@ beforeEach(() => {
     cb(0);
     return 0;
   });
+  // jsdom has no layout: record the calls instead.
+  Element.prototype.scrollIntoView = h.scrollIntoView;
+  h.scrollIntoView.mockReset();
   h.outline = null;
   h.refresh.mockReset();
   h.toastSuccess.mockReset();
@@ -344,6 +348,41 @@ describe("change scale (AC2)", () => {
     expect(btn("Next")!.disabled).toBe(true);
     expect(text()).toContain("This is the current scale");
     expect(pinned(btn("Next"))).toBe(true);
+  });
+
+  it("shows ONE heading in the sheet, not the sheet title plus the step title (#212)", async () => {
+    await open();
+    const dialog = q('[role="dialog"]')!;
+    expect([...dialog.querySelectorAll("h1, h2")].map((h) => h.textContent)).toEqual([
+      "Change scale",
+    ]);
+  });
+
+  it("scrolls the preview back into view after a save (#212)", async () => {
+    await open();
+    await type(decimal(), "60");
+    await click(btn("Next"));
+    await click(btn("Save"));
+    expect(h.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(h.scrollIntoView.mock.contexts[0]).toBe(q('svg[role="img"]'));
+    expect(h.scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+  });
+
+  it("does not scroll when the sheet is cancelled (#212)", async () => {
+    await open();
+    await click(btn("Cancel"));
+    expect(h.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("confirm step shows the picture instead of an empty area (#212)", async () => {
+    await open();
+    await type(decimal(), "60");
+    await click(btn("Next"));
+    const preview = q('[data-testid="confirm-preview"]')!;
+    expect(preview.querySelector("img")!.getAttribute("src")).toBe(SRC);
+    expect(preview.className).toContain("flex-1");
+    // The panel no longer hugs the bottom of an empty column.
+    expect(q('[role="note"]')!.closest(".mt-auto")).toBeNull();
   });
 
   it("warns that objects keep their metre positions, then saves without uploading", async () => {

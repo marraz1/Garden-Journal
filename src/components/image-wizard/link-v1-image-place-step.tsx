@@ -207,8 +207,8 @@ export function LinkV1ImagePlaceStep({
     "flex size-11 shrink-0 items-center justify-center rounded-xl border border-input bg-background";
 
   return (
-    <div className="flex h-[calc(100dvh-9rem)] min-h-[30rem] flex-col gap-3">
-      <div className="relative min-h-40 flex-1 overflow-hidden rounded-3xl bg-muted">
+    <div className="flex h-[calc(100dvh-10rem)] min-h-0 flex-col gap-3 landscape-short:flex-row">
+      <div className="relative min-h-24 flex-1 overflow-hidden rounded-3xl bg-muted">
         <ImageViewport
           src={image.previewUrl}
           widthPx={image.widthPx}
@@ -229,20 +229,23 @@ export function LinkV1ImagePlaceStep({
         </ImageViewport>
       </div>
 
-      <div className="flex max-h-[55%] flex-col gap-3 rounded-3xl border border-border/70 bg-card p-4 shadow-xl">
+      <div
+        data-testid="place-panel"
+        className="flex max-h-[65%] flex-col gap-3 rounded-3xl border border-border/70 bg-card p-4 shadow-xl short:p-3 landscape-short:max-h-none landscape-short:w-[22rem] landscape-short:max-w-[50%] landscape-short:shrink-0"
+      >
         {/* Only this part scrolls; Back/Save stay pinned below it. */}
         <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
-          <WizardNav step="review" />
-          <div>
-            <h2 className="text-lg font-semibold">{t("placeTitle")}</h2>
-            <p className="text-base text-muted-foreground">{t("placeHint")}</p>
+          <div className="short:hidden">
+            <WizardNav step="review" />
           </div>
+          <h2 className="text-lg font-semibold">{t("placeTitle")}</h2>
 
-          <div className="flex items-center justify-between gap-3">
+          {/* Wraps: at 320 px the label would otherwise be squeezed to three lines. */}
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <label htmlFor="v1-cell-size" className="text-base font-medium">
               {t("cellSize")}
             </label>
-            <div className="flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-2">
               <button
                 type="button"
                 className={stepClass}
@@ -283,11 +286,11 @@ export function LinkV1ImagePlaceStep({
             </p>
           )}
 
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <label htmlFor="v1-rotation" className="text-base font-medium">
               {t("rotation")}
             </label>
-            <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
+            <div className="flex min-w-40 flex-1 items-center justify-end gap-3">
               <input
                 id="v1-rotation"
                 type="range"
@@ -308,6 +311,8 @@ export function LinkV1ImagePlaceStep({
               </span>
             </div>
           </div>
+
+          <p className="text-base text-muted-foreground">{t("placeHint")}</p>
 
           <p className="text-base text-muted-foreground">
             {t("summary", { w: num(size.w), h: num(size.h), count: beds.length })}

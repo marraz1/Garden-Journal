@@ -3,6 +3,10 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Short phones (667 px tall and below): wizard panels drop decoration to keep inputs on screen. */
+@custom-variant short (@media (max-height: 44rem));
+/* Phones turned sideways: map and panel sit side by side. */
+@custom-variant landscape-short (@media (orientation: landscape) and (max-height: 32rem));
 
 @theme inline {
   --color-background: var(--background);

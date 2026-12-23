@@ -46,6 +46,7 @@ export function ImagePlotSection({
   const router = useRouter();
   const [editing, setEditing] = useState<Editing>(null);
   const lastTrigger = useRef<HTMLButtonElement | null>(null);
+  const previewRef = useRef<SVGSVGElement | null>(null);
 
   const size = useMemo(
     () => ({ widthPx: image.widthPx, heightPx: image.heightPx }),
@@ -74,8 +75,13 @@ export function ImagePlotSection({
   function close(saved: boolean) {
     setEditing(null);
     if (saved) router.refresh();
-    // Return focus to where the user came from.
-    requestAnimationFrame(() => lastTrigger.current?.focus());
+    // Return focus to where the user came from. After a save, focusing the button
+    // alone leaves the page scrolled down with the new picture under the sticky
+    // header, so bring the preview back into view instead.
+    requestAnimationFrame(() => {
+      lastTrigger.current?.focus({ preventScroll: saved });
+      if (saved) previewRef.current?.scrollIntoView({ block: "start" });
+    });
   }
 
   // A stored URL that fails the origin check is never loaded; replacing it is still possible.
@@ -88,10 +94,11 @@ export function ImagePlotSection({
       </h2>
 
       <svg
+        ref={previewRef}
         viewBox={`0 0 ${size.widthPx} ${size.heightPx}`}
         role="img"
         aria-label={t("imagePreviewLabel")}
-        className="w-full rounded-2xl border border-border/70 bg-muted"
+        className="w-full scroll-mt-20 rounded-2xl border border-border/70 bg-muted"
       >
         {image.src && <image href={image.src} width={size.widthPx} height={size.heightPx} />}
         {ring && (

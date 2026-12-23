@@ -40,7 +40,8 @@ export function DeleteGardenButton({ gardenId }: { gardenId: string }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="destructive" size="touch" className="self-start">
+        {/* dark:bg-/10 keeps the label at >= 4.5:1 (the variant's /20 tint is ~4.4:1). */}
+        <Button variant="destructive" size="touch" className="self-start dark:bg-destructive/10">
           <Trash2 className="size-4" aria-hidden />
           {tc("delete")}
         </Button>
