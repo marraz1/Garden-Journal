@@ -2,16 +2,16 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { beds, gardenObjects, gardens } from "@/db/schema";
+import { gardens } from "@/db/schema";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 import { computeBoundary } from "@/lib/garden-boundary";
-import { validateObjectInput } from "@/lib/garden-objects";
 import { requireGardenAccess } from "@/lib/guards";
 import { lockGarden, syncLawn } from "@/lib/lawn-sync";
-import { bedRect, linkV1PlanSchema, v1BannerCookieName } from "@/lib/v1-migration";
+import { planV1Beds, writeV1Beds } from "@/lib/v1-link-tx";
+import { linkV1PlanSchema, v1BannerCookieName } from "@/lib/v1-migration";
 
 /**
  * V1 -> V2 migration (V2-31, requirements section 7). Owner only
@@ -69,30 +69,15 @@ export async function linkV1Plan(
       const computed = computeBoundary(boundary, keepOrigin);
       if (!computed.ok) return fail(computed.error);
 
-      // Row lock: a bed edited or removed mid-link cannot be half-converted.
-      const v1Beds = await tx
-        .select({
-          id: beds.id,
-          name: beds.name,
-          gridX: beds.gridX,
-          gridY: beds.gridY,
-          gridW: beds.gridW,
-          gridH: beds.gridH,
-        })
-        .from(beds)
-        .where(and(eq(beds.gardenId, gardenId), isNull(beds.objectId)))
-        .orderBy(asc(beds.createdAt), asc(beds.id))
-        .for("update");
-
       // Validate every geometry before the first write.
-      const grid = { cols: garden.gridCols, rows: garden.gridRows };
-      const placement = { cellM, rotationDeg, offset };
-      const items = [];
-      for (const bed of v1Beds) {
-        const checked = validateObjectInput("bed", bedRect(bed, grid, placement), {});
-        if (!checked.success) return fail("linkInvalid");
-        items.push({ bed, geometry: checked.data.geometry, attributes: checked.data.attributes });
-      }
+      const planned = await planV1Beds(
+        tx,
+        gardenId,
+        { cols: garden.gridCols, rows: garden.gridRows },
+        { cellM, rotationDeg, offset },
+      );
+      if (!planned.ok) return planned;
+      const items = planned.data;
 
       await tx
         .update(gardens)
@@ -104,38 +89,7 @@ export async function linkV1Plan(
         })
         .where(eq(gardens.id, gardenId));
 
-      if (items.length > 0) {
-        const rows = await tx
-          .insert(gardenObjects)
-          .values(
-            items.map((i) => ({
-              gardenId,
-              kind: "bed" as const,
-              name: i.bed.name,
-              geometry: i.geometry,
-              attributes: i.attributes,
-              createdBy: user.id,
-            })),
-          )
-          .returning({ id: gardenObjects.id });
-        // `returning` preserves insert order for a single multi-row INSERT.
-        // One set-based UPDATE (a per-bed loop held the garden lock for a minute at
-        // 900 beds). A 0x0 bed was stored as a one-cell rect above, so it gets a real
-        // 1x1 grid size too: deleteObject only unlinks (rather than deletes) a bed
-        // that has a grid footprint.
-        const values = sql.join(
-          items.map(
-            (item, index) =>
-              sql`(${item.bed.id}, ${rows[index].id}, ${Math.max(1, item.bed.gridW)}::int, ${Math.max(1, item.bed.gridH)}::int)`,
-          ),
-          sql`, `,
-        );
-        const updated = await tx.execute(
-          sql`UPDATE "bed" SET "object_id" = v.oid, "object_kind" = 'bed', "grid_w" = v.gw, "grid_h" = v.gh FROM (VALUES ${values}) AS v(bid, oid, gw, gh) WHERE "bed"."id" = v.bid AND "bed"."garden_id" = ${gardenId}`,
-        );
-        // Beds are row-locked above, so a short count means something is badly wrong: roll back.
-        if (updated.rowCount !== items.length) throw new Error("bed link count mismatch");
-      }
+      await writeV1Beds(tx, gardenId, user.id, items);
 
       // Last write: the lawn is the new boundary minus the beds just placed.
       await syncLawn(tx, gardenId);

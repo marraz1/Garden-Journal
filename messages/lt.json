@@ -800,6 +800,9 @@
     "rotation": "Pasukimas",
     "summary": "Planas {w} × {h} m · {count, plural, one {# lysvė} few {# lysvės} other {# lysvių}}. Po to kiekvieną lysvę galėsite pastumti atskirai.",
     "saving": "Saugoma…",
-    "linked": "Planas susietas su žemėlapiu"
+    "linked": "Planas susietas su žemėlapiu",
+    "linkWithPicture": "Susieti naudojant paveikslėlį",
+    "imageOverlayLabel": "Senas planas paveikslėlyje",
+    "linkedImage": "Planas susietas su paveikslėliu"
   }
 }
