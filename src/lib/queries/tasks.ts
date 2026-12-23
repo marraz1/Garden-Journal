@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { beds, gardenObjects, plantCatalog, plants, tasks, type TaskType } from "@/db/schema";
 import { addDaysIso, todayInAppZone } from "@/lib/dates";
@@ -91,51 +91,4 @@ export async function listTasks(gardenId: string, locale = "lt"): Promise<TaskRo
       plantName: row.plantId ? (plantNames.get(row.plantId) ?? null) : null,
     }),
   })) as TaskRow[];
-}
-
-export interface TaskTargets {
-  beds: { id: string; name: string }[];
-  plants: { id: string; bedId: string; name: string }[];
-}
-
-/** Beds and plants offered as optional links on the task form. */
-export async function listTaskTargets(gardenId: string, locale: string): Promise<TaskTargets> {
-  const catalogName = locale === "en" ? plantCatalog.nameEn : plantCatalog.nameLt;
-
-  const [bedRows, plantRows] = await Promise.all([
-    db
-      .select({ id: beds.id, name: beds.name })
-      .from(beds)
-      .where(eq(beds.gardenId, gardenId))
-      .orderBy(asc(beds.name)),
-
-    db
-      .select({
-        id: plants.id,
-        bedId: plants.bedId,
-        catalogName,
-        freeformName: plants.freeformName,
-      })
-      .from(plants)
-      .innerJoin(beds, eq(beds.id, plants.bedId))
-      .leftJoin(plantCatalog, eq(plantCatalog.id, plants.catalogId))
-      .where(and(eq(beds.gardenId, gardenId), ne(plants.status, "removed"))),
-  ]);
-
-  return {
-    beds: bedRows,
-    // The inner join on beds already excludes object-only plants (bed_id null);
-    // the guard narrows the type for TypeScript.
-    plants: plantRows.flatMap((plant) =>
-      plant.bedId
-        ? [
-            {
-              id: plant.id,
-              bedId: plant.bedId,
-              name: plant.catalogName ?? plant.freeformName ?? "",
-            },
-          ]
-        : [],
-    ),
-  };
 }

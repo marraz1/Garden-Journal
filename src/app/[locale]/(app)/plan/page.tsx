@@ -43,10 +43,7 @@ export default async function PlanPage({ params }: { params: Promise<{ locale: s
 
 async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) {
   const { user, role } = await requireGardenAccess(gardenId, "view");
-  const [garden, beds] = await Promise.all([
-    getGarden(gardenId),
-    listBedsWithPlants(gardenId, locale),
-  ]);
+  const garden = await getGarden(gardenId);
   if (!garden) return null;
 
   // V2 gardens (outlined plot) get the full-screen plan; V1 gardens keep the grid.
@@ -89,6 +86,9 @@ async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) 
       </PlanShell>
     );
   }
+
+  // V1 garden only: V2 gardens never need the grid beds, so they skip this query.
+  const beds = await listBedsWithPlants(gardenId, locale);
 
   // V1 garden: the owner is invited to move the grid onto a picture (IMG-09).
   return (

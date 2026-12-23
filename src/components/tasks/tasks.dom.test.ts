@@ -190,8 +190,8 @@ describe("TaskFormDialog", () => {
   it("has one Object field outside More and no bed/plant selects", async () => {
     await form();
     expect(q("#task-object")).not.toBeNull();
-    expect(document.body.textContent).not.toContain(en.tasks.linkToBed);
-    expect(document.body.textContent).not.toContain(en.tasks.linkToPlant);
+    expect(document.body.textContent).not.toContain("Link to bed");
+    expect(document.body.textContent).not.toContain("Link to plant");
     expect(q('label[for="task-object"]')!.textContent).toBe(en.objectPicker.linkTo);
   });
 
