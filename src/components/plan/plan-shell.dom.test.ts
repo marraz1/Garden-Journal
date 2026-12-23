@@ -324,6 +324,23 @@ describe("type filters (R3.1)", () => {
     expect(search().value).toBe("oak");
   });
 
+  it("starts the list search afresh for another garden (the page keys the shell by garden)", async () => {
+    const search = () => container.querySelector<HTMLInputElement>("input[type=search]")!;
+    await render({ ...withList(), key: "g1", gardenId: "g1" } as Props);
+    await click(byText(en.planShell.viewList));
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        search(),
+        "oak",
+      );
+      search().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(search().value).toBe("oak");
+    await render({ ...withList(), key: "g2", gardenId: "g2" } as Props);
+    await click(byText(en.planShell.viewList));
+    expect(search().value).toBe("");
+  });
+
   it("renders no chip row when the garden has no filterable objects", async () => {
     await render({ kindCounts: {} });
     expect(container.querySelector(`[aria-label="${en.planShell.filters}"]`)).toBeNull();

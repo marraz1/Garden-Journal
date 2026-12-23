@@ -61,6 +61,8 @@ async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) 
     // Local metres are relative to the garden origin, and the plan always sits on the 0/0 frame.
     return (
       <PlanShell
+        // A new garden starts with a fresh list search, filters state and camera.
+        key={garden.id}
         gardenId={garden.id}
         image={{ ...surface.image, blank: surface.blank }}
         gardenVeil={garden.mapVeil}

@@ -164,6 +164,13 @@ describe("ObjectEditForm", () => {
     expect(input("Planting year").getAttribute("aria-invalid")).toBe("true");
   });
 
+  it("formats the out-of-range diameter message per locale", async () => {
+    await mount(TREE, "lt");
+    await type(input("Skersmuo"), "99");
+    await submit();
+    expect(host.textContent).toContain("nuo 0,1 iki 50 m");
+  });
+
   it("keeps state when the call throws", async () => {
     h.update.mockRejectedValue(new Error("net"));
     await mount();

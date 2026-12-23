@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { todayInAppZone } from "@/lib/dates";
+import { MAX_HARVEST_KG, MAX_HEIGHT_CM } from "@/lib/validation";
 import { buildProgressInput, hasInvalidMetric } from "@/lib/progress-form";
 import { PhotoUploader, type UploadedPhoto } from "./photo-uploader";
 
@@ -81,7 +82,14 @@ export function ProgressFormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // A stale metric error must not greet the next opening.
+        setMetricError(false);
+        onOpenChange(next);
+      }}
+    >
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("add")}</DialogTitle>
@@ -151,7 +159,10 @@ export function ProgressFormDialog({
                     value={harvestKg}
                     aria-invalid={metricError || undefined}
                     aria-describedby={metricError ? "metric-error" : undefined}
-                    onChange={(event) => setHarvestKg(event.target.value)}
+                    onChange={(event) => {
+                      setHarvestKg(event.target.value);
+                      setMetricError(false);
+                    }}
                     className="h-11 text-base"
                   />
                 </div>
@@ -165,7 +176,10 @@ export function ProgressFormDialog({
                     value={heightCm}
                     aria-invalid={metricError || undefined}
                     aria-describedby={metricError ? "metric-error" : undefined}
-                    onChange={(event) => setHeightCm(event.target.value)}
+                    onChange={(event) => {
+                      setHeightCm(event.target.value);
+                      setMetricError(false);
+                    }}
                     className="h-11 text-base"
                   />
                 </div>
@@ -175,7 +189,7 @@ export function ProgressFormDialog({
                     role="alert"
                     className="col-span-2 text-base text-destructive"
                   >
-                    {t("metricInvalid")}
+                    {t("metricInvalid", { harvest: MAX_HARVEST_KG, height: MAX_HEIGHT_CM })}
                   </p>
                 )}
               </fieldset>

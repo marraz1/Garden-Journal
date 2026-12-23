@@ -139,7 +139,33 @@ describe("ProgressFormDialog", () => {
         .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
     expect(h.create).not.toHaveBeenCalled();
-    expect(document.querySelector("#metric-error")?.textContent).toBe(en.progress.metricInvalid);
+    expect(document.querySelector("#metric-error")?.textContent).toContain("100,000 kg");
     expect(kg.getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("clears the metric error as soon as the field is edited", async () => {
+    mount();
+    const note = document.querySelector("#progress-note") as HTMLTextAreaElement;
+    const setText = (el: HTMLInputElement | HTMLTextAreaElement, v: string) =>
+      act(async () => {
+        const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
+        Object.getOwnPropertyDescriptor(proto.prototype, "value")!.set!.call(el, v);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    await setText(note, "Hi");
+    act(() => {
+      (document.querySelector("button[type=button].self-start") as HTMLButtonElement).click();
+    });
+    const kg = document.querySelector("#metric-harvest") as HTMLInputElement;
+    await setText(kg, "200000");
+    await act(async () => {
+      document
+        .querySelector("form")!
+        .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    expect(document.querySelector("#metric-error")).not.toBeNull();
+    await setText(kg, "5");
+    expect(document.querySelector("#metric-error")).toBeNull();
+    expect(kg.getAttribute("aria-invalid")).toBeNull();
   });
 });
