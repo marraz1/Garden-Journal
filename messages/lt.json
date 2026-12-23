@@ -663,7 +663,8 @@
     "objectOutsideImage": "Objektas turi likti paveikslėlio viduje.",
     "notImageGarden": "Šis sodas nenaudoja įkelto paveikslėlio.",
     "alreadyLinked": "Šis sodas jau susietas su žemėlapiu.",
-    "linkInvalid": "Plano padėtis netinkama. Patikrinkite langelio dydį ir vietą."
+    "linkInvalid": "Plano padėtis netinkama. Patikrinkite langelio dydį ir vietą.",
+    "metricOutOfRange": "Įveskite tinkamą, tikėtiną derliaus arba aukščio skaičių"
   },
   "objectEdit": {
     "title": "Redaguoti objektą",

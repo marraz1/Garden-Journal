@@ -663,7 +663,8 @@
     "objectOutsideImage": "The object must stay inside the image.",
     "notImageGarden": "This garden does not use an uploaded image.",
     "alreadyLinked": "This garden is already on the map.",
-    "linkInvalid": "The plan placement is not valid. Check the cell size and position."
+    "linkInvalid": "The plan placement is not valid. Check the cell size and position.",
+    "metricOutOfRange": "Enter a valid, realistic number for harvest or height"
   },
   "objectEdit": {
     "title": "Edit object",

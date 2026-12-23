@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, lte, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNull, lte, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { beds, plants, progressLogs, progressPhotos, tasks } from "@/db/schema";
 import { todayInAppZone, weekBounds } from "@/lib/dates";
@@ -48,13 +48,17 @@ export async function getDashboardData(gardenId: string): Promise<DashboardData>
       .orderBy(desc(progressLogs.occurredAt), asc(progressPhotos.sortOrder))
       .limit(1),
 
-    db.select({ value: count() }).from(beds).where(eq(beds.gardenId, gardenId)),
+    // The V1 list only: a V2 bed detail row (object_id set) is a map object, counted by the plan summary.
+    db
+      .select({ value: count() })
+      .from(beds)
+      .where(and(eq(beds.gardenId, gardenId), isNull(beds.objectId))),
 
     db
       .select({ value: count() })
       .from(plants)
       .innerJoin(beds, eq(beds.id, plants.bedId))
-      .where(and(eq(beds.gardenId, gardenId), ne(plants.status, "removed"))),
+      .where(and(eq(beds.gardenId, gardenId), isNull(beds.objectId), ne(plants.status, "removed"))),
   ]);
 
   return {

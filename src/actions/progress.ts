@@ -20,7 +20,18 @@ export async function createProgressLog(
 
     const parsed = progressLogSchema.safeParse(input);
     if (!parsed.success) {
-      return fail("required", z.flattenError(parsed.error).fieldErrors as Record<string, string[]>);
+      const fieldErrors = z.flattenError(parsed.error).fieldErrors as Record<string, string[]>;
+      // A metric outside its bounds or not a plain number ("1e3", 200000) is not a missing
+      // field: name the metric and say it is the range, instead of a generic "required".
+      const metricIssues = parsed.error.issues.filter((issue) => issue.path[0] === "metrics");
+      if (metricIssues.length > 0) {
+        for (const issue of metricIssues) {
+          const field = issue.path.map(String).join(".");
+          (fieldErrors[field] ??= []).push("metricOutOfRange");
+        }
+        return fail("metricOutOfRange", fieldErrors);
+      }
+      return fail("required", fieldErrors);
     }
     const data = parsed.data;
 

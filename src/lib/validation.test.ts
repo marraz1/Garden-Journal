@@ -6,6 +6,7 @@ import {
   gardenSchema,
   hasVisibleChar,
   progressLogSchema,
+  taskSchema,
 } from "@/lib/validation";
 import { MIN_RECT_SIDE_M } from "@/lib/plan/object-gestures";
 import { MIN_SIZE_M, rectGeometrySchema } from "@/lib/validation";
@@ -58,6 +59,12 @@ describe("hasVisibleChar", () => {
       "\u2066\u2067\u2068\u2069",
       "\ufeff",
       "\u00a0\u2060",
+      "\u2800",
+      "\u3164",
+      "\u115f",
+      "\u00ad",
+      "\u034f",
+      " \u2800\u3164\u115f\u00ad\u034f\u200b ",
     ]) {
       expect(hasVisibleChar(v), JSON.stringify(v)).toBe(false);
     }
@@ -65,6 +72,20 @@ describe("hasVisibleChar", () => {
   it("is true for real names, including Lithuanian ones and ones with a stray mark", () => {
     for (const v of ["Šilas", "Žolė", "a", "\u202eabc", "Bed \u200b1"]) {
       expect(hasVisibleChar(v), v).toBe(true);
+    }
+  });
+  it("keeps Lithuanian text, combining marks and emoji ZWJ sequences visible", () => {
+    for (const v of [
+      "Ąžuolų sodas",
+      "ĄČĘĖĮŠŲŪŽ ąčęėįšųūž",
+      "e\u0307", // ė as a combining sequence
+      "\u{1F468}\u200d\u{1F469}\u200d\u{1F467}", // family emoji joined by ZWJ
+      "\u{1F469}\u200d\u{1F33E}",
+      "\u2764\ufe0f",
+      "kopūs\u00adtai", // soft hyphen inside a word
+      "\u2800a",
+    ]) {
+      expect(hasVisibleChar(v), JSON.stringify(v)).toBe(true);
     }
   });
 });
@@ -77,6 +98,18 @@ describe("names reject invisible-only text", () => {
     ).toBe(false);
     expect(gardenSchema.safeParse({ name: "Mano sodas" }).success).toBe(true);
     expect(gardenSchema.safeParse({ name: "Ąžuolų sodas" }).success).toBe(true);
+  });
+  it("the newly covered blank characters are rejected too", () => {
+    expect(gardenSchema.safeParse({ name: "\u2800\u3164\u115f\u00ad\u034f" }).success).toBe(false);
+  });
+  // #193: trimmed() is intentionally shared by every required label (garden, bed, task title).
+  // Optional free text (task notes) is not a label and keeps its permissive rule.
+  it("task titles are required labels as well; notes are optional free text", () => {
+    const task = { dueDate: "2026-05-01" };
+    expect(taskSchema.safeParse({ ...task, title: "\u200b\u3164" }).success).toBe(false);
+    expect(taskSchema.safeParse({ ...task, title: "Palaistyti \u{1F33F}" }).success).toBe(true);
+    const withNote = taskSchema.safeParse({ ...task, title: "Genėti", notes: "\u200b" });
+    expect(withNote.success).toBe(true);
   });
 });
 
