@@ -49,13 +49,13 @@ export function ProfileMenu({
         </Button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" className="min-w-60">
-        <DropdownMenuLabel className="flex flex-col gap-0.5">
+      <DropdownMenuContent align="end" className="min-w-60 landscape-short:min-w-80">
+        <DropdownMenuLabel className="flex flex-col gap-0.5 landscape-short:sr-only">
           <span className="truncate font-medium">{name ?? tAuth("signedInAs", { name: "" })}</span>
-          {email && <span className="truncate text-sm text-muted-foreground">{email}</span>}
+          {email && <span className="truncate text-base text-muted-foreground">{email}</span>}
         </DropdownMenuLabel>
 
-        <DropdownMenuSeparator />
+        <DropdownMenuSeparator className="landscape-short:hidden" />
 
         <DropdownMenuItem onSelect={() => router.push("/settings")} className="gap-2">
           <Settings className="size-4" aria-hidden />
@@ -64,39 +64,59 @@ export function ProfileMenu({
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuLabel className="text-sm font-normal text-muted-foreground">
+        <DropdownMenuLabel className="text-base font-normal text-muted-foreground landscape-short:sr-only">
           {t("theme")}
         </DropdownMenuLabel>
-        {(
-          [
-            ["light", Sun, t("themeLight")],
-            ["dark", Moon, t("themeDark")],
-            ["system", Monitor, t("themeSystem")],
-          ] as const
-        ).map(([value, Icon, label]) => (
-          <DropdownMenuItem key={value} onSelect={() => setTheme(value)} className="gap-2">
-            <Icon className="size-4" aria-hidden />
-            {label}
-            {theme === value && <span className="ml-auto text-sm text-primary">●</span>}
-          </DropdownMenuItem>
-        ))}
+        <div
+          role="group"
+          aria-label={t("theme")}
+          className="landscape-short:grid landscape-short:grid-cols-3"
+        >
+          {(
+            [
+              ["light", Sun, t("themeLight")],
+              ["dark", Moon, t("themeDark")],
+              ["system", Monitor, t("themeSystem")],
+            ] as const
+          ).map(([value, Icon, label]) => (
+            <DropdownMenuItem
+              key={value}
+              onSelect={() => setTheme(value)}
+              className="gap-2 landscape-short:gap-1 landscape-short:px-1"
+            >
+              <Icon className="size-4" aria-hidden />
+              {label}
+              {theme === value && (
+                <span className="ml-auto text-base text-primary landscape-short:ml-0">●</span>
+              )}
+            </DropdownMenuItem>
+          ))}
+        </div>
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuLabel className="text-sm font-normal text-muted-foreground">
+        <DropdownMenuLabel className="text-base font-normal text-muted-foreground landscape-short:sr-only">
           {t("language")}
         </DropdownMenuLabel>
-        {locales.map((code) => (
-          <DropdownMenuItem
-            key={code}
-            onSelect={() => router.replace(pathname, { locale: code })}
-            className="gap-2"
-          >
-            <Languages className="size-4" aria-hidden />
-            {LOCALE_LABELS[code]}
-            {locale === code && <span className="ml-auto text-sm text-primary">●</span>}
-          </DropdownMenuItem>
-        ))}
+        <div
+          role="group"
+          aria-label={t("language")}
+          className="landscape-short:grid landscape-short:grid-cols-2"
+        >
+          {locales.map((code) => (
+            <DropdownMenuItem
+              key={code}
+              onSelect={() => router.replace(pathname, { locale: code })}
+              className="gap-2 landscape-short:gap-1 landscape-short:px-1"
+            >
+              <Languages className="size-4" aria-hidden />
+              {LOCALE_LABELS[code]}
+              {locale === code && (
+                <span className="ml-auto text-base text-primary landscape-short:ml-0">●</span>
+              )}
+            </DropdownMenuItem>
+          ))}
+        </div>
 
         <DropdownMenuSeparator />
 

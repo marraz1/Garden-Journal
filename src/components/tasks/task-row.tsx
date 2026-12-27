@@ -49,7 +49,7 @@ export function TaskRow({
       <div className="min-w-0 flex-1">
         <p
           className={cn(
-            "truncate text-base font-medium",
+            "line-clamp-2 text-base font-medium break-words",
             done && "text-muted-foreground line-through",
           )}
         >

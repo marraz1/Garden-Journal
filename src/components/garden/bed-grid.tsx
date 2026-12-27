@@ -19,7 +19,9 @@ import { FAMILY_COLOR_VAR } from "@/lib/plant-families";
 import { cn } from "@/lib/utils";
 import type { BedWithPlants } from "@/lib/queries/beds";
 
-const MIN_CELL_PX = 28;
+// 44 px keeps a one-cell bed a valid touch target; narrower screens scroll
+// horizontally instead of shrinking the cells.
+const MIN_CELL_PX = 44;
 
 interface BedGridProps {
   cols: number;
@@ -120,27 +122,30 @@ export function BedGrid({ cols, rows, beds, canEdit, onSelect }: BedGridProps) {
         modifiers={[restrictToParentElement]}
         onDragEnd={handleDragEnd}
       >
-        <div
-          ref={containerRef}
-          className="relative w-full overflow-hidden rounded-2xl border border-border/70 bg-muted/40"
-          style={{
-            height: cell * rows,
-            // Faint cell grid so the snapping is legible.
-            backgroundImage:
-              "linear-gradient(to right, var(--border) 1px, transparent 1px), linear-gradient(to bottom, var(--border) 1px, transparent 1px)",
-            backgroundSize: `${cell}px ${cell}px`,
-          }}
-        >
-          {items.map((bed) => (
-            <DraggableBed
-              key={bed.id}
-              bed={bed}
-              cell={cell}
-              canEdit={canEdit}
-              onSelect={() => onSelect(bed)}
-              onResize={(dx, dy) => handleResize(bed, dx, dy)}
-            />
-          ))}
+        <div className="overflow-x-auto overscroll-x-contain rounded-2xl">
+          <div
+            ref={containerRef}
+            className="relative w-full overflow-hidden rounded-2xl border border-border/70 bg-muted/40"
+            style={{
+              minWidth: cols * MIN_CELL_PX,
+              height: cell * rows,
+              // Faint cell grid so the snapping is legible.
+              backgroundImage:
+                "linear-gradient(to right, var(--border) 1px, transparent 1px), linear-gradient(to bottom, var(--border) 1px, transparent 1px)",
+              backgroundSize: `${cell}px ${cell}px`,
+            }}
+          >
+            {items.map((bed) => (
+              <DraggableBed
+                key={bed.id}
+                bed={bed}
+                cell={cell}
+                canEdit={canEdit}
+                onSelect={() => onSelect(bed)}
+                onResize={(dx, dy) => handleResize(bed, dx, dy)}
+              />
+            ))}
+          </div>
         </div>
       </DndContext>
     </div>
@@ -183,7 +188,7 @@ function DraggableBed({
         backgroundColor: `color-mix(in oklab, ${color} 22%, var(--card))`,
       }}
       className={cn(
-        "group rounded-xl border-2 p-1.5 transition-shadow",
+        "group relative rounded-xl border-2 transition-shadow",
         isDragging ? "shadow-lg" : "shadow-sm",
         canEdit && "touch-none",
       )}
@@ -194,11 +199,15 @@ function DraggableBed({
         type="button"
         onClick={onSelect}
         aria-label={`${t("openBed")}: ${bed.name}`}
-        className="flex size-full flex-col items-start justify-start overflow-hidden rounded-lg px-1 text-left"
+        title={bed.name}
+        // Covers the whole tile (border included) so the tap target is the full cell, >= 44 px.
+        className="absolute -inset-0.5 flex flex-col items-start justify-start overflow-hidden rounded-[0.65rem] p-1.5 text-left"
       >
-        <span className="line-clamp-2 text-base leading-tight font-semibold">{bed.name}</span>
+        <span className="line-clamp-2 max-w-full shrink-0 text-base leading-tight font-semibold break-words">
+          {bed.name}
+        </span>
         {bed.plants.length > 0 && (
-          <span className="mt-0.5 line-clamp-2 text-sm leading-tight text-muted-foreground">
+          <span className="mt-0.5 line-clamp-2 max-w-full text-base leading-tight text-muted-foreground">
             {bed.plants.map((plant) => plant.name).join(", ")}
           </span>
         )}
@@ -256,7 +265,7 @@ function ResizeHandle({
         event.preventDefault();
         onResize(move[0], move[1]);
       }}
-      className="absolute -right-1.5 -bottom-1.5 size-5 cursor-se-resize touch-none rounded-full border-2 border-background bg-foreground/70 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 md:size-4"
+      className="absolute -right-1.5 -bottom-1.5 size-5 cursor-se-resize touch-none rounded-full border-2 border-background bg-foreground/70 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 before:absolute before:-inset-3 before:content-[''] md:size-4"
     />
   );
 }

@@ -63,8 +63,8 @@ export function TaskCheckbox({
       disabled={readOnly}
       onCheckedChange={(value) => onCheckedChange(value === true)}
       aria-label={t("markDone")}
-      // Enlarged hit area: the control is 20px but the tap target is 44px.
-      className="relative size-5 shrink-0 before:absolute before:-inset-3 before:content-['']"
+      // Enlarged hit area: the control is 20px; the -inset-3.5 overlay (3.5 * 4 = 14px a side) makes the tap target 46px.
+      className="relative size-5 shrink-0 before:absolute before:-inset-3.5 before:content-[''] after:-inset-3.5"
     />
   );
 }

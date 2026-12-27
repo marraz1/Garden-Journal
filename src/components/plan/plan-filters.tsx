@@ -58,7 +58,7 @@ export function PlanFilters({
               style={{ background: on ? colour : "var(--border)" }}
             />
             <span>{tGroups(kind)}</span>
-            <span className="text-sm tabular-nums">{counts[kind]}</span>
+            <span className="text-base tabular-nums">{counts[kind]}</span>
           </button>
         );
       })}
