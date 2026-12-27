@@ -92,7 +92,7 @@ function SideField({
       >
         {label}
       </label>
-      <div className="flex items-center gap-1 landscape-short:gap-0.5">
+      <div className="flex items-center gap-1 landscape-short:gap-0">
         <Button
           type="button"
           variant="outline"
@@ -119,7 +119,7 @@ function SideField({
             if (n !== null) onChange(n);
           }}
           onBlur={() => setText(null)}
-          className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-background px-2 text-center text-base tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 landscape-short:px-1"
+          className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-background px-2 text-center text-base tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 landscape-short:px-0.5"
         />
         <Button
           type="button"
@@ -266,7 +266,7 @@ export function PlanDraw({
           {/* Only this part scrolls: the action row below is always on screen. */}
           <div
             data-testid="draw-sheet-body"
-            className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-3 pb-1 landscape-short:gap-1 landscape-short:p-1"
+            className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-3 pb-1 landscape-short:gap-1 landscape-short:px-0.5 landscape-short:py-0.5"
           >
             {!problem && (
               <p
@@ -330,7 +330,7 @@ export function PlanDraw({
             )}
 
             {isRect && draft.rect && (
-              <div className="flex gap-3 landscape-short:gap-2">
+              <div className="flex gap-3 landscape-short:gap-1">
                 <SideField
                   label={t("length")}
                   value={draft.rect.w}
@@ -371,7 +371,7 @@ export function PlanDraw({
 
           <div
             data-testid="draw-actions"
-            className="flex shrink-0 items-center gap-2 border-t border-border/50 p-3 pt-2 landscape-short:flex-wrap landscape-short:p-1"
+            className="flex shrink-0 items-center gap-2 border-t border-border/50 p-3 pt-2 landscape-short:flex-wrap landscape-short:gap-1 landscape-short:p-1"
           >
             {!isRect && (
               <>
@@ -379,6 +379,7 @@ export function PlanDraw({
                   type="button"
                   variant="outline"
                   size="touch"
+                  className="landscape-short:w-11 landscape-short:px-0"
                   disabled={saving || draft.points.length === 0}
                   onClick={onUndo}
                 >
@@ -416,7 +417,7 @@ export function PlanDraw({
             <Button
               type="button"
               size="touch"
-              className="ml-auto"
+              className="ml-auto landscape-short:px-3"
               disabled={saving || issue !== null}
               onClick={onSave}
             >
