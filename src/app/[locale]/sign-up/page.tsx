@@ -30,7 +30,10 @@ export default async function SignUpPage({
       footer={
         <>
           {t("haveAccount")}{" "}
-          <Link href="/sign-in" className="font-medium text-primary hover:underline">
+          <Link
+            href="/sign-in"
+            className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+          >
             {t("signIn")}
           </Link>
         </>

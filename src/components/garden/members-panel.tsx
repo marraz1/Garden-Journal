@@ -96,7 +96,7 @@ export function MembersPanel({
             return (
               <li
                 key={member.userId}
-                className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card p-3"
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-border/70 bg-card p-3"
               >
                 <Avatar className="size-10">
                   {member.image && <AvatarImage src={member.image} alt="" />}
@@ -105,7 +105,7 @@ export function MembersPanel({
                   </AvatarFallback>
                 </Avatar>
 
-                <div className="min-w-0 flex-1">
+                <div className="min-w-40 flex-1 basis-40">
                   <p className="truncate text-base font-medium">{member.name ?? member.email}</p>
                   {member.name && member.email && (
                     <p className="truncate text-base text-muted-foreground">{member.email}</p>
@@ -131,7 +131,7 @@ export function MembersPanel({
                     </SelectContent>
                   </Select>
                 ) : (
-                  <Badge variant="secondary" className="h-auto min-h-6 text-base">
+                  <Badge variant="secondary" className="shrink-0">
                     {roleLabel(member.role)}
                   </Badge>
                 )}
@@ -204,7 +204,7 @@ export function MembersPanel({
                   key={invite.id}
                   className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/70 bg-card p-3"
                 >
-                  <Badge variant="secondary" className="h-auto min-h-6 text-base">
+                  <Badge variant="secondary" className="shrink-0">
                     {roleLabel(invite.role)}
                   </Badge>
                   <span className="text-base text-muted-foreground">

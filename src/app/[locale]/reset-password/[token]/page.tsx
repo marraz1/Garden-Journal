@@ -22,7 +22,10 @@ export default async function ResetPasswordPage({
       <AuthShell
         title={t("resetTitle")}
         footer={
-          <Link href="/forgot-password" className="font-medium text-primary hover:underline">
+          <Link
+            href="/forgot-password"
+            className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+          >
             {t("resetRequestNew")}
           </Link>
         }

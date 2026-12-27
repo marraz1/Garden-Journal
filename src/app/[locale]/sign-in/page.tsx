@@ -33,7 +33,10 @@ export default async function SignInPage({
       footer={
         <>
           {t("noAccount")}{" "}
-          <Link href="/sign-up" className="font-medium text-primary hover:underline">
+          <Link
+            href="/sign-up"
+            className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+          >
             {t("signUp")}
           </Link>
         </>
@@ -46,7 +49,7 @@ export default async function SignInPage({
         <>
           <div className="flex items-center gap-3">
             <span className="h-px flex-1 bg-border" />
-            <span className="text-xs text-muted-foreground uppercase">{t("orContinueWith")}</span>
+            <span className="text-base text-muted-foreground uppercase">{t("orContinueWith")}</span>
             <span className="h-px flex-1 bg-border" />
           </div>
 

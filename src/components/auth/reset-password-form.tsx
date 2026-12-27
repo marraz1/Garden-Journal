@@ -70,7 +70,10 @@ export function ResetPasswordForm({ token }: { token: string }) {
         {pending ? "…" : t("resetSubmit")}
       </Button>
 
-      <Link href="/sign-in" className="text-center text-base text-muted-foreground hover:underline">
+      <Link
+        href="/sign-in"
+        className="flex min-h-11 items-center justify-center text-center text-base text-muted-foreground hover:underline"
+      >
         {t("backToSignIn")}
       </Link>
     </form>
