@@ -589,6 +589,8 @@
     "lostOnLeave": "{count, plural, one {# mark was NOT saved.} other {# marks were NOT saved.}}"
   },
   "planDraw": {
+    "moreOptions": "More options",
+    "lessOptions": "Fewer options",
     "barLabel": "Draw on the plan",
     "title": {
       "bed": "New bed",

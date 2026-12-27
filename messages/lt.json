@@ -589,6 +589,8 @@
     "lostOnLeave": "{count, plural, one {# žymė NEBUVO išsaugota.} few {# žymės NEBUVO išsaugotos.} other {# žymių NEBUVO išsaugota.}}"
   },
   "planDraw": {
+    "moreOptions": "Daugiau parinkčių",
+    "lessOptions": "Mažiau parinkčių",
     "barLabel": "Brėžimas plane",
     "title": {
       "bed": "Nauja lysvė",
