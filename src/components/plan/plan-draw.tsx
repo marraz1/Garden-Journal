@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, MutableRefObject } from "react";
-import { Crosshair, Minus, Plus, Undo2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Crosshair, Minus, Plus, Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ObjectKind } from "@/db/schema";
 import { Button } from "@/components/ui/button";
@@ -85,11 +85,14 @@ function SideField({
   const [text, setText] = useState<string | null>(null);
 
   return (
-    <div className="min-w-0 flex-1 landscape-short:grid landscape-short:grid-cols-[4.5rem_minmax(0,1fr)] landscape-short:items-center landscape-short:gap-2">
-      <label htmlFor={id} className="block text-base text-muted-foreground">
+    <div className="min-w-0 flex-1">
+      <label
+        htmlFor={id}
+        className="block text-base text-muted-foreground landscape-short:leading-5"
+      >
         {label}
       </label>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 landscape-short:gap-0.5">
         <Button
           type="button"
           variant="outline"
@@ -116,7 +119,7 @@ function SideField({
             if (n !== null) onChange(n);
           }}
           onBlur={() => setText(null)}
-          className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-background px-2 text-center text-base tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+          className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-background px-2 text-center text-base tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 landscape-short:px-1"
         />
         <Button
           type="button"
@@ -166,6 +169,8 @@ export function PlanDraw({
   const tErr = useTranslations("errors");
   const kinds = useTranslations("objectKinds");
   const nameId = useId();
+  // Short landscape only: the hint, the type picker and the name fold away so the size fields fit (#223).
+  const [more, setMore] = useState(false);
   const Icon = OBJECT_CATALOG[kind].icon;
   const saving = busy === "saving";
   const metrics = drawMetrics(draft);
@@ -212,13 +217,13 @@ export function PlanDraw({
           right, so the map keeps the whole left side and every handle can be reached (#217). */}
       <div
         data-testid="draw-chrome"
-        className="pointer-events-none contents landscape-short:absolute landscape-short:top-[4.5rem] landscape-short:right-0 landscape-short:bottom-10 landscape-short:flex landscape-short:w-[min(24rem,50%)] landscape-short:flex-col landscape-short:gap-2 landscape-short:[@media(max-height:20rem)]:pointer-events-auto landscape-short:[@media(max-height:20rem)]:overflow-y-auto"
+        className="pointer-events-none contents landscape-short:absolute landscape-short:top-[4.5rem] landscape-short:right-0 landscape-short:bottom-10 landscape-short:flex landscape-short:w-[min(24rem,50%)] landscape-short:flex-col landscape-short:gap-1 landscape-short:[@media(max-height:20rem)]:pointer-events-auto landscape-short:[@media(max-height:20rem)]:overflow-y-auto"
       >
         <div
           role="region"
           aria-label={t("barLabel")}
           data-testid="draw-bar"
-          className="pointer-events-auto absolute inset-x-3 top-[4.5rem] flex items-center gap-2 rounded-2xl border border-border/70 glass p-1.5 pl-3 landscape-short:static landscape-short:mx-3 landscape-short:shrink-0"
+          className="pointer-events-auto absolute inset-x-3 top-[4.5rem] flex items-center gap-2 rounded-2xl border border-border/70 glass p-1.5 pl-3 landscape-short:static landscape-short:mx-3 landscape-short:shrink-0 landscape-short:p-1 landscape-short:pl-3"
         >
           <span
             aria-hidden
@@ -261,12 +266,15 @@ export function PlanDraw({
           {/* Only this part scrolls: the action row below is always on screen. */}
           <div
             data-testid="draw-sheet-body"
-            className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-3 pb-1"
+            className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-3 pb-1 landscape-short:gap-1 landscape-short:p-1"
           >
             {!problem && (
               <p
                 data-testid="draw-hint-inline"
-                className="hidden text-base text-muted-foreground landscape-short:block landscape-short:[@media(max-height:20rem)]:hidden"
+                className={cn(
+                  "hidden text-base text-muted-foreground landscape-short:[@media(max-height:20rem)]:hidden",
+                  more && "landscape-short:block",
+                )}
               >
                 {hint}
               </p>
@@ -276,7 +284,7 @@ export function PlanDraw({
                 role="group"
                 aria-label={t("types")}
                 data-testid="draw-types"
-                className="flex gap-2 overflow-x-auto"
+                className={cn("flex gap-2 overflow-x-auto", !more && "landscape-short:hidden")}
               >
                 {similar.map((k) => {
                   const KindIcon = OBJECT_CATALOG[k].icon;
@@ -308,7 +316,10 @@ export function PlanDraw({
               role="status"
               aria-live="polite"
               data-testid="draw-metrics"
-              className="text-base font-medium tabular-nums"
+              className={cn(
+                "text-base font-medium tabular-nums",
+                isRect && !more && "landscape-short:sr-only",
+              )}
             >
               {metricText}
             </p>
@@ -319,7 +330,7 @@ export function PlanDraw({
             )}
 
             {isRect && draft.rect && (
-              <div className="flex gap-3 landscape-short:flex-col">
+              <div className="flex gap-3 landscape-short:gap-2">
                 <SideField
                   label={t("length")}
                   value={draft.rect.w}
@@ -341,7 +352,7 @@ export function PlanDraw({
               </div>
             )}
 
-            <div>
+            <div data-testid="draw-name" className={cn(!more && "landscape-short:hidden")}>
               <label htmlFor={nameId} className="block text-base text-muted-foreground">
                 {t("name")}
               </label>
@@ -360,7 +371,7 @@ export function PlanDraw({
 
           <div
             data-testid="draw-actions"
-            className="flex shrink-0 items-center gap-2 border-t border-border/50 p-3 pt-2 landscape-short:flex-wrap landscape-short:p-2"
+            className="flex shrink-0 items-center gap-2 border-t border-border/50 p-3 pt-2 landscape-short:flex-wrap landscape-short:p-1"
           >
             {!isRect && (
               <>
@@ -389,6 +400,19 @@ export function PlanDraw({
                 </Button>
               </>
             )}
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-touch"
+              data-testid="draw-more"
+              aria-expanded={more}
+              aria-label={more ? t("lessOptions") : t("moreOptions")}
+              title={more ? t("lessOptions") : t("moreOptions")}
+              className="hidden landscape-short:inline-flex"
+              onClick={() => setMore((v) => !v)}
+            >
+              {more ? <ChevronDown aria-hidden /> : <ChevronUp aria-hidden />}
+            </Button>
             <Button
               type="button"
               size="touch"

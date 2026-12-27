@@ -635,6 +635,9 @@ describe("small screens and the aim mark", () => {
     expect(
       q('[data-testid="draw-sheet-body"]')!.contains(q('[data-testid="draw-hint-inline"]')),
     ).toBe(true);
+    // Folded by default in short landscape (#223); the toggle brings it back.
+    expect(q('[data-testid="draw-hint-inline"]')!.className).not.toContain("landscape-short:block");
+    await press("More options");
     expect(q('[data-testid="draw-hint-inline"]')!.className).toContain("landscape-short:block");
     expect(q('[data-testid="draw-hint-inline"]')!.className).toMatch(/(^| )hidden( |$)/);
     // Portrait classes are still there.
@@ -660,14 +663,53 @@ describe("small screens and the aim mark", () => {
     );
   });
 
-  it("stacks Length and Width in the docked column so the inputs stay wide (#217)", async () => {
+  it("puts Length and Width side by side in the docked column so they fit without scrolling (#223)", async () => {
     await render({ start: { type: "draw", kind: "greenhouse" } });
     const row = q("input")!.closest(".flex.gap-3")!;
-    // One row per side with the label in a 4.5 rem column: the input keeps >= 4.5 rem at 568 px.
-    expect(row.className).toContain("landscape-short:flex-col");
-    expect(row.firstElementChild!.className).toContain(
-      "landscape-short:grid-cols-[4.5rem_minmax(0,1fr)]",
+    // Height budget at 667x375 (column 183 px): bar 52 + gap 4 + sheet; actions 53; body p-1 -> ~66 px for
+    // one 44 px field row plus a 20 px label. Stacked rows (2 x 68) could never fit.
+    expect(row.className).not.toContain("landscape-short:flex-col");
+    expect(row.className).toContain("landscape-short:gap-2");
+    expect(row.children.length).toBe(2);
+    expect(row.firstElementChild!.querySelector("label")!.className).toContain(
+      "landscape-short:leading-5",
     );
+    expect(q('[data-testid="draw-sheet-body"]')!.className).toContain("landscape-short:p-1");
+    expect(q('[data-testid="draw-actions"]')!.className).toContain("landscape-short:p-1");
+    expect(q('[data-testid="draw-bar"]')!.className).toContain("landscape-short:p-1");
+    // The area line is read out but not drawn until the toggle is opened.
+    expect(q('[data-testid="draw-metrics"]')!.className).toContain("landscape-short:sr-only");
+    // Every control keeps its 44 px target: inputs are h-11.
+    expect(q("input")!.className).toContain("h-11");
+  });
+
+  it("folds the hint, type picker and name away in short landscape so Length/Width fit (#223)", async () => {
+    await render({ start: { type: "draw", kind: "bed" } });
+    const hide = "landscape-short:hidden";
+    for (const id of ["draw-types", "draw-name"])
+      expect(q(`[data-testid="${id}"]`)!.className).toContain(hide);
+    expect(q('[data-testid="draw-hint-inline"]')!.className).not.toContain("landscape-short:block");
+    // Length/Width and the metrics stay in the body; Save stays in the action row.
+    const body = q('[data-testid="draw-sheet-body"]')!;
+    expect(body.contains(q('[data-testid="draw-metrics"]'))).toBe(true);
+    expect(body.querySelectorAll("input").length).toBe(3);
+    // Portrait never sees the toggle.
+    const more = q('[data-testid="draw-more"]')!;
+    expect(more.className).toMatch(/(^| )hidden( |$)/);
+    expect(more.className).toContain("landscape-short:inline-flex");
+    expect(q('[data-testid="draw-actions"]')!.contains(more)).toBe(true);
+    expect(q('[data-testid="draw-actions"]')!.contains(button("Save"))).toBe(true);
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(more.getAttribute("aria-label")).toBe("More options");
+
+    await act(async () => {
+      more.click();
+    });
+    for (const id of ["draw-types", "draw-name"])
+      expect(q(`[data-testid="${id}"]`)!.className).not.toContain(hide);
+    expect(q('[data-testid="draw-hint-inline"]')!.className).toContain("landscape-short:block");
+    expect(q('[data-testid="draw-more"]')!.getAttribute("aria-expanded")).toBe("true");
+    expect(q('[data-testid="draw-more"]')!.getAttribute("aria-label")).toBe("Fewer options");
   });
 
   it("collinear taps get their own message", async () => {
