@@ -28,6 +28,7 @@ export function PlanMapControls({
   return (
     <div
       role="group"
+      data-testid="plan-map-controls"
       aria-label={t("mapControls")}
       className={cn("flex flex-col gap-2", className)}
     >

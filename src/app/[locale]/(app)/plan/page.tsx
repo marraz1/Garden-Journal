@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getActiveGarden } from "@/lib/gardens";
-import { ForbiddenError, requireGardenAccess, type SessionUser } from "@/lib/guards";
-import type { MemberRole } from "@/db/schema";
+import { ForbiddenError, requireGardenAccess } from "@/lib/guards";
 import { notFound } from "next/navigation";
 import { getGarden } from "@/lib/queries/members";
 import { listBedsWithPlants } from "@/lib/queries/beds";
@@ -44,14 +43,18 @@ export default async function PlanPage({ params }: { params: Promise<{ locale: s
 }
 
 async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) {
-  let user: SessionUser;
-  let role: MemberRole;
   try {
-    ({ user, role } = await requireGardenAccess(gardenId, "view"));
+    return await renderPlan(gardenId, locale);
   } catch (error) {
+    // The guard below and every loader behind it authorise on their own; membership lost between
+    // two of them (race window) is the same "not found" as a non-member, never a 500.
     if (error instanceof ForbiddenError) notFound(); // includes GardenNotFoundError
     throw error;
   }
+}
+
+async function renderPlan(gardenId: string, locale: string) {
+  const { user, role } = await requireGardenAccess(gardenId, "view");
   const garden = await getGarden(gardenId);
   if (!garden) return null;
 

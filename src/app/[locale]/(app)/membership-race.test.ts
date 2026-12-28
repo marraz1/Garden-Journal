@@ -12,6 +12,8 @@ const h = vi.hoisted(() => {
     GardenGone,
     requireGardenAccess: vi.fn(),
     getGarden: vi.fn(),
+    listPlanObjects: vi.fn(),
+    listBedsWithPlants: vi.fn(),
     getActiveGarden: vi.fn(),
   };
 });
@@ -42,9 +44,9 @@ vi.mock("@/lib/guards", () => ({
   requireGardenAccess: h.requireGardenAccess,
 }));
 vi.mock("@/lib/queries/members", () => ({ getGarden: h.getGarden }));
-vi.mock("@/lib/queries/beds", () => ({ listBedsWithPlants: vi.fn() }));
+vi.mock("@/lib/queries/beds", () => ({ listBedsWithPlants: h.listBedsWithPlants }));
 vi.mock("@/lib/queries/plan-objects", () => ({
-  listPlanObjects: vi.fn(),
+  listPlanObjects: h.listPlanObjects,
   listPlanObjectFacts: vi.fn(),
   listPlanObjectInfo: vi.fn(),
 }));
@@ -77,6 +79,8 @@ async function runPlan() {
 beforeEach(() => {
   h.requireGardenAccess.mockReset();
   h.getGarden.mockReset();
+  h.listPlanObjects.mockReset();
+  h.listBedsWithPlants.mockReset();
   h.getActiveGarden.mockReset().mockResolvedValue({ id: "g1", role: "owner" });
 });
 
@@ -90,6 +94,34 @@ describe("plan page when access is lost", () => {
 
   it("rethrows unrelated failures so real outages stay visible", async () => {
     h.requireGardenAccess.mockRejectedValue(new Error("db down"));
+    await expect(runPlan()).rejects.toThrow("db down");
+  });
+});
+
+describe("plan page when a loader loses access after the guard passed", () => {
+  beforeEach(() => {
+    h.requireGardenAccess.mockResolvedValue({ user: { id: "u1" }, role: "viewer" });
+  });
+
+  it("maps a ForbiddenError from getGarden to not-found", async () => {
+    h.getGarden.mockRejectedValue(new GardenGone());
+    await expect(runPlan()).rejects.toBeInstanceOf(NotFound);
+  });
+
+  it("maps a ForbiddenError from the plan object loaders to not-found", async () => {
+    h.getGarden.mockResolvedValue({ id: "g1", boundary: { type: "Polygon" } });
+    h.listPlanObjects.mockRejectedValue(new GardenGone());
+    await expect(runPlan()).rejects.toBeInstanceOf(NotFound);
+  });
+
+  it("maps a ForbiddenError from the V1 beds loader to not-found", async () => {
+    h.getGarden.mockResolvedValue({ id: "g1", boundary: null });
+    h.listBedsWithPlants.mockRejectedValue(new GardenGone());
+    await expect(runPlan()).rejects.toBeInstanceOf(NotFound);
+  });
+
+  it("rethrows a non-guard loader failure", async () => {
+    h.getGarden.mockRejectedValue(new Error("db down"));
     await expect(runPlan()).rejects.toThrow("db down");
   });
 });
