@@ -67,7 +67,7 @@ export default async function BedPage({
   return (
     <article className="flex flex-col gap-6 py-2">
       <header className="flex flex-col gap-3">
-        <Button asChild variant="ghost" size="sm" className="self-start">
+        <Button asChild variant="ghost" size="touch" className="self-start">
           <Link href="/plan">
             <ArrowLeft className="size-4" aria-hidden />
             {tc("back")}
