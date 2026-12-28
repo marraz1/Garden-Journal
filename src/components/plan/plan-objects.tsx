@@ -12,6 +12,7 @@ import { patchForChange } from "@/lib/plan/object-gestures";
 import { draftAsObject, isDrawKind, measuredBand } from "@/lib/plan/draw";
 import { chromeSpan, revealRect, sheetDock, type Span } from "@/lib/plan/draw-reveal";
 import { freeSpotNear, marksAsObjects } from "@/lib/plan/quick-mark";
+import { revealSelection } from "@/lib/plan/select-reveal";
 import { screenToLocal, type ObjectTransform, type PlanObject } from "@/lib/plan/object-layer";
 import { CONTROL_MAX_ZOOM, CONTROL_MIN_ZOOM } from "@/lib/maps/controls";
 import type { Geometry } from "@/lib/validation";
@@ -428,6 +429,55 @@ export function PlanObjects({
     if (selectedKey) cardRef.current?.focus({ preventScroll: true });
   }, [selectedKey]);
 
+  // The handles of a selected object must not end up under the card or the map buttons (#241):
+  // once per selection, pan (and zoom out if it must) until the object and its handles are in the
+  // part of the plan the card leaves free. After that the camera is the user's.
+  const selectedEditable = canEdit && selected !== null && selected.kind !== "lawn";
+  const selectedKind = selected?.kind;
+  const selectedGeometry = selected?.geometry;
+  useLayoutEffect(() => {
+    if (!selectedEditable || !selectedKind || !selectedGeometry || !map) return;
+    const root = rootRef.current;
+    const card = cardRef.current;
+    const tr = transformRef.current;
+    const centre = map.getCenter();
+    const zoom = map.getZoom();
+    const layer = root?.querySelector('[data-testid="plan-object-layer"]')?.getBoundingClientRect();
+    if (!card || !tr || !centre || zoom === undefined || !layer || !(layer.width > 0)) return;
+    const shell = root?.closest('[data-testid="plan-shell"]');
+    const controls = shell
+      ?.querySelector('[data-testid="plan-map-controls"]')
+      ?.getBoundingClientRect();
+    const target = revealSelection({
+      viewport: { width: layer.width, height: layer.height },
+      centre: toLocal([centre.lng, centre.lat], { lat: originLat, lng: originLng }),
+      scale: tr.s,
+      zoom,
+      zoomRange: { min: map.minZoom ?? CONTROL_MIN_ZOOM, max: map.maxZoom ?? CONTROL_MAX_ZOOM },
+      picture:
+        pictureW !== undefined && pictureH !== undefined
+          ? { halfW: pictureW / 2, halfH: pictureH / 2 }
+          : undefined,
+      kind: selectedKind,
+      geometry: selectedGeometry,
+      layer,
+      card: card.getBoundingClientRect(),
+      controls: controls ?? null,
+      chrome: {
+        header: document.querySelector("header")?.getBoundingClientRect().bottom ?? null,
+        toolbar:
+          shell?.querySelector('[data-testid="plan-toolbar"]')?.getBoundingClientRect().bottom ??
+          null,
+      },
+    });
+    if (!target) return;
+    if (target.zoom !== zoom) map.setZoom(target.zoom);
+    const [lng, lat] = toLngLat([target.cx, target.cy], { lat: originLat, lng: originLng });
+    map.panTo({ lat, lng });
+    // Only the selection changing re-runs this; the geometry is read at that moment, not chased.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedKey]);
+
   const label = selected
     ? (selected.name ?? facts[selected.id]?.catalogName ?? kinds(selected.kind))
     : "";
@@ -466,6 +516,9 @@ export function PlanObjects({
     }
   };
 
+  // There is no separate Move mode: the handles show whenever an editable object is selected and
+  // `selectedId` is plain component state (never stored), so a reload always starts unselected.
+  // "Move" only hands keyboard focus to the move handle.
   const focusMove = () => {
     rootRef.current?.querySelector<HTMLElement>('[data-gj-handle="move"]')?.focus();
     setStatus(t("moveStarted", { name: label }));
