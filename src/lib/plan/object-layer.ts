@@ -355,18 +355,82 @@ export function containsPoint(o: PlanObject, x: number, y: number, tolM: number)
   }
 }
 
-/** Top-most object under the point (reverse paint order), or null. */
+/**
+ * How far (metres) a tap may miss an area and still select it, so the area's
+ * effective target is at least `minTargetM` across (pass `44 / pixelsPerMetre`).
+ * Growing the shape by `r` on every side widens its narrow side by `2r`, so the
+ * reach is half the shortfall. Zero for anything that is not a plain area
+ * (lines and points carry their own finger slop; the lawn is a backdrop) and for
+ * areas already big enough, so large beds behave exactly as before.
+ */
+export function areaHitReach(o: PlanObject, minTargetM: number): number {
+  const g = o.geometry;
+  if (shapeClass(o) !== "area" || minTargetM <= 0) return 0;
+  let narrow: number;
+  if (g.type === "rect") narrow = Math.min(g.w, g.h);
+  else if (g.type === "polygon") {
+    const xs = g.points.map((p) => p[0]);
+    const ys = g.points.map((p) => p[1]);
+    narrow = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  } else return 0;
+  return Math.max(0, (minTargetM - narrow) / 2);
+}
+
+/** Distance from a point to the outline of a plain area; Infinity for other shapes. */
+function distToOutline(g: Geometry, x: number, y: number): number {
+  const ring: Ring | null =
+    g.type === "rect" ? rectToRing(g) : g.type === "polygon" ? g.points : null;
+  if (!ring) return Infinity;
+  let best = Infinity;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    best = Math.min(best, distToSegment(x, y, a as [number, number], b as [number, number]));
+  }
+  return best;
+}
+
+/**
+ * Top-most object under the point (reverse paint order), or null.
+ *
+ * `minTargetM` (optional) enlarges small plain areas into an invisible halo so a
+ * bed that is a few pixels across at fit zoom is still a 44px target. The halo
+ * is purely a fallback: a tap that lands on any real shape other than the lawn
+ * backdrop (a point, a line, a neighbouring bed) keeps that shape, and the lawn
+ * only wins when no halo claims the tap. Of several halos the nearest outline wins.
+ * Nothing here touches the DOM, so panning over empty background is unaffected.
+ */
 export function hitTestObjects(
   objects: readonly PlanObject[],
   x: number,
   y: number,
   tolM: number,
+  minTargetM = 0,
 ): PlanObject | null {
   const sorted = sortForRender(objects);
+  let exact: PlanObject | null = null;
   for (let i = sorted.length - 1; i >= 0; i--) {
-    if (containsPoint(sorted[i], x, y, tolM)) return sorted[i];
+    if (containsPoint(sorted[i], x, y, tolM)) {
+      exact = sorted[i];
+      break;
+    }
   }
-  return null;
+  if (exact && shapeClass(exact) !== "lawn") return exact;
+  if (minTargetM > 0) {
+    let halo: PlanObject | null = null;
+    let haloDist = Infinity;
+    for (let i = sorted.length - 1; i >= 0; i--) {
+      const reach = areaHitReach(sorted[i], minTargetM);
+      if (reach <= 0) continue;
+      const d = distToOutline(sorted[i].geometry, x, y);
+      if (d <= reach && d < haloDist) {
+        halo = sorted[i];
+        haloDist = d;
+      }
+    }
+    if (halo) return halo;
+  }
+  return exact;
 }
 
 /** Narrowing for rows read from the database; unknown kinds are dropped. */

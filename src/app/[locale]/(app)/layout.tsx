@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { auth } from "@/lib/auth";
 import { getActiveGarden, listGardensForUser } from "@/lib/gardens";
+import { ForbiddenError } from "@/lib/guards";
 import { getGarden } from "@/lib/queries/members";
 import { hasPlanSurface } from "@/lib/plan/image-garden";
 import { AppShell } from "@/components/shell/app-shell";
@@ -26,7 +27,13 @@ export default async function AppLayout({
   ]);
 
   // V2 = exactly when the plan shows the V2 surface (same resolver as the plan page); the add sheet falls back to the legacy menu otherwise.
-  const garden = activeGarden ? await getGarden(activeGarden.id) : null;
+  // getGarden guards itself; losing membership mid-request just means "no V2 garden" here.
+  const garden = activeGarden
+    ? await getGarden(activeGarden.id).catch((error: unknown) => {
+        if (error instanceof ForbiddenError) return null;
+        throw error;
+      })
+    : null;
   const activeIsV2 = garden ? hasPlanSurface(garden) : false;
 
   return (

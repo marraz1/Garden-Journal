@@ -77,9 +77,18 @@ export async function listPlanObjects(gardenId: string): Promise<PlanObject[]> {
   }
 
   const out: PlanObject[] = [];
+  let badGeometry = 0;
+  let badKind = 0;
   for (const r of rows) {
     const geometry = geometrySchema.safeParse(r.geometry);
-    if (!geometry.success || !isDrawableKind(r.kind)) continue;
+    if (!geometry.success) {
+      badGeometry++;
+      continue;
+    }
+    if (!isDrawableKind(r.kind)) {
+      badKind++;
+      continue;
+    }
     out.push({
       id: r.id,
       kind: r.kind,
@@ -87,6 +96,13 @@ export async function listPlanObjects(gardenId: string): Promise<PlanObject[]> {
       geometry: geometry.data,
       family: r.kind === "bed" ? (familyByObject.get(r.id) ?? "other") : null,
     });
+  }
+  // Skipped rows would otherwise vanish silently. One line per load, counts only: no ids,
+  // names or coordinates (garden data), and no output at all on clean data.
+  if (badGeometry > 0 || badKind > 0) {
+    console.warn(
+      `[plan-objects] skipped ${badGeometry + badKind} undrawable row(s): ${badGeometry} invalid geometry, ${badKind} unknown kind`,
+    );
   }
   return out;
 }

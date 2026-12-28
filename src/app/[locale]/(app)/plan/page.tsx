@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getActiveGarden } from "@/lib/gardens";
-import { requireGardenAccess } from "@/lib/guards";
+import { ForbiddenError, requireGardenAccess, type SessionUser } from "@/lib/guards";
+import type { MemberRole } from "@/db/schema";
+import { notFound } from "next/navigation";
 import { getGarden } from "@/lib/queries/members";
 import { listBedsWithPlants } from "@/lib/queries/beds";
 import { can } from "@/lib/permissions";
@@ -42,7 +44,14 @@ export default async function PlanPage({ params }: { params: Promise<{ locale: s
 }
 
 async function Plan({ gardenId, locale }: { gardenId: string; locale: string }) {
-  const { user, role } = await requireGardenAccess(gardenId, "view");
+  let user: SessionUser;
+  let role: MemberRole;
+  try {
+    ({ user, role } = await requireGardenAccess(gardenId, "view"));
+  } catch (error) {
+    if (error instanceof ForbiddenError) notFound(); // includes GardenNotFoundError
+    throw error;
+  }
   const garden = await getGarden(gardenId);
   if (!garden) return null;
 

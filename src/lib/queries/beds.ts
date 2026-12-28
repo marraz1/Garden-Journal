@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, eq, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { beds, plantCatalog, plants, type PlantFamily } from "@/db/schema";
+import { requireGardenAccess } from "@/lib/guards";
 import { dominantFamily } from "@/lib/plant-families";
 
 export interface BedWithPlants {
@@ -22,12 +23,15 @@ export interface BedWithPlants {
 
 /**
  * The V1 grid beds of a garden. A V2 bed detail row (`beds.objectId` set) belongs to a
- * plan object and never shows on the grid, so it is excluded here.
+ * plan object and never shows on the grid, so it is excluded here. Authorises itself
+ * (view): non-members get the guard's not-found error.
  */
 export async function listBedsWithPlants(
   gardenId: string,
   locale: string,
 ): Promise<BedWithPlants[]> {
+  await requireGardenAccess(gardenId, "view");
+
   const catalogName = locale === "en" ? plantCatalog.nameEn : plantCatalog.nameLt;
 
   const [bedRows, plantRows] = await Promise.all([

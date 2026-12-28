@@ -307,6 +307,17 @@ describe("PlanObjectLayer", () => {
       expect(onSelect).toHaveBeenLastCalledWith("lawn1");
     });
 
+    it("gives a small bed a 44px halo: a tap beside it selects the bed, not the lawn", async () => {
+      const onSelect = vi.fn();
+      await render({ onSelect });
+      // bed1 is 1 m (about 12 px) across at this zoom; 1 m past its edge is ~12 px off.
+      await click(3.5, 2);
+      expect(onSelect).toHaveBeenLastCalledWith("bed1");
+      // 4 m past the edge is far beyond the halo, so the lawn keeps the tap.
+      await click(6.5, 2);
+      expect(onSelect).toHaveBeenLastCalledWith("lawn1");
+    });
+
     it("selects nothing outside every shape and honours a lawn hole", async () => {
       const onSelect = vi.fn();
       const holey: PlanObject[] = [
