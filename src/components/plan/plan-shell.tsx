@@ -157,7 +157,10 @@ export function PlanShell({
             {/* Mobile: switch + layers share a row, chips wrap onto their own row below.
                 md+: all three sit on one row (R6.8, v2-plan-Desktop); chips scroll sideways. */}
             {!placing && (
-              <div className="absolute inset-x-3 top-[4.5rem] flex flex-wrap items-start gap-x-2 md:flex-nowrap landscape-short:flex-nowrap">
+              <div
+                data-testid="plan-toolbar"
+                className="absolute inset-x-3 top-[4.5rem] flex flex-wrap items-start gap-x-2 md:flex-nowrap landscape-short:flex-nowrap"
+              >
                 <PlanViewToggle view={view} onChange={setView} />
                 {kindCounts && (
                   <PlanFilters
@@ -193,6 +196,8 @@ export function PlanShell({
                   "absolute top-[10.5rem] right-3 md:top-[8rem] landscape-short:top-[8rem]",
                   // A peek card docks to the right in short landscape: stay left of it.
                   "max-md:landscape-short:group-has-[[data-testid=plan-object-card]]/plan:right-[calc(min(22rem,50%)+1rem)]",
+                  // A bottom-sheet card on a portrait phone reaches up to the buttons: lay them in a row.
+                  "max-md:portrait:group-has-[[data-testid=plan-object-card]]/plan:flex-row",
                   // The draw sheet is docked to the right in short landscape: stay left of it.
                   mode?.type === "draw" && "landscape-short:right-[calc(min(24rem,50%)+0.75rem)]",
                 )}

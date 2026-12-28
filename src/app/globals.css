@@ -85,6 +85,8 @@
 }
 
 :root {
+  /* Native scrollbars and form chrome follow the theme (a white track in dark mode otherwise). */
+  color-scheme: light;
   /* Map veil strength (R2.2): 55 % default. Keep in sync with src/lib/maps/veil.ts. */
   --map-veil: 0.55;
   /* Warm off-white base — never pure white, easier on the eyes outdoors. */
@@ -155,6 +157,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   /* Map veil strength (R2.2): 35 % in dark. Keep in sync with src/lib/maps/veil.ts. */
   --map-veil: 0.35;
   /* Warm dark, not pure black — matches the earthy palette. */
