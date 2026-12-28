@@ -83,13 +83,89 @@ export function zoomLimits(spec: ImageFrameSpec, vp: ViewportSize): ZoomLimits {
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** Picture px that must stay visible, outside the chrome, while a draft is open. */
+export const DRAFT_KEEP_VISIBLE_PX = 64;
+
 /**
- * The view centre must stay inside the image rectangle, so some of the image
- * is always under the middle of the screen: it can never be lost off-screen.
+ * The part of the viewport (px) the draw chrome leaves free: below `top`, above `bottom`, left of
+ * `right`. A missing side means the viewport edge. {@link Span} of the draw reveal fits this.
  */
-export function clampCenter(cx: number, cy: number, spec: ImageFrameSpec): LocalPoint {
+export interface FreeArea {
+  top?: number;
+  bottom?: number;
+  right?: number;
+}
+
+/** The viewport and draft flag that decide how far the view centre may leave the picture. */
+export interface ClampContext {
+  vp: ViewportSize;
+  draftOpen: boolean;
+  free?: FreeArea | null;
+}
+
+export interface CentreBounds {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+}
+
+/**
+ * Where the view centre may sit, for a picture `widthM` x `heightM` at `scale` px per metre.
+ *
+ * Browsing: inside the picture rectangle, so some of it is always under the middle of the screen.
+ *
+ * Draft open: the centre may leave the picture on each side as far as keeps
+ * {@link DRAFT_KEEP_VISIBLE_PX} of the picture visible INSIDE THE FREE AREA, not just the viewport
+ * (chrome covers part of it). With free area [0, right] x [top, bottom] in a viewport W x H:
+ *   past the right edge  by at most (W/2 - 64) / scale          (picture edge stays 64 px from x=0)
+ *   past the left edge   by at most (right - 64 - W/2) / scale  (edge stays 64 px left of the column)
+ *   past the top edge    by at most (bottom - 64 - H/2) / scale (edge stays 64 px above the sheet)
+ *   past the bottom edge by at most (H/2 - top - 64) / scale    (edge stays 64 px below the top bar)
+ * each floored at 0, so the strict clamp is the minimum. Without chrome the free area is the
+ * viewport and all four reduce to half the viewport minus 64 px.
+ */
+export function centreBoundsAtScale(
+  widthM: number,
+  heightM: number,
+  scale: number,
+  ctx?: ClampContext,
+): CentreBounds {
+  let right = 0;
+  let left = 0;
+  let up = 0;
+  let down = 0;
+  if (ctx?.draftOpen && scale > 0) {
+    const { vp } = ctx;
+    const f = ctx.free ?? {};
+    const keep = DRAFT_KEEP_VISIBLE_PX;
+    right = (vp.width / 2 - keep) / scale;
+    left = ((f.right ?? vp.width) - keep - vp.width / 2) / scale;
+    up = ((f.bottom ?? vp.height) - keep - vp.height / 2) / scale;
+    down = (vp.height / 2 - (f.top ?? 0) - keep) / scale;
+  }
+  return {
+    minX: -widthM / 2 - Math.max(0, left),
+    maxX: widthM / 2 + Math.max(0, right),
+    minY: -heightM / 2 - Math.max(0, down),
+    maxY: heightM / 2 + Math.max(0, up),
+  };
+}
+
+export function centreBounds(spec: ImageFrameSpec, zoom: number, ctx?: ClampContext): CentreBounds {
   const { widthM, heightM } = frameExtentM(spec);
-  return [clamp(cx, -widthM / 2, widthM / 2), clamp(cy, -heightM / 2, heightM / 2)];
+  return centreBoundsAtScale(widthM, heightM, scaleForZoom(zoom), ctx);
+}
+
+export function clampCenter(
+  cx: number,
+  cy: number,
+  spec: ImageFrameSpec,
+  zoom = 0,
+  ctx?: ClampContext,
+): LocalPoint {
+  const b = centreBounds(spec, zoom, ctx);
+  return [clamp(cx, b.minX, b.maxX), clamp(cy, b.minY, b.maxY)];
 }
 
 /** State with zoom clamped to the limits and the centre clamped to the image. */
@@ -97,9 +173,11 @@ export function normalise(
   state: ImageCameraState,
   spec: ImageFrameSpec,
   limits: ZoomLimits,
+  ctx?: ClampContext,
 ): ImageCameraState {
-  const [cx, cy] = clampCenter(state.cx, state.cy, spec);
-  return { cx, cy, zoom: clamp(state.zoom, limits.min, limits.max) };
+  const zoom = clamp(state.zoom, limits.min, limits.max);
+  const [cx, cy] = clampCenter(state.cx, state.cy, spec, zoom, ctx);
+  return { cx, cy, zoom };
 }
 
 export function localToScreen(
@@ -133,6 +211,8 @@ export function placeAt(
   zoom: number,
   local: LocalPoint,
   at: { x: number; y: number },
+  free?: ClampContext["free"],
+  draftOpen = false,
 ): ImageCameraState {
   const z = clamp(zoom, limits.min, limits.max);
   const s = scaleForZoom(z);
@@ -144,6 +224,7 @@ export function placeAt(
     },
     spec,
     limits,
+    { vp, draftOpen, free },
   );
 }
 
@@ -154,9 +235,10 @@ export function dragState(
   limits: ZoomLimits,
   dx: number,
   dy: number,
+  ctx?: ClampContext,
 ): ImageCameraState {
   const s = scaleForZoom(state.zoom);
-  return normalise({ ...state, cx: state.cx - dx / s, cy: state.cy + dy / s }, spec, limits);
+  return normalise({ ...state, cx: state.cx - dx / s, cy: state.cy + dy / s }, spec, limits, ctx);
 }
 
 export interface Pt {
@@ -176,6 +258,8 @@ export function pinchState(
   vp: ViewportSize,
   prev: readonly [Pt, Pt],
   next: readonly [Pt, Pt],
+  free?: ClampContext["free"],
+  draftOpen = false,
 ): ImageCameraState {
   const d0 = Math.hypot(prev[0].x - prev[1].x, prev[0].y - prev[1].y);
   const d1 = Math.hypot(next[0].x - next[1].x, next[0].y - next[1].y);
@@ -183,7 +267,16 @@ export function pinchState(
   const ratio = d0 > 0 && d1 > 0 ? d1 / d0 : 1;
   const m0 = mid(prev);
   const local = screenToLocal(state, vp, m0.x, m0.y);
-  return placeAt(spec, limits, vp, state.zoom + Math.log2(ratio), local, mid(next));
+  return placeAt(
+    spec,
+    limits,
+    vp,
+    state.zoom + Math.log2(ratio),
+    local,
+    mid(next),
+    free,
+    draftOpen,
+  );
 }
 
 export interface ImageMatrix {
@@ -227,6 +320,8 @@ export interface ImageCamera extends PlanCamera {
    * the user has moved it since.
    */
   getInteractionCount(): number;
+  /** A draw draft is open: the centre may leave the picture (see {@link centreBounds}). Closing re-clamps. */
+  setDraftOpen(open: boolean, free?: FreeArea | null): void;
   /** False until the first {@link ImageCamera.setViewport}; there is nothing to draw before. */
   isReady(): boolean;
   getViewport(): ViewportSize;
@@ -272,6 +367,8 @@ export function createImageCamera(opts: ImageCameraOptions): ImageCamera {
   let state: ImageCameraState = { cx: 0, cy: 0, zoom: 0 };
   let frame: number | null = null;
   let interactions = 0;
+  let draftOpen = false;
+  let free: FreeArea | null = null;
   /** Where a running animation is heading; null when idle. */
   let pending: ImageCameraState | null = null;
 
@@ -282,6 +379,7 @@ export function createImageCamera(opts: ImageCameraOptions): ImageCamera {
     opts.cancel ??
     (typeof cancelAnimationFrame === "function" ? (id) => cancelAnimationFrame(id) : undefined);
 
+  const ctx = (): ClampContext => ({ vp, draftOpen, free });
   const emit = () => moveSubs.forEach((cb) => cb());
   const stop = () => {
     if (frame !== null) cancel?.(frame);
@@ -295,7 +393,7 @@ export function createImageCamera(opts: ImageCameraOptions): ImageCamera {
 
   function goTo(target: ImageCameraState, animate: boolean) {
     stop();
-    const to = normalise(target, spec, limits);
+    const to = normalise(target, spec, limits, ctx());
     if (
       !animate ||
       !schedule ||
@@ -339,6 +437,13 @@ export function createImageCamera(opts: ImageCameraOptions): ImageCamera {
     },
     isReady: () => ready,
     getInteractionCount: () => interactions,
+    setDraftOpen(open, area) {
+      free = open ? (area ?? null) : null;
+      if (open === draftOpen) return;
+      draftOpen = open;
+      // Closing: bring a view that sits outside the picture back, without counting it as the user's move.
+      if (!open && ready) goTo(pending ?? state, true);
+    },
     getViewport: () => vp,
     getState: () => state,
     getCenter() {
@@ -368,7 +473,7 @@ export function createImageCamera(opts: ImageCameraOptions): ImageCamera {
         return;
       }
       stop();
-      set(normalise(state, spec, limits));
+      set(normalise(state, spec, limits, ctx()));
     },
     fit(animate = true) {
       if (!ready) return;
@@ -391,7 +496,7 @@ export function createImageCamera(opts: ImageCameraOptions): ImageCamera {
       if (!ready || !allFinite(dx, dy)) return;
       interactions++;
       stop();
-      set(dragState(state, spec, limits, dx, dy));
+      set(dragState(state, spec, limits, dx, dy, ctx()));
     },
     pinch(prev, next) {
       if (
@@ -410,13 +515,13 @@ export function createImageCamera(opts: ImageCameraOptions): ImageCamera {
         return;
       interactions++;
       stop();
-      set(pinchState(state, spec, limits, vp, prev, next));
+      set(pinchState(state, spec, limits, vp, prev, next, free, draftOpen));
     },
     zoomAround(delta, at, animate = false) {
       if (!ready || !allFinite(delta, at.x, at.y)) return;
       interactions++;
       const local = screenToLocal(state, vp, at.x, at.y);
-      const target = placeAt(spec, limits, vp, state.zoom + delta, local, at);
+      const target = placeAt(spec, limits, vp, state.zoom + delta, local, at, free, draftOpen);
       if (animate) goTo(target, true);
       else {
         stop();

@@ -308,3 +308,37 @@ describe("the draw chrome docked to the right (short landscape, #217)", () => {
     expect(revealRect(i)).toBeNull();
   });
 });
+
+describe("revealRect with a draft open (#223)", () => {
+  // Tiny picture (6 x 4 m) at 100 px/m on a 568 x 320 layer, column docked right of x = 250.
+  // Handles of a rectangle at the picture's right edge sit under the column unless the centre may
+  // leave the picture.
+  const i: RevealInput = {
+    viewport: { width: 568, height: 320 },
+    centre: [0, 0],
+    scale: 100,
+    zoom: 10,
+    zoomRange: { min: 10, max: 14 },
+    rect: { x: 2.5, y: 0, w: 1, h: 1 },
+    span: { top: 64, bottom: 256, right: 250 },
+    picture: { halfW: 3, halfH: 2 },
+  };
+
+  it("brings the handles clear of the column when the draft is open", () => {
+    const t = revealRect({ ...i, draftOpen: true })!;
+    expect(t).not.toBeNull();
+    expect(t.cx).toBeGreaterThan(3); // the centre is outside the picture
+    expect(boxAfter(i, t).right).toBeLessThanOrEqual(250 + 1e-6);
+  });
+
+  it("keeps the strict picture bounds when no draft is open", () => {
+    const t = revealRect(i);
+    expect(t === null || t.cx <= 3 + 1e-9).toBe(true);
+    expect(boxAfter(i, t).right).toBeGreaterThan(250);
+  });
+
+  it("never zooms in", () => {
+    const t = revealRect({ ...i, draftOpen: true })!;
+    expect(t.zoom).toBeLessThanOrEqual(i.zoom);
+  });
+});

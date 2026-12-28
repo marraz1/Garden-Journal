@@ -245,6 +245,13 @@ export function PlanObjects({
     }
     return () => ro.disconnect();
   }, [chromeUp, refit]);
+  // While a draft is open the camera may leave the picture a little, so handles near its edge
+  // can be panned out from under the docked column. Browsing keeps the strict clamp. A layout
+  // effect placed before the camera step below, so that step's own move is clamped the same way.
+  useLayoutEffect(() => {
+    map?.setDraftOpen?.(chromeUp, chromeUp ? chromeFree.current : null);
+  }, [map, chromeUp, chromeRev]);
+  useLayoutEffect(() => () => map?.setDraftOpen?.(false), [map]);
   // The camera follows the untouched rectangle: the picture wins over the visible band (Save is
   // refused outside it), so a wide, tiny or landscape plan can leave the handles under the bar or
   // the sheet. Pan (and, if it must, zoom out) until rectangle + handles are in the free area.
@@ -290,6 +297,7 @@ export function PlanObjects({
       zoomRange: { min: map.minZoom ?? CONTROL_MIN_ZOOM, max: map.maxZoom ?? CONTROL_MAX_ZOOM },
       rect: draftRect,
       span: chromeFree.current,
+      draftOpen: true,
       picture:
         pictureW !== undefined && pictureH !== undefined
           ? { halfW: pictureW / 2, halfH: pictureH / 2 }

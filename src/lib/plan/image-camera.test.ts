@@ -5,12 +5,16 @@ import {
   ANIMATION_MS,
   FIT_FILL,
   MAX_SCREEN_PX_PER_IMAGE_PX,
+  DRAFT_KEEP_VISIBLE_PX,
+  centreBounds,
+  centreBoundsAtScale,
   createImageCamera,
   imageMatrixCss,
   scaleForZoom,
   zoomForScale,
   zoomLimits,
   placeAt,
+  localToScreen as imageLocalToScreen,
   screenToLocal,
   type ImageCamera,
   type ImageFrameSpec,
@@ -667,3 +671,127 @@ describe("getInteractionCount", () => {
     expect(cam.getInteractionCount()).toBe(0);
   });
 });
+
+describe("centre clamp while a draw draft is open (#223)", () => {
+  // Tall picture: 2.5 m x 20 m on an 800x600 viewport.
+  const TALL: ImageFrameSpec = { size: { widthPx: 250, heightPx: 2000 }, mpp: 0.01 };
+
+  it("keeps the strict clamp when no draft is open", () => {
+    const cam = ready(TALL);
+    cam.dragBy(-100000, 100000);
+    const { cx, cy } = cam.getState();
+    expect(cx).toBeCloseTo(1.25, 9);
+    expect(cy).toBeCloseTo(10, 9);
+    expect(centreBounds(TALL, 5, { vp: VP, draftOpen: false })).toEqual(centreBounds(TALL, 5));
+  });
+
+  it("lets the centre leave the picture while a draft is open, by half a viewport minus 64 px", () => {
+    const cam = ready(TALL);
+    cam.setDraftOpen(true);
+    cam.dragBy(-100000, 0);
+    const st = cam.getState();
+    const s = scaleForZoom(st.zoom);
+    expect(st.cx).toBeGreaterThan(1.25);
+    expect(st.cx).toBeCloseTo(1.25 + (VP.width / 2 - DRAFT_KEEP_VISIBLE_PX) / s, 9);
+  });
+
+  it("never loses the picture: at the limit its edge is still 64 px inside the viewport", () => {
+    const cam = ready(TALL);
+    cam.setDraftOpen(true);
+    cam.dragBy(-1e6, 1e6); // pulls the centre to the far bottom-right
+    const st = cam.getState();
+    // Right edge of the picture sits 64 px from the left screen edge; its top edge 64 px from the bottom.
+    expect(imageLocalToScreen(st, VP, [1.25, 0]).x).toBeCloseTo(DRAFT_KEEP_VISIBLE_PX, 6);
+    expect(imageLocalToScreen(st, VP, [0, 10]).y).toBeCloseTo(VP.height - DRAFT_KEEP_VISIBLE_PX, 6);
+  });
+
+  it("snaps back inside the picture once the draft closes", () => {
+    const cam = ready(TALL);
+    cam.setDraftOpen(true);
+    cam.dragBy(-100000, 0);
+    cam.setDraftOpen(false);
+    expect(cam.getState().cx).toBeCloseTo(1.25, 9);
+  });
+
+  it("pinch and wheel zoom respect the same rule", () => {
+    const strict = ready(TALL);
+    strict.dragBy(-1e6, 0);
+    strict.zoomAround(0.5, { x: 700, y: 300 });
+    const relaxed = ready(TALL);
+    relaxed.setDraftOpen(true);
+    relaxed.dragBy(-1e6, 0);
+    relaxed.zoomAround(0.5, { x: 700, y: 300 });
+    expect(strict.getState().cx).toBeLessThanOrEqual(1.25 + 1e-9);
+    expect(relaxed.getState().cx).toBeGreaterThan(1.25);
+  });
+});
+
+describe("the keep-visible margin counts the chrome (#223)", () => {
+  const VP2 = { width: 568, height: 320 };
+  // Top bar to y=64, sheet from y=256, column from x=380.
+  const free = { top: 64, bottom: 256, right: 380 };
+  const S = 10; // px per metre
+  const b = (f?: typeof free) =>
+    centreBoundsAtScale(100, 100, S, { vp: VP2, draftOpen: true, free: f });
+
+  it("each extreme leaves 64 px of picture inside the free area, not just the viewport", () => {
+    const r = b(free);
+    // Picture edges on screen at each extreme centre (screen = vp/2 - S * (edge - centre)).
+    const rightEdgeX = VP2.width / 2 + S * (50 - r.maxX);
+    const leftEdgeX = VP2.width / 2 + S * (-50 - r.minX);
+    const topEdgeY = VP2.height / 2 - S * (50 - r.maxY);
+    const bottomEdgeY = VP2.height / 2 - S * (-50 - r.minY);
+    expect(rightEdgeX).toBeCloseTo(0 + DRAFT_KEEP_VISIBLE_PX, 6);
+    expect(leftEdgeX).toBeCloseTo(free.right - DRAFT_KEEP_VISIBLE_PX, 6);
+    expect(topEdgeY).toBeCloseTo(free.bottom - DRAFT_KEEP_VISIBLE_PX, 6);
+    expect(bottomEdgeY).toBeCloseTo(free.top + DRAFT_KEEP_VISIBLE_PX, 6);
+  });
+
+  it("is tighter than the viewport-only rule wherever chrome covers the viewport", () => {
+    const withChrome = b(free);
+    const bare = b();
+    expect(withChrome.maxX).toBe(bare.maxX); // nothing covers the left
+    expect(withChrome.minX).toBeGreaterThan(bare.minX);
+    expect(withChrome.maxY).toBeLessThan(bare.maxY);
+    expect(withChrome.minY).toBeGreaterThan(bare.minY);
+  });
+
+  it("never goes below the strict clamp when the chrome leaves almost nothing", () => {
+    const r = b({ top: 300, bottom: 20, right: 10 });
+    expect(r).toEqual({ minX: -50, maxX: 50 + (284 - 64) / S, minY: -50, maxY: 50 });
+  });
+
+  it("the camera applies the free area it was given", () => {
+    const cam = createImageCamera({ spec: SPECS[0], reducedMotion: () => false });
+    cam.setViewport(VP2.width, VP2.height);
+    cam.setDraftOpen(true, free);
+    cam.dragBy(1e6, 0); // centre far to the left
+    const st = cam.getState();
+    const scale = scaleForZoom(st.zoom);
+    const { widthM } = { widthM: SPECS[0].size.widthPx * SPECS[0].mpp };
+    expect(imageLocalToScreen(st, VP2, [-widthM / 2, 0]).x).toBeCloseTo(
+      free.right - DRAFT_KEEP_VISIBLE_PX,
+      6,
+    );
+    expect(scale).toBeGreaterThan(0);
+  });
+
+  it("closing while a move is animating snaps the heading target back inside the picture", () => {
+    const queue: Array<(now: number) => void> = [];
+    const cam = createImageCamera({
+      spec: TALL_FOR_SNAP,
+      reducedMotion: () => false,
+      schedule: (f) => queue.push(f),
+      cancel: () => {},
+    });
+    cam.setViewport(VP.width, VP.height);
+    cam.setDraftOpen(true);
+    cam.panTo({ lat: 0, lng: 0.0003 }); // starts an animation to a centre outside the picture
+    cam.setDraftOpen(false);
+    queue.splice(0).forEach((f) => f(1e9)); // run whatever is left to completion
+    queue.splice(0).forEach((f) => f(2e9));
+    expect(cam.getState().cx).toBeLessThanOrEqual(1.25 + 1e-9);
+  });
+});
+
+const TALL_FOR_SNAP: ImageFrameSpec = { size: { widthPx: 250, heightPx: 2000 }, mpp: 0.01 };
