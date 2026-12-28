@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { TaskCheckbox } from "@/components/tasks/task-checkbox";
 import { can } from "@/lib/permissions";
+import { formatAppDate } from "@/lib/dates";
 import { BedPlantList } from "@/components/object/bed-plant-list";
 import { getBedObjectLink } from "@/lib/queries/object-page";
 import { redirect } from "@/i18n/navigation";
@@ -47,8 +48,12 @@ export default async function BedPage({
   const tc = await getTranslations("common");
 
   const canEdit = can(role, "editContent");
-  const dateFormatter = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
-  const formatDay = (iso: string) => dateFormatter.format(new Date(`${iso}T12:00:00Z`));
+  const dayOptions: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
+  // Date-only values are anchored at noon UTC, which is the same calendar day in Vilnius.
+  const formatDay = (iso: string) =>
+    formatAppDate(new Date(`${iso}T12:00:00Z`), locale, dayOptions);
+  // Log entries are instants: format them in the app zone, not the server's.
+  const formatInstant = (at: Date) => formatAppDate(at, locale, dayOptions);
 
   const sunLabel =
     detail.bed.sunExposure === "full"
@@ -139,7 +144,7 @@ export default async function BedPage({
                 )}
                 <div className="flex flex-col gap-1 p-3">
                   <span className="text-base text-muted-foreground">
-                    {dateFormatter.format(entry.occurredAt)}
+                    {formatInstant(entry.occurredAt)}
                   </span>
                   {entry.note && <p className="line-clamp-3 text-base">{entry.note}</p>}
                 </div>

@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowLeft, Map as MapIcon, Pencil } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { GardenNotFoundError, requireGardenAccess } from "@/lib/guards";
-import { APP_TIME_ZONE } from "@/lib/dates";
+import { formatAppDate } from "@/lib/dates";
 import { can } from "@/lib/permissions";
 import { OBJECT_CATALOG } from "@/lib/garden-objects";
 import { getObjectGardenId, getObjectPage } from "@/lib/queries/object-page";
@@ -51,15 +51,10 @@ export default async function ObjectPage({
   const title = data.name ?? data.catalogName ?? tKinds(data.kind);
 
   // Long month names: lt abbreviates to "05-04" in numeric-ish short form.
-  const dayFormatter = new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "long",
-    timeZone: APP_TIME_ZONE,
-  });
+  const dayOptions: Intl.DateTimeFormatOptions = { day: "numeric", month: "long" };
   const formatDay = (iso: string) =>
-    new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(
-      new Date(`${iso}T12:00:00Z`),
-    );
+    formatAppDate(new Date(`${iso}T12:00:00Z`), locale, dayOptions);
+  const formatInstant = (at: Date) => formatAppDate(at, locale, dayOptions);
   const monthName = (m: number) => t(`months.${m}` as "months.1");
   const range = (w: { from: number; to: number }) =>
     t("monthRange", { from: monthName(w.from), to: monthName(w.to) });
@@ -218,7 +213,7 @@ export default async function ObjectPage({
                   <div className="relative aspect-square">
                     <Image
                       src={entry.photoUrl}
-                      alt={t("photoAlt", { date: dayFormatter.format(entry.occurredAt) })}
+                      alt={t("photoAlt", { date: formatInstant(entry.occurredAt) })}
                       fill
                       sizes="(max-width: 640px) 45vw, 220px"
                       className="object-cover"
@@ -227,7 +222,7 @@ export default async function ObjectPage({
                 )}
                 <div className="flex flex-col gap-1 p-3">
                   <span className="text-base text-muted-foreground">
-                    {dayFormatter.format(entry.occurredAt)}
+                    {formatInstant(entry.occurredAt)}
                   </span>
                   {entry.note && <p className="line-clamp-3 text-base">{entry.note}</p>}
                 </div>

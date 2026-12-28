@@ -151,6 +151,7 @@
     "invite": "Pakviesti",
     "inviteLink": "Pakvietimo nuoroda",
     "generateLink": "Sukurti nuorodą",
+    "linkUnavailable": "Nuorodos šiuo metu sukurti negalima: nenustatytas programos adresas. Susisiekite su administratoriumi.",
     "linkHint": "Nuoroda galioja {days} d. Bet kas su ja gali prisijungti prie sodo.",
     "revoke": "Atšaukti",
     "expiresAt": "Galioja iki {date}",
@@ -641,6 +642,11 @@
     "saveFailed": "Neišsaugota. Brėžinys liko ekrane; spauskite „Išsaugoti“ dar kartą.",
     "lostOnLeave": "Brėžiamas objektas ({kind}) NEBUVO išsaugotas.",
     "unfinishedOnLeave": "Nebaigtas brėžti objektas ({kind}) buvo atmestas."
+  },
+  "notFoundPage": {
+    "title": "Puslapis nerastas",
+    "body": "Tokio puslapio nėra arba jis buvo perkeltas.",
+    "home": "Į pradžią"
   },
   "errors": {
     "notFound": "Nerasta",

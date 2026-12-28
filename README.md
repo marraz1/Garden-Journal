@@ -104,7 +104,8 @@ needs `AUTH_SECRET`, and anything that reads data needs `DATABASE_URL`.
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | **Optional.** Google Cloud → Credentials → OAuth client (Web). Redirect URI: `http://localhost:3000/api/auth/callback/google`. Omit them and the Google button is hidden |
 | `RESEND_API_KEY` / `EMAIL_FROM` | **Optional locally.** Sends password-reset emails. Without a key the reset link is logged to the server console instead |
 | `BLOB_READ_WRITE_TOKEN` | Vercel project → Storage → Blob |
-| `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` locally; the deployment URL in production. Used for invite links |
+| `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` locally; your real `https://` URL in production (on the free domain: `https://<project>.vercel.app`). Used for reset emails and invite links. A localhost value is rejected in production, and the request Host header is never trusted. If unset on Vercel, `VERCEL_PROJECT_PRODUCTION_URL` (set by Vercel) is used; with neither, reset emails are not sent and invite links are disabled |
+| `AUTH_URL` / `AUTH_TRUST_HOST` | **Optional.** Auth.js origin settings. Vercel is auto-detected, so neither is needed on the free `*.vercel.app` domain; `src/lib/auth.ts` does not set `trustHost`. Set `AUTH_URL` (same value as `NEXT_PUBLIC_APP_URL`) and `AUTH_TRUST_HOST=true` only when self-hosting behind a proxy you control |
 
 Already deployed? `npx vercel env pull .env.local` pulls the whole set, and
 `npx neon env pull` pulls the database URL alone.

@@ -151,6 +151,7 @@
     "invite": "Invite",
     "inviteLink": "Invite link",
     "generateLink": "Create link",
+    "linkUnavailable": "Invite links are unavailable right now: the app URL is not configured. Contact the administrator.",
     "linkHint": "The link is valid for {days} days. Anyone with it can join this garden.",
     "revoke": "Revoke",
     "expiresAt": "Valid until {date}",
@@ -641,6 +642,11 @@
     "saveFailed": "Not saved. Your drawing is still here; tap Save to try again.",
     "lostOnLeave": "The {kind} you were drawing was NOT saved.",
     "unfinishedOnLeave": "The unfinished {kind} was discarded."
+  },
+  "notFoundPage": {
+    "title": "Page not found",
+    "body": "This page does not exist or has been moved.",
+    "home": "Back to home"
   },
   "errors": {
     "notFound": "Not found",
