@@ -128,6 +128,37 @@ Already deployed? `npx vercel env pull .env.local` pulls the whole set, and
 | `npm run db:push` | Push the schema straight to the database (dev branches only) |
 | `npm run db:studio` | Drizzle Studio |
 | `npm run db:seed` | Seed/refresh the plant catalog (idempotent) |
+| `npm run blobs:sweep` | Report orphaned Blob files (dry-run; see below) |
+
+### Orphaned uploads and the upload quota
+
+Background pictures are uploaded before the garden is saved, so abandoned
+wizards and replaced backgrounds leave unreferenced files in Vercel Blob.
+
+- `npm run blobs:sweep` lists blobs under `backgrounds/` and `gardens/`, compares
+  them with the URLs/pathnames in the database (garden backgrounds and journal
+  photos) and prints the unreferenced ones older than 24 h. **It is a dry run by
+  default and deletes nothing.** It always prints the database host and the Blob
+  store host, so check that they belong together. Options (after `--`):
+  `--min-age-hours N` (default 24; below 1 needs `--allow-young`, which risks
+  deleting uploads in flight), `--max-delete N` (hard cap per run, default 100),
+  `--prefix backgrounds/` or `--prefix gardens/` (no other prefix is accepted).
+- `--apply` deletes for real and additionally needs `--confirm-host <db-host>`,
+  the exact database host the dry run printed. Run it only deliberately, against
+  the store you mean, and always run the dry run first and read the list, on
+  production especially (the script uses the `DATABASE_URL` and
+  `BLOB_READ_WRITE_TOKEN` of your `.env.local`; a dev database with the
+  production token would otherwise see every production file as an orphan).
+- Plausibility guards on `--apply`: it refuses when the database references no
+  blobs (a narrow check on its own), when more than 50% of the scanned blobs
+  would be orphans, or when fewer than 10% are referenced. `--force-ratio`
+  skips those two ratio checks only. It is dangerous: use it only after you have
+  verified the host and read the full list yourself.
+- Quota: `/api/blob/upload` refuses a new background upload (HTTP 429, error key
+  `uploadQuotaExceeded`) when the user already has 20 unreferenced files or 100
+  files in total under `backgrounds/<userId>/`. Limits live in
+  `BLOB_HOUSEKEEPING` in `src/lib/blob-sweep.ts`. If the Blob listing fails the
+  check is skipped, so uploads keep working.
 
 ## Project layout
 

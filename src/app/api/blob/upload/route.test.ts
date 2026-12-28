@@ -7,6 +7,10 @@ const h = vi.hoisted(() => ({
   onBefore: null as null | ((p: string, c: string | null) => Promise<unknown>),
   throwIn: null as Error | null,
   rethrow: false,
+  userBlobs: [] as { url: string; pathname: string; uploadedAt: Date }[],
+  listFails: false,
+  refPaths: [] as string[],
+  bgRethrow: false,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -20,12 +24,27 @@ vi.mock("@/db", () => ({
     }),
   },
 }));
+vi.mock("@/lib/blob-housekeeping", () => ({
+  listAllBlobs: async () => {
+    if (h.listFails) throw new Error("blob down");
+    return h.userBlobs;
+  },
+  loadUserBackgroundReferences: async () => ({
+    urls: new Set<string>(),
+    pathnames: new Set(h.refPaths),
+  }),
+}));
 vi.mock("@vercel/blob/client", () => ({
   handleUpload: async (opts: {
     onBeforeGenerateToken: (p: string, c: string | null) => Promise<unknown>;
   }) => {
     h.onBefore = opts.onBeforeGenerateToken;
     if (h.throwIn) throw h.throwIn;
+    if (h.bgRethrow)
+      await opts.onBeforeGenerateToken(
+        "backgrounds/u1/a.jpg",
+        JSON.stringify({ kind: "background" }),
+      );
     if (h.rethrow)
       await opts.onBeforeGenerateToken(
         `gardens/${G}/a.jpg`,
@@ -51,6 +70,9 @@ const bg = (gardenId?: string) => JSON.stringify({ kind: "background", gardenId 
 beforeEach(() => {
   h.session = { user: { id: "u1" } };
   h.role = null;
+  h.userBlobs = [];
+  h.listFails = false;
+  h.refPaths = [];
 });
 
 describe("progress photos (regression)", () => {
@@ -198,5 +220,46 @@ describe("error handling", () => {
     h.throwIn = null;
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "Upload rejected: badPath" });
+  });
+});
+
+describe("background quota", () => {
+  const files = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      url: `https://b/${i}`,
+      pathname: `backgrounds/u1/${i}.jpg`,
+      uploadedAt: new Date(),
+    }));
+  const post = () => POST(new Request("http://x/api/blob/upload", { method: "POST", body: "{}" }));
+
+  it("allows an upload below the unreferenced limit", async () => {
+    h.userBlobs = files(19);
+    await expect(call("backgrounds/u1/new.jpg", bg())).resolves.toMatchObject({
+      maximumSizeInBytes: 4 * 1024 * 1024,
+    });
+  });
+  it("refuses at the unreferenced limit, but referenced files do not count", async () => {
+    h.userBlobs = files(20);
+    await expect(call("backgrounds/u1/new.jpg", bg())).rejects.toThrow("uploadQuotaExceeded");
+    h.refPaths = ["backgrounds/u1/0.jpg", "backgrounds/u1/1.jpg"];
+    await expect(call("backgrounds/u1/new.jpg", bg())).resolves.toBeTruthy();
+  });
+  it("answers 429 with the errors key", async () => {
+    h.userBlobs = files(20);
+    h.bgRethrow = true;
+    const res = await post();
+    h.bgRethrow = false;
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: "uploadQuotaExceeded" });
+  });
+  it("does not apply the background quota to progress photos", async () => {
+    h.role = "editor";
+    h.userBlobs = files(500);
+    await expect(call(`gardens/${G}/a.jpg`, prog(G))).resolves.toBeTruthy();
+  });
+  it("fails open when the blob listing is unavailable", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    h.listFails = true;
+    await expect(call("backgrounds/u1/new.jpg", bg())).resolves.toBeTruthy();
   });
 });

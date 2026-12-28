@@ -86,6 +86,8 @@ describe("public surface carries no coordinates", () => {
     "app/api/blob/upload/route.ts": [
       /^@vercel\/blob\/client$/,
       /^@\/lib\/blob-upload$/,
+      /^@\/lib\/blob-sweep$/,
+      /^@\/lib\/blob-housekeeping$/,
       /^@\/lib\/guards$/,
     ],
   };

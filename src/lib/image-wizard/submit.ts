@@ -8,6 +8,7 @@
  * so a retry does not upload the same file again.
  */
 import type { ActionResult } from "@/lib/action-result";
+import { uploadErrorKey } from "@/lib/upload-errors";
 import { validateGardenName } from "@/lib/garden-wizard/garden-name";
 import type { PreparedBackground } from "@/lib/images";
 import { assessImageOutline, ringPxToLngLat } from "./outline";
@@ -84,8 +85,8 @@ export async function submitImageGarden(
     try {
       const up = await deps.upload(state.image, { userId });
       uploaded = { url: up.url, pathname: up.pathname };
-    } catch {
-      return { ok: false, error: "uploadFailed" };
+    } catch (error) {
+      return { ok: false, error: uploadErrorKey(error) };
     }
     deps.onUploaded(uploaded);
   }

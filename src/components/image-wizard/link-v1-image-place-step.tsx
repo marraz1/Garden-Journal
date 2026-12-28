@@ -54,6 +54,7 @@ const SHOWN_ERRORS = new Set([
   "boundaryTooSmall",
   "boundaryTooLarge",
   "backgroundUrlInvalid",
+  "uploadQuotaExceeded",
   "backgroundScaleInvalid",
   "signInRequired",
   "notFound",

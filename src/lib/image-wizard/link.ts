@@ -6,6 +6,7 @@
  * and re-checks everything; this only keeps a bad placement from being sent.
  */
 import type { ActionResult } from "@/lib/action-result";
+import { uploadErrorKey } from "@/lib/upload-errors";
 import { geometriesFitFrame } from "@/lib/garden-image";
 import { frameFromScale, pixelToLocal } from "@/lib/image-plan";
 import {
@@ -109,8 +110,8 @@ export async function submitLink(
     try {
       const up = await deps.upload(state.image, { userId });
       uploaded = { url: up.url, pathname: up.pathname };
-    } catch {
-      return { ok: false, error: "uploadFailed" };
+    } catch (error) {
+      return { ok: false, error: uploadErrorKey(error) };
     }
     deps.onUploaded(uploaded);
   }

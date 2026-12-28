@@ -1,3 +1,4 @@
+import { UploadQuotaError } from "@/lib/upload-errors";
 import { describe, expect, it, vi } from "vitest";
 // Local stand-ins: the real helpers pull in the auth/db graph.
 const ok = <T>(data: T) => ({ ok: true as const, data });
@@ -84,6 +85,17 @@ describe("create end to end without Google (AC1)", () => {
     );
     expect(r).toEqual({ ok: false, error: "wizardIncomplete" });
     expect(d.upload).not.toHaveBeenCalled();
+  });
+
+  it("surfaces a quota refusal instead of the generic upload error", async () => {
+    expect(
+      await submitImageGarden(
+        review(),
+        "Home",
+        "u1",
+        deps({ upload: vi.fn().mockRejectedValue(new UploadQuotaError()) as never }),
+      ),
+    ).toEqual({ ok: false, error: "uploadQuotaExceeded" });
   });
 
   it("maps upload failure, thrown create and server errors", async () => {

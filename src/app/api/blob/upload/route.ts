@@ -1,6 +1,8 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
-import { decideUpload, parseUploadPayload } from "@/lib/blob-upload";
+import { listAllBlobs, loadUserBackgroundReferences } from "@/lib/blob-housekeeping";
+import { BLOB_HOUSEKEEPING, decideBackgroundQuota } from "@/lib/blob-sweep";
+import { backgroundPathPrefix, decideUpload, parseUploadPayload } from "@/lib/blob-upload";
 import {
   AuthError,
   ForbiddenError,
@@ -8,6 +10,31 @@ import {
   requireGardenAccess,
   requireUser,
 } from "@/lib/guards";
+
+/** Message of the quota refusal; also the `errors.*` key the client can show. */
+const QUOTA_ERROR = "uploadQuotaExceeded";
+
+/**
+ * True when this user already holds too many (unreferenced) background files.
+ * Fails OPEN: if listing or the database is down, uploads must keep working;
+ * the quota is housekeeping, not a security control.
+ */
+async function backgroundQuotaExceeded(userId: string): Promise<boolean> {
+  try {
+    const prefix = backgroundPathPrefix(userId);
+    const [blobs, refs] = await Promise.all([
+      listAllBlobs(prefix, 5),
+      loadUserBackgroundReferences(prefix),
+    ]);
+    return !decideBackgroundQuota(blobs, refs, {
+      maxUnreferenced: BLOB_HOUSEKEEPING.maxUnreferencedBackgrounds,
+      maxTotal: BLOB_HOUSEKEEPING.maxTotalBackgrounds,
+    }).ok;
+  } catch (error) {
+    console.warn("[blob-upload] quota check skipped", error instanceof Error ? error.name : error);
+    return false;
+  }
+}
 
 /** GardenNotFoundError extends ForbiddenError, so it must be tested first. */
 function statusFor(error: unknown): number {
@@ -26,7 +53,7 @@ function statusFor(error: unknown): number {
  * `{kind:"background", gardenId?}`. The payload is untrusted: identity always
  * comes from the session.
  *
- * Status codes: 401 no session, 404 not a member (or unknown garden, never
+ * Status codes: 429 background quota (`uploadQuotaExceeded`), 401 no session, 404 not a member (or unknown garden, never
  * revealing which), 403 member without the role, 400 everything else. Bodies
  * stay the generic guard messages.
  */
@@ -53,6 +80,9 @@ export async function POST(request: Request): Promise<NextResponse> {
 
         const decision = decideUpload(payload, pathname, user.id);
         if (!decision.ok) throw new Error(`Upload rejected: ${decision.reason}`);
+        if (payload?.kind === "background" && (await backgroundQuotaExceeded(user.id))) {
+          throw new Error(QUOTA_ERROR);
+        }
         return decision.policy;
       },
     });
@@ -61,6 +91,9 @@ export async function POST(request: Request): Promise<NextResponse> {
   } catch (error) {
     // Only our own guard/validation errors are echoed; anything else (database,
     // blob SDK) gets a generic message so internals never reach the client.
+    if (error instanceof Error && error.message === QUOTA_ERROR) {
+      return NextResponse.json({ error: QUOTA_ERROR }, { status: 429 });
+    }
     const known =
       error instanceof ForbiddenError ||
       error instanceof AuthError ||
