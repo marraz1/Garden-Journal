@@ -149,25 +149,29 @@ export async function listPlanObjectFacts(
 
   const objectOfBed = new Map<string, string>();
   for (const b of bedRows) if (b.objectId) objectOfBed.set(b.id, b.objectId);
-  const owner = (objectId: string | null, bedId: string | null) =>
-    objectId ?? (bedId ? (objectOfBed.get(bedId) ?? null) : null);
+  // A row can link an object AND a bed row that belongs to another object; the
+  // object page matches either link (OR), so the row counts for each distinct owner.
+  const owners = (objectId: string | null, bedId: string | null): string[] => {
+    const viaBed = bedId ? (objectOfBed.get(bedId) ?? null) : null;
+    const ids = [objectId, viaBed].filter((x): x is string => !!x);
+    return [...new Set(ids)];
+  };
 
   const out: Record<string, ObjectFacts> = {};
   const facts = (id: string): ObjectFacts => (out[id] ??= { ...EMPTY_FACTS });
 
   for (const r of taskCounts) {
-    const id = owner(r.objectId, r.bedId);
-    if (id) facts(id).openTasks += r.n;
+    for (const id of owners(r.objectId, r.bedId)) facts(id).openTasks += r.n;
   }
   const kgByObject = new Map<string, Map<number, number>>();
   for (const r of logRows) {
-    const id = owner(r.objectId, r.bedId);
-    if (!id) continue;
-    facts(id).entries += r.n;
-    if (r.kg !== null && r.kg !== undefined) {
-      const years = kgByObject.get(id) ?? new Map<number, number>();
-      years.set(r.year, (years.get(r.year) ?? 0) + Number(r.kg));
-      kgByObject.set(id, years);
+    for (const id of owners(r.objectId, r.bedId)) {
+      facts(id).entries += r.n;
+      if (r.kg !== null && r.kg !== undefined) {
+        const years = kgByObject.get(id) ?? new Map<number, number>();
+        years.set(r.year, (years.get(r.year) ?? 0) + Number(r.kg));
+        kgByObject.set(id, years);
+      }
     }
   }
   for (const [id, years] of kgByObject) {
