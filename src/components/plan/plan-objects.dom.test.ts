@@ -245,6 +245,75 @@ describe("peek card", () => {
     expect(cls).not.toContain("bottom-0 ");
   });
 
+  it("pins the actions below a scrolling body and docks as a side column in short landscape", async () => {
+    await render(true);
+    await tap("tree1");
+    const c = card()!;
+    const body = q('[data-testid="plan-object-card-body"]')!;
+    const actions = q('[data-testid="plan-object-card-actions"]')!;
+    // Only the details scroll; the card itself does not, so the actions are never clipped.
+    expect(body.className).toContain("overflow-y-auto");
+    expect(body.contains(c.querySelector("dl"))).toBe(true);
+    expect(body.contains(actions)).toBe(false);
+    expect(actions.className).toContain("shrink-0");
+    expect(c.className).toContain("overflow-hidden");
+    expect(c.className).toContain("md:overflow-y-auto");
+    // Open, Edit and Move share one non-wrapping row on phones, 44px high each.
+    expect(actions.className.split(" ")).not.toContain("flex-wrap");
+    expect(actions.className).toContain("md:flex-wrap");
+    const targets = [...actions.querySelectorAll<HTMLElement>("a, button")];
+    expect(targets.map((e) => e.textContent)).toEqual(["Open", "Edit", "Move"]);
+    for (const el of targets) {
+      expect(el.className).toContain("h-11");
+      expect(el.className).toContain("whitespace-nowrap");
+      expect(el.className).toContain("text-base");
+    }
+    // Short landscape (phones on their side, below md): a right-hand column that leaves the
+    // map's left side and its handles free, like the draw chrome.
+    for (const k of [
+      "max-md:landscape-short:right-2",
+      "max-md:landscape-short:top-[7.5rem]",
+      "max-md:landscape-short:overflow-y-auto",
+      "max-md:landscape-short:bottom-10",
+      "max-md:landscape-short:max-h-none",
+      "max-md:landscape-short:w-[min(22rem,50%)]",
+    ])
+      expect(c.className).toContain(k);
+    // Docked below the one-row toolbar (4.5rem + 44px + gap), never inside it.
+    expect(c.className).not.toContain("landscape-short:top-[4.5rem]");
+    // Details scroll with the column there and the actions stick to its bottom edge.
+    expect(body.className).toContain("max-md:landscape-short:overflow-visible");
+    // Only on screens 360px tall or more: below that the column is ~80px, a pinned row would
+    // hide the title and Close, so the actions scroll with the content instead.
+    expect(actions.className).toContain(
+      "max-md:landscape-short:[@media(min-height:22.5rem)]:sticky",
+    );
+    expect(actions.className.split(" ")).not.toContain("max-md:landscape-short:sticky");
+    expect(actions.className).toContain("max-md:landscape-short:bottom-0");
+    // No icons on phones; they come back at md+ (old size-4).
+    for (const svg of actions.querySelectorAll("svg")) {
+      const cls = svg.getAttribute("class") ?? "";
+      expect(cls).toContain("max-md:hidden");
+      expect(cls).toContain("size-4");
+    }
+    expect(actions.querySelectorAll("svg").length).toBe(2);
+    // Phone-only compaction is scoped below md; md+ keeps wrap-friendly flex-1 buttons.
+    for (const el of targets) {
+      const t = el.className.split(" ");
+      expect(t).toContain("flex-1");
+      for (const k of ["max-md:min-w-0", "max-md:flex-auto", "max-md:gap-0", "max-md:px-1"])
+        expect(t).toContain(k);
+      for (const bare of ["min-w-0", "flex-auto", "gap-0", "px-1", "px-1.5"])
+        expect(t).not.toContain(bare);
+    }
+    expect(actions.className.split(" ")).toEqual(
+      expect.arrayContaining(["gap-1", "md:flex-wrap", "md:gap-2"]),
+    );
+    // The md+ side panel is unchanged.
+    for (const k of ["md:top-[7.5rem]", "md:right-16", "md:bottom-10", "md:max-h-none", "md:w-80"])
+      expect(c.className).toContain(k);
+  });
+
   it("closes with Escape (focus back on the object), the close button, and a tap on empty map", async () => {
     await render(true);
     await tap("tree1");

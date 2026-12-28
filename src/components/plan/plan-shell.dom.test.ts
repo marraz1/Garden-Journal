@@ -500,6 +500,27 @@ describe("desktop layout (v2-plan-Desktop, R6.8)", () => {
     expect(chips.className).toContain("[&::-webkit-scrollbar]:hidden");
   });
 
+  it("short landscape keeps the toolbar on one row and the controls left of a docked peek card", async () => {
+    await render({ kindCounts: { bed: 1, tree: 2 } });
+    const toggle = container.querySelector(
+      `[role=group][aria-label="${en.planShell.viewSwitch}"]`,
+    )!;
+    const chips = container.querySelector(`[role=group][aria-label="${en.planShell.filters}"]`)!;
+    expect(toggle.parentElement!.className).toContain("landscape-short:flex-nowrap");
+    for (const k of [
+      "landscape-short:order-none",
+      "landscape-short:w-auto",
+      "landscape-short:flex-1",
+    ])
+      expect(chips.className).toContain(k);
+    const controls = byLabel(en.planShell.zoomIn)!.parentElement!.className;
+    expect(controls).toContain("landscape-short:top-[8rem]");
+    expect(controls).toContain(
+      "max-md:landscape-short:group-has-[[data-testid=plan-object-card]]/plan:right-[calc(min(22rem,50%)+1rem)]",
+    );
+    expect(container.querySelector("[data-testid=plan-shell]")!.className).toContain("group/plan");
+  });
+
   it("map controls and list clear the single desktop row", async () => {
     await render({ kindCounts: { bed: 1 } });
     expect(byLabel(en.planShell.zoomIn)!.parentElement!.className).toContain("md:top-[8rem]");

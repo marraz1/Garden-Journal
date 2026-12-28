@@ -43,7 +43,10 @@ import { cn } from "@/lib/utils";
 import { visibleLabelIds, type LabelCandidate } from "@/lib/plan/label-declutter";
 import { usePlanLayer } from "./plan-layer-context";
 
-/** Minimum touch target for point objects (CLAUDE.md design rule). */
+/**
+ * Minimum touch target (CLAUDE.md design rule): points get a 44px button, and small areas
+ * get an invisible halo to the same size when tapped (see `hitTestObjects`).
+ */
 export const POINT_HIT_PX = 44;
 /** Finger slop when a tap is matched against thin or tiny shapes. */
 const TAP_SLOP_PX = 22;
@@ -514,7 +517,7 @@ export function PlanObjectLayer({
         onPlaceRef.current(x, y);
         return;
       }
-      const hit = hitTestObjects(objectsRef.current, x, y, TAP_SLOP_PX / tr.s);
+      const hit = hitTestObjects(objectsRef.current, x, y, TAP_SLOP_PX / tr.s, POINT_HIT_PX / tr.s);
       if (hit) onSelectRef.current?.(hit.id);
       else onClearRef.current?.();
     });
@@ -533,7 +536,7 @@ export function PlanObjectLayer({
       onPlaceRef.current(x, y);
       return;
     }
-    const hit = hitTestObjects(objectsRef.current, x, y, TAP_SLOP_PX / tr.s);
+    const hit = hitTestObjects(objectsRef.current, x, y, TAP_SLOP_PX / tr.s, POINT_HIT_PX / tr.s);
     if (hit) onSelectRef.current?.(hit.id);
     else onClearRef.current?.();
   };

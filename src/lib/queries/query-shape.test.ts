@@ -51,6 +51,7 @@ vi.mock("@/db", () => ({
 }));
 
 import { PgDialect } from "drizzle-orm/pg-core";
+import { requireGardenAccess } from "@/lib/guards";
 import { beds, plants } from "@/db/schema";
 import { listBedsWithPlants } from "./beds";
 import { listV1GridBeds } from "./v1-beds";
@@ -63,9 +64,20 @@ beforeEach(() => {
   h.queries = [];
   h.selects = 0;
   h.rows = [];
+  vi.mocked(requireGardenAccess).mockReset();
 });
 
 describe("listBedsWithPlants", () => {
+  it("authorises (view) before any query, and a non-member reads nothing", async () => {
+    await listBedsWithPlants("G1", "lt");
+    expect(requireGardenAccess).toHaveBeenCalledWith("G1", "view");
+
+    h.selects = 0;
+    vi.mocked(requireGardenAccess).mockRejectedValueOnce(new Error("Garden not found"));
+    await expect(listBedsWithPlants("G2", "lt")).rejects.toThrow("Garden not found");
+    expect(h.selects).toBe(0);
+  });
+
   it("excludes V2 bed detail rows from both the beds and the plants query", async () => {
     await listBedsWithPlants("G1", "lt");
     const [bedsQ, plantsQ] = h.queries;
@@ -107,5 +119,16 @@ describe("getGarden", () => {
     h.rows = [[]];
     h.selects = 0;
     expect(await getGarden("G2")).toBeNull();
+  });
+
+  it("authorises (view) before the query, and a non-member never reaches the row", async () => {
+    h.rows = [[{ id: "G1" }]];
+    await getGarden("G1");
+    expect(requireGardenAccess).toHaveBeenCalledWith("G1", "view");
+
+    h.selects = 0;
+    vi.mocked(requireGardenAccess).mockRejectedValueOnce(new Error("Garden not found"));
+    await expect(getGarden("G3")).rejects.toThrow("Garden not found");
+    expect(h.selects).toBe(0);
   });
 });

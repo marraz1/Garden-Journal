@@ -3,6 +3,7 @@ import { project } from "@/lib/boundary/screen";
 import { toLngLat } from "@/lib/geo";
 import type { Geometry } from "@/lib/validation";
 import {
+  areaHitReach,
   containsPoint,
   cssMatrix,
   inBounds,
@@ -264,6 +265,89 @@ describe("hit testing", () => {
   it("points win over the area beneath them", () => {
     const tree = obj("tree", "tree", { type: "point", x: 0, y: 0, r: 1 });
     expect(hitTestObjects([tree, bed], 0.2, 0.2, 0.1)?.id).toBe("tree");
+  });
+});
+
+describe("small area hit halo", () => {
+  // 3 px per metre (fit zoom on a phone): a 4x2 m bed is 12x6 px, so the halo
+  // must grow it to a 44px target.
+  const S = 3;
+  const TOL = 22 / S;
+  const MIN = 44 / S;
+  const bed = obj("bed", "bed", { type: "rect", x: 0, y: 0, w: 4, h: 2, rot: 0 });
+  const lawn = obj("lawn", "lawn", { type: "rect", x: 0, y: 0, w: 80, h: 80, rot: 0 });
+
+  it("reaches half the shortfall on each side, in metres", () => {
+    expect(areaHitReach(bed, MIN)).toBeCloseTo((MIN - 2) / 2, 6);
+    // 44px across on the narrow side after growing by the reach.
+    expect((2 + 2 * areaHitReach(bed, MIN)) * S).toBeCloseTo(44, 6);
+  });
+
+  it("adds nothing for big areas, lines, points, the lawn or when disabled", () => {
+    const big = obj("big", "bed", { type: "rect", x: 0, y: 0, w: 30, h: 30, rot: 0 });
+    expect(areaHitReach(big, MIN)).toBe(0);
+    expect(areaHitReach(lawn, MIN)).toBe(0);
+    expect(areaHitReach(bed, 0)).toBe(0);
+    const hedge = obj("h", "hedge", {
+      type: "line",
+      points: [
+        [0, 0],
+        [10, 0],
+      ],
+    });
+    expect(areaHitReach(hedge, MIN)).toBe(0);
+    expect(areaHitReach(obj("p", "tree", { type: "point", x: 0, y: 0 }), MIN)).toBe(0);
+  });
+
+  it("selects a tiny bed from a tap that misses it by finger distance", () => {
+    // 15 px (5 m) beside the 4 m wide bed: a miss without the halo.
+    expect(hitTestObjects([bed], 7, 0, TOL)).toBeNull();
+    expect(hitTestObjects([bed], 7, 0, TOL, MIN)?.id).toBe("bed");
+    // The halo is bounded: 30 px away is still empty ground.
+    expect(hitTestObjects([bed], 12, 0, TOL, MIN)).toBeNull();
+    expect(hitTestObjects([bed], 0, 8, TOL, MIN)).toBeNull();
+  });
+
+  it("works for polygons and rotated rects", () => {
+    const poly = obj("poly", "bed", {
+      type: "polygon",
+      points: [
+        [0, 0],
+        [4, 0],
+        [4, 2],
+        [0, 2],
+      ],
+    });
+    expect(hitTestObjects([poly], 8, 1, TOL, MIN)?.id).toBe("poly");
+    const rot = obj("rot", "bed", { type: "rect", x: 0, y: 0, w: 4, h: 2, rot: 90 });
+    expect(hitTestObjects([rot], 0, 7, TOL, MIN)?.id).toBe("rot");
+    expect(hitTestObjects([rot], 9, 0, TOL, MIN)).toBeNull();
+  });
+
+  it("beats the lawn behind it, but never a point or a neighbouring bed under the finger", () => {
+    expect(hitTestObjects([lawn, bed], 7, 0, TOL, MIN)?.id).toBe("bed");
+    // Without the option the lawn would take this tap.
+    expect(hitTestObjects([lawn, bed], 7, 0, TOL)?.id).toBe("lawn");
+    const tree = obj("tree", "tree", { type: "point", x: 6, y: 0, r: 0.5 });
+    expect(hitTestObjects([lawn, bed, tree], 6, 0, TOL, MIN)?.id).toBe("tree");
+    const next = obj("next", "bed", { type: "rect", x: 8, y: 0, w: 4, h: 2, rot: 0 });
+    // Inside `next`, though also within `bed`'s halo.
+    expect(hitTestObjects([bed, next], 7, 0, TOL, MIN)?.id).toBe("next");
+  });
+
+  it("picks the nearest outline when halos overlap, whatever the paint order", () => {
+    // Smaller areas paint later (on top). `bed` (small, on top) is 1.5 m from the tap;
+    // `wide` (bigger, lower) is 3.5 m away yet its halo reaches too, and it comes last in the
+    // top-down scan, so only the nearest-outline rule keeps the tap on `bed`.
+    const wide = obj("wide", "bed", { type: "rect", x: 10, y: 0, w: 6, h: 3, rot: 0 });
+    expect(areaHitReach(wide, MIN)).toBeGreaterThan(3.5);
+    expect(hitTestObjects([wide, bed], 3.5, 0, TOL, MIN)?.id).toBe("bed");
+    // Mirror: nearer to the lower, bigger one.
+    expect(hitTestObjects([wide, bed], 6.2, 0, TOL, MIN)?.id).toBe("wide");
+  });
+
+  it("leaves a tap on empty background alone", () => {
+    expect(hitTestObjects([lawn, bed], 200, 200, TOL, MIN)).toBeNull();
   });
 });
 
