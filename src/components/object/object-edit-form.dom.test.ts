@@ -142,6 +142,15 @@ describe("ObjectEditForm", () => {
     expect(host.textContent).toContain("Diameter must be between 0.1 and 50 m");
   });
 
+  it("rejects a blank diameter instead of silently keeping the old one", async () => {
+    await mount();
+    await type(input("Diameter"), "");
+    await submit();
+    expect(h.update).not.toHaveBeenCalled();
+    expect(input("Diameter").getAttribute("aria-invalid")).toBe("true");
+    expect(host.textContent).toContain("Enter a number, e.g. 2.5");
+  });
+
   it("keeps the form state and shows the server error on failure", async () => {
     h.update.mockResolvedValue({ ok: false, error: "objectInvalid" });
     await mount();
