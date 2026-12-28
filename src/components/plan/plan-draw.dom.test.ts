@@ -645,6 +645,16 @@ describe("small screens and the aim mark", () => {
     expect(q('[data-testid="draw-sheet"]')!.className).toContain("landscape-short:flex-1");
   });
 
+  it("gives the Length/Width inputs the row width they need for 44 px at 568x320 (#227)", async () => {
+    await render({ start: { type: "draw", kind: "bed" } });
+    // No body side padding and no gap between the two fields in the column: ~8 px more row width.
+    expect(q('[data-testid="draw-sheet-body"]')!.className.split(/\s+/)).toContain(
+      "landscape-short:px-0",
+    );
+    const row = q('[data-testid="draw-sheet-body"] .flex.gap-3')!;
+    expect(row.className).toContain("landscape-short:gap-0");
+  });
+
   it("lets the action row wrap in the docked column so Save never leaves it (lt Path/Pond) and keeps a field visible (#217)", async () => {
     await render({ start: { type: "draw", kind: "path" } });
     const actions = q('[data-testid="draw-actions"]')!;
@@ -673,14 +683,16 @@ describe("small screens and the aim mark", () => {
     // Height budget at 667x375 (column 183 px): bar 52 + gap 4 + sheet; actions 53; body p-1 -> ~66 px for
     // one 44 px field row plus a 20 px label. Stacked rows (2 x 68) could never fit.
     expect(row.className).not.toContain("landscape-short:flex-col");
-    expect(row.className).toContain("landscape-short:gap-1");
+    expect(row.className).toContain("landscape-short:gap-0");
     expect(row.children.length).toBe(2);
     expect(row.firstElementChild!.querySelector("label")!.className).toContain(
       "landscape-short:leading-5",
     );
     // #227: body is 4 + 20 + 44 + 4 = 72 px at 667x375 with py-1; py-0.5 makes it 68 so no 2 px scrollbar.
     expect(q('[data-testid="draw-sheet-body"]')!.className).toContain("landscape-short:py-0.5");
-    expect(q('[data-testid="draw-sheet-body"]')!.className).toContain("landscape-short:px-0.5");
+    expect(q('[data-testid="draw-sheet-body"]')!.className.split(/\s+/)).toContain(
+      "landscape-short:px-0",
+    );
     expect(q('[data-testid="draw-actions"]')!.className).toContain("landscape-short:p-1");
     // #227: at 568x320 (column 284 px) the number input must be >= 44 px: no gaps around it, 2 px side padding.
     expect(q("input")!.parentElement!.className).toContain("landscape-short:gap-0");

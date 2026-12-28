@@ -266,7 +266,7 @@ export function PlanDraw({
           {/* Only this part scrolls: the action row below is always on screen. */}
           <div
             data-testid="draw-sheet-body"
-            className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-3 pb-1 landscape-short:gap-1 landscape-short:px-0.5 landscape-short:py-0.5"
+            className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-3 pb-1 landscape-short:gap-1 landscape-short:px-0 landscape-short:py-0.5"
           >
             {!problem && (
               <p
@@ -330,7 +330,7 @@ export function PlanDraw({
             )}
 
             {isRect && draft.rect && (
-              <div className="flex gap-3 landscape-short:gap-1">
+              <div className="flex gap-3 landscape-short:gap-0">
                 <SideField
                   label={t("length")}
                   value={draft.rect.w}
