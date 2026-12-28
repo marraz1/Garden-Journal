@@ -657,6 +657,7 @@
     "tooLong": "Per ilgas tekstas",
     "invalidDate": "Neteisinga data",
     "uploadFailed": "Nepavyko įkelti nuotraukos",
+    "uploadQuotaExceeded": "Jūsų paskyroje saugoma per daug nepanaudotų fono paveikslų. Užbaikite kuriamą sodą arba kreipkitės į savininką, kad nereikalingi būtų pašalinti.",
     "imageUnreadable": "Nepavyko nuskaityti paveikslėlio. Pasirinkite JPEG, PNG arba WebP failą.",
     "imageTooSmall": "Paveikslėlis per mažas. Reikia bent 64 px iš kiekvienos pusės.",
     "imageTooLarge": "Paveikslėlis per didelis, net sumažinus. Pasirinkite mažesnį failą.",

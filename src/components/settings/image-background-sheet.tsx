@@ -9,6 +9,7 @@ import { ImageStep } from "@/components/image-wizard/image-step";
 import { ScaleStep } from "@/components/image-wizard/scale-step";
 import { Button } from "@/components/ui/button";
 import { uploadBackgroundImage } from "@/lib/background-upload";
+import { uploadErrorKey } from "@/lib/upload-errors";
 import type { LngLat } from "@/lib/geo";
 import {
   backgroundPayload,
@@ -236,8 +237,8 @@ export function ImageBackgroundSheet({
             const up = await uploadBackgroundImage(picked, { userId, gardenId });
             file = { url: up.url, pathname: up.pathname };
             setUploaded(file);
-          } catch {
-            setError("uploadFailed");
+          } catch (uploadError) {
+            setError(uploadErrorKey(uploadError));
             return;
           }
         }

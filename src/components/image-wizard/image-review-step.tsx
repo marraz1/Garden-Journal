@@ -32,6 +32,7 @@ const SHOWN_ERRORS = new Set([
   "boundaryTooFar",
   "ringOutsideImage",
   "backgroundUrlInvalid",
+  "uploadQuotaExceeded",
   "backgroundScaleInvalid",
   "required",
   "tooLong",

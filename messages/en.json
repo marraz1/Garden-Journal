@@ -657,6 +657,7 @@
     "tooLong": "Text is too long",
     "invalidDate": "Invalid date",
     "uploadFailed": "Photo upload failed",
+    "uploadQuotaExceeded": "Too many unused background pictures are stored for your account. Finish the garden you are creating, or contact the owner to have the unused ones removed.",
     "imageUnreadable": "The image could not be read. Choose a JPEG, PNG or WebP file.",
     "imageTooSmall": "The image is too small. It needs at least 64 px on each side.",
     "imageTooLarge": "The image is still too large after shrinking. Choose a smaller file.",

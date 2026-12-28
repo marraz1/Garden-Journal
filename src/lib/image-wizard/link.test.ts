@@ -1,3 +1,4 @@
+import { UploadQuotaError } from "@/lib/upload-errors";
 import { describe, expect, it, vi } from "vitest";
 import { atOutline, run } from "./fixtures";
 import {
@@ -77,6 +78,16 @@ describe("submitLink", () => {
     const s = { ...state(), uploaded: up };
     await submitLink(s, p, "u", d);
     expect(d.upload).not.toHaveBeenCalled();
+  });
+  it("surfaces a quota refusal instead of the generic upload error", async () => {
+    expect(
+      await submitLink(
+        state(),
+        p,
+        "u",
+        deps({ upload: vi.fn().mockRejectedValue(new UploadQuotaError()) }),
+      ),
+    ).toEqual({ ok: false, error: "uploadQuotaExceeded" });
   });
   it("maps upload failure, action failure and a throw", async () => {
     expect(
