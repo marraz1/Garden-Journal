@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BLOB_HOUSEKEEPING,
+  applyCommand,
   checkApplyGuards,
   decideBackgroundQuota,
   hostOf,
@@ -119,6 +120,7 @@ describe("BLOB_HOUSEKEEPING defaults", () => {
       maxDelete: 100,
       prefixes: ["backgrounds/", "gardens/"],
       confirmHost: null,
+      confirmStore: null,
       allowYoung: false,
       forceRatio: false,
     });
@@ -143,10 +145,25 @@ describe("parseSweepArgs", () => {
     expect(() => parseSweepArgs(["--max-delete"])).toThrow();
     expect(() => parseSweepArgs(["--nope"])).toThrow("Unknown");
   });
-  it("reads --apply, --confirm-host and --force-ratio", () => {
+  it("reads --apply, --confirm-host, --confirm-store and --force-ratio", () => {
     expect(
-      parseSweepArgs(["--apply", "--confirm-host", "db.example", "--force-ratio"]),
-    ).toMatchObject({ apply: true, confirmHost: "db.example", forceRatio: true });
+      parseSweepArgs([
+        "--apply",
+        "--confirm-host",
+        "db.example",
+        "--confirm-store",
+        "store.example",
+        "--force-ratio",
+      ]),
+    ).toMatchObject({
+      apply: true,
+      confirmHost: "db.example",
+      confirmStore: "store.example",
+      forceRatio: true,
+    });
+  });
+  it("rejects --confirm-store without a value", () => {
+    expect(() => parseSweepArgs(["--confirm-store"])).toThrow("--confirm-store");
   });
 });
 
@@ -166,7 +183,13 @@ describe("checkApplyGuards", () => {
     toDelete: Array.from({ length: orphans }, (_, i) => blob(`a/${i}.jpg`, 99)),
     skippedByCap: 0,
   });
-  const ok = { dbHost: "h", confirmHost: "h", forceRatio: false };
+  const ok = {
+    dbHost: "h",
+    confirmHost: "h",
+    storeHost: "s",
+    confirmStore: "s",
+    forceRatio: false,
+  };
 
   it("passes a plausible plan with the matching host", () => {
     expect(checkApplyGuards({ ...ok, plan: plan(100, 80, 10) })).toEqual({ ok: true });
@@ -177,6 +200,31 @@ describe("checkApplyGuards", () => {
       false,
     );
     expect(checkApplyGuards({ ...ok, dbHost: null, plan: plan(100, 80, 10) }).ok).toBe(false);
+  });
+  it("refuses when the database host cannot be determined, even if confirmHost is also null", () => {
+    // null === null must not count as a match.
+    const r = checkApplyGuards({ ...ok, dbHost: null, confirmHost: null, plan: plan(100, 80, 10) });
+    expect(r).toEqual({ ok: false, reason: "cannot determine the database host" });
+  });
+  it("requires --confirm-store to match the Blob store host", () => {
+    const p = plan(100, 80, 10);
+    expect(checkApplyGuards({ ...ok, confirmStore: null, plan: p }).ok).toBe(false);
+    expect(checkApplyGuards({ ...ok, confirmStore: "other", plan: p }).ok).toBe(false);
+    expect(checkApplyGuards({ ...ok, confirmStore: "S", plan: p }).ok).toBe(false);
+  });
+  it("refuses when the Blob store host cannot be determined, even if confirmStore is also null", () => {
+    const r = checkApplyGuards({
+      ...ok,
+      storeHost: null,
+      confirmStore: null,
+      plan: plan(100, 80, 10),
+    });
+    expect(r).toEqual({ ok: false, reason: "cannot determine the Blob store host" });
+  });
+  it("--force-ratio does not waive the store confirmation", () => {
+    expect(
+      checkApplyGuards({ ...ok, forceRatio: true, confirmStore: null, plan: plan(100, 80, 10) }).ok,
+    ).toBe(false);
   });
   it("refuses when nothing is referenced", () => {
     expect(checkApplyGuards({ ...ok, plan: plan(10, 0, 5) }).ok).toBe(false);
@@ -201,5 +249,17 @@ describe("checkApplyGuards", () => {
     expect(checkApplyGuards({ ...ok, forceRatio: true, confirmHost: "x", plan: bad }).ok).toBe(
       false,
     );
+  });
+});
+
+describe("applyCommand", () => {
+  it("prints the exact command with both hosts", () => {
+    expect(applyCommand("db.example", "store.example")).toBe(
+      "npm run blobs:sweep -- --apply --confirm-host db.example --confirm-store store.example",
+    );
+  });
+  it("is null when either host is unknown", () => {
+    expect(applyCommand(null, "s")).toBeNull();
+    expect(applyCommand("d", null)).toBeNull();
   });
 });

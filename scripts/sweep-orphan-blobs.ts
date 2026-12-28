@@ -2,12 +2,13 @@
  * Manual orphan sweeper: `npm run blobs:sweep [-- flags]`.
  *
  * DRY-RUN BY DEFAULT: prints what it would delete and deletes nothing. Only
- * `--apply` deletes, and only with `--confirm-host <db-host>` matching the
- * database in use. Never deletes a blob that the database references or that
+ * `--apply` deletes, and only with `--confirm-host <db-host>` and
+ * `--confirm-store <blob-store-host>` matching the printed hosts. Never deletes a blob that the database references or that
  * is younger than the threshold; at most `--max-delete` blobs per run.
  *
  *   --apply                 actually delete
  *   --confirm-host H        required with --apply; must equal the printed DB host
+ *   --confirm-store S       required with --apply; must equal the printed blob store host
  *   --min-age-hours N       age threshold (default 24, floor 1)
  *   --allow-young           allow --min-age-hours below 1 (DANGEROUS)
  *   --max-delete N          hard cap per run (default 100)
@@ -20,6 +21,7 @@
  */
 import { del } from "@vercel/blob";
 import {
+  applyCommand,
   checkApplyGuards,
   hostOf,
   parseSweepArgs,
@@ -60,13 +62,17 @@ async function main() {
   for (const b of plan.toDelete) console.log(`  ${b.pathname}  (${b.uploadedAt.toISOString()})`);
 
   if (!opts.apply || plan.toDelete.length === 0) {
-    if (!opts.apply && plan.toDelete.length > 0)
-      console.log(`Re-run with --apply --confirm-host ${dbHost} to delete these.`);
+    const cmd = applyCommand(dbHost, storeHost);
+    if (!opts.apply && plan.toDelete.length > 0 && cmd) {
+      console.log(`To delete these (after reading the list), run: ${cmd}`);
+    }
     return;
   }
   const guard = checkApplyGuards({
     dbHost,
     confirmHost: opts.confirmHost,
+    storeHost,
+    confirmStore: opts.confirmStore,
     plan,
     forceRatio: opts.forceRatio,
   });

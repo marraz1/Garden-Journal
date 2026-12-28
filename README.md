@@ -143,8 +143,10 @@ wizards and replaced backgrounds leave unreferenced files in Vercel Blob.
   `--min-age-hours N` (default 24; below 1 needs `--allow-young`, which risks
   deleting uploads in flight), `--max-delete N` (hard cap per run, default 100),
   `--prefix backgrounds/` or `--prefix gardens/` (no other prefix is accepted).
-- `--apply` deletes for real and additionally needs `--confirm-host <db-host>`,
-  the exact database host the dry run printed. Run it only deliberately, against
+- `--apply` deletes for real and additionally needs `--confirm-host <db-host>`
+  and `--confirm-store <blob-store-host>`, the exact hosts the dry run printed
+  (it prints the full command to run). Both must match, so the database/store
+  pairing has been read, not assumed. Run it only deliberately, against
   the store you mean, and always run the dry run first and read the list, on
   production especially (the script uses the `DATABASE_URL` and
   `BLOB_READ_WRITE_TOKEN` of your `.env.local`; a dev database with the
