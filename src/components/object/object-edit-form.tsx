@@ -122,7 +122,9 @@ export function ObjectEditForm({
     }
     if (hasDiameter) {
       const d = parseDiameter(diameter);
-      if (d.ok) diameterValue = d.value;
+      // A stored point always has a size: clearing the field is an error, not "keep the old one".
+      if (d.ok && d.value === null && data.diameterM !== "") found.diameter = "invalid";
+      else if (d.ok) diameterValue = d.value;
       else found.diameter = d.error;
     }
     return { errors: found, year: yearValue, diameter: diameterValue };
