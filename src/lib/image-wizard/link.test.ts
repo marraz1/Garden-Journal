@@ -42,6 +42,13 @@ describe("initialPlacement", () => {
 });
 
 describe("bedsFitPicture", () => {
+  it("D2: does not require the block to lie inside the plot outline", () => {
+    const p = initialPlacement(state(), grid)!;
+    // A 1.5x larger cell and an offset past the outline's edge still count as
+    // fitting while the picture contains every bed (owner decision, #136 D2).
+    expect(bedsFitPicture(state(), beds, grid, { ...p, cellM: p.cellM * 1.5 })).toBe(true);
+    expect(bedsFitPicture(state(), beds, grid, { ...p, offset: { x: 8, y: 0 } })).toBe(true);
+  });
   it("fails when a bed would leave the picture", () => {
     const p = initialPlacement(state(), grid)!;
     expect(bedsFitPicture(state(), beds, grid, { ...p, offset: { x: 24, y: 0 } })).toBe(false);
