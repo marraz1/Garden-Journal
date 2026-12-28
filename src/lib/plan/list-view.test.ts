@@ -24,6 +24,7 @@ describe("normalizeSearch", () => {
   it("folds Lithuanian diacritics and case", () => {
     expect(normalizeSearch("  ĄČĘĖĮŠŲŪŽ  ąžuolas ")).toBe("aceeisuuz azuolas");
     expect(normalizeSearch("Obelis")).toBe("obelis");
+    expect(normalizeSearch("Straße Łódź Đorđe Ørsted")).toBe("strasse lodz dorde orsted");
   });
 });
 
