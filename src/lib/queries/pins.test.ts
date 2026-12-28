@@ -53,6 +53,18 @@ beforeEach(() => {
 });
 
 describe("listProgress pins every join to the garden", () => {
+  it("pins the garden_object join (name never leaks across gardens)", async () => {
+    await listProgress("G1", "lt");
+    const [main] = reading(progressLogs);
+    const objOn = sql(
+      main.joins.find((j) => getTableName(j.table as never) === "garden_object")!.on,
+    );
+    expect(objOn.sql).toBe(
+      '("garden_object"."id" = "progress_log"."object_id" and "garden_object"."garden_id" = $1)',
+    );
+    expect(objOn.params).toEqual(["G1"]);
+  });
+
   it("pins beds and plants (via its bed or its object)", async () => {
     await listProgress("G1", "lt");
     const [main] = reading(progressLogs);

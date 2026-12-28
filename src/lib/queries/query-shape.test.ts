@@ -53,6 +53,7 @@ vi.mock("@/db", () => ({
 import { PgDialect } from "drizzle-orm/pg-core";
 import { beds, plants } from "@/db/schema";
 import { listBedsWithPlants } from "./beds";
+import { listV1GridBeds } from "./v1-beds";
 import { getGarden } from "./members";
 import { listPlanObjectInfo } from "./plan-objects";
 
@@ -73,6 +74,17 @@ describe("listBedsWithPlants", () => {
     expect(sql(bedsQ.where).params).toEqual(["G1"]);
     expect(plantsQ.table).toBe(plants);
     expect(sql(plantsQ.where).sql).toMatch(/"bed"\."object_id" is null/i);
+  });
+});
+
+describe("listV1GridBeds", () => {
+  it("lists only this garden's V1 grid beds (object_id is null), never V2 bed detail rows", async () => {
+    await listV1GridBeds("G1");
+    const [q] = h.queries;
+    expect(q.table).toBe(beds);
+    expect(sql(q.where).sql).toMatch(/"garden_id" = \$1/);
+    expect(sql(q.where).sql).toMatch(/"object_id" is null/i);
+    expect(sql(q.where).params).toEqual(["G1"]);
   });
 });
 
