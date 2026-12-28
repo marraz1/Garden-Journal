@@ -75,14 +75,20 @@ function makeCamera(withCount: boolean) {
   let count = 0;
   const subs = new Set<() => void>();
   const calls = { panTo: 0, setZoom: 0 };
+  const draftOpen: Array<{ open: boolean; free: unknown }> = [];
   let frozen = false;
   const cam: PlanCamera & {
     calls: typeof calls;
+    draftOpen: typeof draftOpen;
     freeze(): void;
     user(): void;
     local(): [number, number];
   } = {
     calls,
+    draftOpen,
+    setDraftOpen(open, free) {
+      draftOpen.push({ open, free });
+    },
     getCenter() {
       const [lng, lat] = toLngLat([cx, cy], { lat: 0, lng: 0 });
       return { lat, lng };
@@ -230,6 +236,39 @@ async function boxNow() {
     right: sx + (g.w * s) / 2 + HANDLE,
   };
 }
+
+describe("the camera is told a draft is open (#223)", () => {
+  it("opens the relaxed clamp with the measured free area, and closes it when the draft ends", async () => {
+    pic = { widthM: 1000, heightM: 1000 };
+    chromeRects = chrome();
+    await act(async () => root.render(createElement(Harness)));
+    const last = fake.draftOpen.at(-1)!;
+    expect(last.open).toBe(true);
+    expect(last.free).toEqual({ top: FREE_TOP, bottom: FREE_BOTTOM });
+    await act(async () => setModeOut(null));
+    expect(fake.draftOpen.at(-1)!.open).toBe(false);
+  });
+
+  it("lets the automatic reveal use the relaxed bounds: a tiny picture's handles reach the free area", async () => {
+    // 20 x 12 m at 3 px/m is 60 x 36 px around y = 333, below the free area (170..290): only a
+    // centre outside the picture brings the rectangle and its handles up into it.
+    pic = { widthM: 20, heightM: 12 };
+    chromeRects = chrome();
+    await act(async () => root.render(createElement(Harness)));
+    expect(fake.calls.panTo).toBeGreaterThan(0);
+    const b = await boxNow();
+    expect(b.top).toBeGreaterThanOrEqual(FREE_TOP - 0.01);
+    expect(b.bottom).toBeLessThanOrEqual(FREE_BOTTOM + 0.01);
+  });
+
+  it("never opens it while only browsing", async () => {
+    pic = { widthM: 1000, heightM: 1000 };
+    await act(async () => root.render(createElement(Harness)));
+    await act(async () => setModeOut(null));
+    expect(fake.draftOpen.every((c) => !c.open || c.free !== undefined)).toBe(true);
+    expect(fake.draftOpen.at(-1)!.open).toBe(false);
+  });
+});
 
 describe("the camera follows an untouched new rectangle (#211)", () => {
   // 100 x 50 m at 3 px/m: the picture covers screen y 258..408, mostly behind the sheet (290+), and

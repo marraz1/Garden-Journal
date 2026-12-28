@@ -8,6 +8,8 @@
  * The camera is free to move, so it is moved instead. Pure: no DOM, no camera.
  */
 
+import { centreBoundsAtScale } from "@/lib/plan/image-camera";
+
 /** A corner handle's touch zone is 44 px square, centred on the corner: this far past it. */
 export const HANDLE_REACH_PX = 22;
 /** Zooming out never shrinks the rectangle's shorter side below one handle zone. */
@@ -92,6 +94,12 @@ export interface RevealInput {
   span: Span | null;
   /** The picture's half extents: the camera centre cannot leave it. */
   picture?: { halfW: number; halfH: number };
+  /**
+   * A draft is open: the centre may leave the picture as far as the camera allows then
+   * ({@link centreBoundsAtScale}), so handles near its edge can be brought clear of the chrome.
+   * Absent or false: the strict picture bounds.
+   */
+  draftOpen?: boolean;
 }
 
 export interface RevealTarget {
@@ -168,8 +176,13 @@ export function revealRect(input: RevealInput): RevealTarget | null {
   let cx = centre[0] - dx / s;
   let cy = centre[1] + dy / s;
   if (picture) {
-    cx = clamp(cx, -picture.halfW, picture.halfW);
-    cy = clamp(cy, -picture.halfH, picture.halfH);
+    const b = centreBoundsAtScale(picture.halfW * 2, picture.halfH * 2, s, {
+      vp,
+      draftOpen: input.draftOpen === true,
+      free: input.span,
+    });
+    cx = clamp(cx, b.minX, b.maxX);
+    cy = clamp(cy, b.minY, b.maxY);
   }
   const moved = Math.hypot((cx - centre[0]) * s, (cy - centre[1]) * s) >= EPS_PX;
   if (!moved && Math.abs(nextZoom - zoom) < 1e-6) return null;
