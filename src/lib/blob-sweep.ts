@@ -33,6 +33,7 @@ export interface SweepOptions {
   maxDelete: number;
   prefixes: string[];
   confirmHost: string | null;
+  confirmStore: string | null;
   allowYoung: boolean;
   forceRatio: boolean;
 }
@@ -45,6 +46,7 @@ export function parseSweepArgs(argv: readonly string[]): SweepOptions {
     maxDelete: BLOB_HOUSEKEEPING.maxDeletesPerRun,
     prefixes: [],
     confirmHost: null,
+    confirmStore: null,
     allowYoung: false,
     forceRatio: false,
   };
@@ -66,6 +68,10 @@ export function parseSweepArgs(argv: readonly string[]): SweepOptions {
       const v = argv[++i];
       if (!v) throw new Error("--confirm-host needs the database host");
       opts.confirmHost = v;
+    } else if (a === "--confirm-store") {
+      const v = argv[++i];
+      if (!v) throw new Error("--confirm-store needs the Blob store host");
+      opts.confirmStore = v;
     } else if (a === "--prefix") {
       const p = argv[++i];
       if (!p || !SWEEP_PREFIXES.includes(p)) {
@@ -92,23 +98,39 @@ export function hostOf(url: string): string | null {
   }
 }
 
+/** The exact command the dry run prints; null when either host is unknown. */
+export function applyCommand(dbHost: string | null, storeHost: string | null): string | null {
+  if (!dbHost || !storeHost) return null;
+  return `npm run blobs:sweep -- --apply --confirm-host ${dbHost} --confirm-store ${storeHost}`;
+}
+
 export type ApplyGuard = { ok: true } | { ok: false; reason: string };
 
 /**
  * Last checks before anything is deleted. Layered on purpose: the operator must
- * type the DB host (catches a dev DB pointed at the production store), and the
- * plan must look like a store this database actually describes.
+ * type both the DB host and the Blob store host (so the pairing is read, not
+ * assumed), and the plan must look like a store this database actually
+ * describes.
  */
 export function checkApplyGuards(input: {
   dbHost: string | null;
   confirmHost: string | null;
+  storeHost: string | null;
+  confirmStore: string | null;
   plan: Pick<SweepPlan, "scanned" | "referenced" | "toDelete" | "skippedByCap">;
   forceRatio: boolean;
 }): ApplyGuard {
-  const { dbHost, confirmHost, plan, forceRatio } = input;
+  const { dbHost, confirmHost, storeHost, confirmStore, plan, forceRatio } = input;
   if (!dbHost) return { ok: false, reason: "cannot determine the database host" };
   if (confirmHost !== dbHost) {
     return { ok: false, reason: `--apply needs --confirm-host ${dbHost} (matching the database)` };
+  }
+  if (!storeHost) return { ok: false, reason: "cannot determine the Blob store host" };
+  if (confirmStore !== storeHost) {
+    return {
+      ok: false,
+      reason: `--apply needs --confirm-store ${storeHost} (matching the Blob store being swept)`,
+    };
   }
   if (plan.referenced === 0) {
     return { ok: false, reason: "the database references no blobs at all (wrong branch?)" };
