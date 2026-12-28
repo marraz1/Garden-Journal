@@ -219,6 +219,17 @@ describe("ObjectPicker", () => {
     expect(onChange).toHaveBeenCalledWith("b1");
   });
 
+  it("loads once and reopens from the cached data", async () => {
+    await render();
+    await open();
+    expect(h.load).toHaveBeenCalledTimes(1);
+    await key("Escape");
+    expect(q('[role="dialog"]')).toBeNull();
+    await open();
+    expect(q('[role="option"]')).not.toBeNull();
+    expect(h.load).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the selected object's name on the trigger and can clear it", async () => {
     await render({ value: "t2" });
     expect(h.load).toHaveBeenCalledTimes(1);
