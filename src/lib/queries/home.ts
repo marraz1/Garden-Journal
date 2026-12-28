@@ -50,7 +50,7 @@ export async function getHomeData(gardenId: string, locale: string): Promise<Hom
   const today = todayInAppZone();
   const catalogName = locale === "en" ? plantCatalog.nameEn : plantCatalog.nameLt;
 
-  const [garden, objects, taskRows, plantRows, treeRows] = await Promise.all([
+  const [garden, objects, taskRows, plantRows, datedObjectRows, treeRows] = await Promise.all([
     getGarden(gardenId),
     listPlanObjects(gardenId),
 
@@ -106,6 +106,23 @@ export async function getHomeData(gardenId: string, locale: string): Promise<Hom
       .orderBy(asc(plants.expectedHarvestDate))
       .limit(8),
 
+    // Every object that has a dated plant, uncapped by the display limit above, so a
+    // tree whose own plant falls outside the top 8 is not also listed by its season.
+    db
+      .selectDistinct({ objectId: plants.objectId })
+      .from(plants)
+      .innerJoin(
+        gardenObjects,
+        and(eq(gardenObjects.id, plants.objectId), eq(gardenObjects.gardenId, gardenId)),
+      )
+      .where(
+        and(
+          ne(plants.status, "removed"),
+          isNotNull(plants.expectedHarvestDate),
+          gte(plants.expectedHarvestDate, today),
+        ),
+      ),
+
     // Trees and shrubs carry no harvest date; their catalog season stands in.
     db
       .select({
@@ -139,7 +156,7 @@ export async function getHomeData(gardenId: string, locale: string): Promise<Hom
       : null;
 
   // A tree that already has a dated plant on it is listed once, by that date.
-  const datedObjects = new Set(plantRows.flatMap((p) => (p.objectId ? [p.objectId] : [])));
+  const datedObjects = new Set(datedObjectRows.flatMap((p) => (p.objectId ? [p.objectId] : [])));
   const harvest = mergeHarvests([
     ...plantRows.map((p): HarvestItem => {
       const date = p.date!;
@@ -170,7 +187,27 @@ export async function getHomeData(gardenId: string, locale: string): Promise<Hom
     }),
   ]);
 
-  // Legacy plant-only links are not resolved here: Home shows the bed, like the tasks page does.
+  // Legacy plant links: only tasks with no object and no bed fall back to the plant,
+  // like the tasks page. The plant is reached through THIS garden's bed only.
+  const plantIds = [
+    ...new Set(
+      taskRows.flatMap((r) => (r.plantId && !r.objectKind && !r.bedName ? [r.plantId] : [])),
+    ),
+  ];
+  const plantNames = new Map<string, string>();
+  if (plantIds.length > 0) {
+    const legacy = await db
+      .select({ id: plants.id, catalogName, freeformName: plants.freeformName })
+      .from(plants)
+      .innerJoin(beds, and(eq(beds.id, plants.bedId), eq(beds.gardenId, gardenId)))
+      .leftJoin(plantCatalog, eq(plantCatalog.id, plants.catalogId))
+      .where(inArray(plants.id, plantIds));
+    for (const p of legacy) {
+      const name = p.catalogName ?? p.freeformName;
+      if (name) plantNames.set(p.id, name);
+    }
+  }
+
   const todayTasks = taskRows.map((r): HomeTask => ({
     id: r.id,
     title: r.title,
@@ -180,7 +217,7 @@ export async function getHomeData(gardenId: string, locale: string): Promise<Hom
       objectName: r.objectName,
       objectCatalogName: r.objectCatalogName,
       bedName: r.bedName,
-      plantName: null,
+      plantName: r.plantId ? (plantNames.get(r.plantId) ?? null) : null,
     }),
   }));
 
