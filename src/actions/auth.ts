@@ -1,6 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -22,16 +21,9 @@ import {
 } from "@/lib/validation";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 import { localizedPath } from "@/i18n/paths";
+import { resolveAppUrl } from "@/lib/app-url";
 
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
-
-async function appBaseUrl(): Promise<string> {
-  if (process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL;
-  const headerList = await headers();
-  const host = headerList.get("host") ?? "localhost:3000";
-  const protocol = host.startsWith("localhost") ? "http" : "https";
-  return `${protocol}://${host}`;
-}
 
 function fieldErrors(error: z.ZodError): Record<string, string[]> {
   return z.flattenError(error).fieldErrors as Record<string, string[]>;
@@ -119,6 +111,17 @@ export async function requestPasswordReset(
     // No account, or an OAuth-only account with no password to reset.
     if (!user?.passwordHash) return ok();
 
+    // Never build the link from the request Host header (poisoning). Without a
+    // trustworthy base URL, send nothing but still report success so the
+    // response stays identical for every address.
+    const baseUrl = resolveAppUrl();
+    if (!baseUrl) {
+      console.error(
+        "requestPasswordReset: no valid app URL (set NEXT_PUBLIC_APP_URL); reset email not sent",
+      );
+      return ok();
+    }
+
     const { token, tokenHash } = createResetToken();
 
     await db.insert(passwordResetTokens).values({
@@ -129,7 +132,7 @@ export async function requestPasswordReset(
 
     // Validated once: the same locale drives the link path and the email copy.
     const locale = resolveEmailLocale(localeInput);
-    const resetUrl = `${await appBaseUrl()}${localizedPath(locale, `/reset-password/${token}`)}`;
+    const resetUrl = `${baseUrl}${localizedPath(locale, `/reset-password/${token}`)}`;
     const { subject, html, text, senderName } = passwordResetEmail(resetUrl, locale);
     await sendEmail({ to: email, subject, html, text, senderName });
 

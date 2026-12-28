@@ -1,5 +1,4 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { headers } from "next/headers";
 import { getActiveGarden } from "@/lib/gardens";
 import { requireGardenAccess } from "@/lib/guards";
 import { getGarden, listMembers } from "@/lib/queries/members";
@@ -13,18 +12,11 @@ import { GeneralSettingsForm } from "@/components/settings/general-settings-form
 import { ringFromStoredBoundary, settingsPlotKind } from "@/lib/garden-settings";
 import { backgroundPathnameOf } from "@/lib/image-settings";
 import { resolveImagePlan } from "@/lib/plan/image-garden";
+import { resolveAppUrl } from "@/lib/app-url";
 import { can } from "@/lib/permissions";
 import { Separator } from "@/components/ui/separator";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
-
-async function baseUrl(): Promise<string> {
-  if (process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL;
-  const headerList = await headers();
-  const host = headerList.get("host") ?? "localhost:3000";
-  const protocol = host.startsWith("localhost") ? "http" : "https";
-  return `${protocol}://${host}`;
-}
 
 export default async function SettingsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -135,7 +127,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
         invites={invites}
         viewerId={user.id}
         viewerRole={role}
-        appUrl={await baseUrl()}
+        appUrl={resolveAppUrl()}
       />
 
       {role === "owner" && (

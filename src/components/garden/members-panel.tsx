@@ -45,7 +45,8 @@ export function MembersPanel({
   invites: InviteRow[];
   viewerId: string;
   viewerRole: MemberRole;
-  appUrl: string;
+  /** Null when no trustworthy base URL is configured (production misconfig). */
+  appUrl: string | null;
 }) {
   const t = useTranslations("members");
   const tc = useTranslations("common");
@@ -72,6 +73,10 @@ export function MembersPanel({
   }
 
   async function copyLink(token: string) {
+    if (!appUrl) {
+      toast.error(t("linkUnavailable"));
+      return;
+    }
     const url = `${appUrl}/join/${token}`;
     try {
       await navigator.clipboard.writeText(url);
@@ -176,13 +181,19 @@ export function MembersPanel({
           <h2 className="text-lg font-semibold">{t("inviteLink")}</h2>
           <p className="text-base text-muted-foreground">{t("linkHint", { days: INVITE_DAYS })}</p>
 
+          {!appUrl && (
+            <p role="alert" className="text-base text-destructive">
+              {t("linkUnavailable")}
+            </p>
+          )}
+
           <div className="flex flex-wrap gap-2">
             {(["editor", "viewer"] as const).map((role) => (
               <Button
                 key={role}
                 variant="outline"
                 size="touch"
-                disabled={pending}
+                disabled={pending || !appUrl}
                 onClick={() =>
                   run(async () => {
                     const result = await createInvite({ gardenId, role, days: INVITE_DAYS });
@@ -217,6 +228,7 @@ export function MembersPanel({
                       variant="ghost"
                       size="icon-touch"
                       aria-label={tc("copy")}
+                      disabled={!appUrl}
                       onClick={() => copyLink(invite.token)}
                     >
                       {copiedToken === invite.token ? (
