@@ -55,6 +55,9 @@ export interface ListGroup {
   areaM2: number;
 }
 
+/** Letters NFD cannot decompose (no combining mark), folded by hand. */
+const STROKED_LETTERS: Record<string, string> = { ß: "ss", ł: "l", đ: "d", ø: "o" };
+
 /**
  * Lowercase and strip diacritics so "ąžuolas" matches "azuolas" and "AZUOLAS".
  * NFD splits every Lithuanian letter (ą č ę ė į š ų ū ž) into base + mark.
@@ -64,6 +67,7 @@ export function normalizeSearch(text: string): string {
     .normalize("NFD")
     .replace(/\p{M}+/gu, "")
     .toLowerCase()
+    .replace(/[ßłđø]/g, (c) => STROKED_LETTERS[c] ?? c)
     .replace(/\s+/g, " ")
     .trim();
 }
