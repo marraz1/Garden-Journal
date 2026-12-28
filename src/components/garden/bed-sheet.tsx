@@ -87,7 +87,7 @@ export function BedSheet({
                 className="size-3 shrink-0 rounded-full"
                 style={{ backgroundColor: FAMILY_COLOR_VAR[bed.family] }}
               />
-              {bed.name}
+              <span className="min-w-0 break-words">{bed.name}</span>
             </SheetTitle>
             <SheetDescription className="flex flex-wrap items-center gap-2">
               <span>
