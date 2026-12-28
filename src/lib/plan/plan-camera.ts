@@ -20,6 +20,15 @@ export interface PlanCamera extends ControllableMap {
    * moved the camera itself reads it before and after to learn whether anyone else has since.
    */
   getInteractionCount?(): number;
+  /**
+   * Optional. Tells the camera a draw draft is open: it may then let the view centre leave the
+   * picture a little, so handles near the picture's edge can be panned out from under the chrome.
+   * `free` is the part of the viewport (px) the chrome leaves free; the picture then stays visible there.
+   */
+  setDraftOpen?(
+    open: boolean,
+    free?: { top?: number; bottom?: number; right?: number } | null,
+  ): void;
   /** Calls `cb` whenever centre, zoom, heading or bounds change. Returns an unsubscribe. */
   onMove(cb: () => void): () => void;
   /** Calls `cb` with the tapped position for taps on the background. Returns an unsubscribe. */
