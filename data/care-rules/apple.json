@@ -1,0 +1,395 @@
+{
+  "$schema": "./rules.schema.json",
+  "schemaVersion": 1,
+  "species": "apple",
+  "names": {
+    "en": "Apple",
+    "lt": "Obelis"
+  },
+  "latin": "Malus domestica",
+  "catalogName": null,
+  "varietyGroups": [
+    {
+      "id": "summer",
+      "label": {
+        "en": "Summer varieties",
+        "lt": "Vasarinės veislės"
+      }
+    },
+    {
+      "id": "autumn",
+      "label": {
+        "en": "Autumn varieties",
+        "lt": "Rudeninės veislės"
+      }
+    },
+    {
+      "id": "winter",
+      "label": {
+        "en": "Winter varieties",
+        "lt": "Žieminės veislės"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "apple.prune.dormant",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "min": 4
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-01",
+        "to": "04-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Prune apple tree while dormant",
+        "lt": "Genėti obelį ramybės metu"
+      },
+      "reason": {
+        "en": "No apple-specific Lithuanian dates were found. The Lithuanian horticulture institute (LAMMC) pear guidance for pome fruit gives late winter, once hard frosts have passed, until the start of growth; the narrower window is used. RHS (UK) also prunes free-standing apple trees in winter.",
+        "lt": "Obelims skirtų Lietuvos datų nerasta. Lietuvos sodininkystės institutas (LAMMC) kriaušėms, kaip sėklavaisiams, nurodo genėti nuo žiemos pabaigos, praėjus stipriems šalčiams, iki vegetacijos pradžios; taikomas siauresnis langas. RHS (JK) laisvai augančias obelis taip pat siūlo genėti žiemą."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Kriaušės. IKOK gairės (10 priedas, LAMMC projekto ataskaita, zum.lrv.lt)",
+        "url": "https://zum.lrv.lt/media/viesa/saugykla/2024/1/3w7zBheECNE.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "apple.prune.formative",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "max": 3
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-15",
+        "to": "04-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Formative pruning of young apple tree",
+        "lt": "Jaunos obels formavimo genėjimas"
+      },
+      "reason": {
+        "en": "Timing is inferred from LAMMC pear guidance for pome fruit (no apple-specific source): newly planted trees are pruned lightly in spring, before growth starts. Window kept narrow. Shaping goal: one leader and a few well-spaced first-tier branches.",
+        "lt": "Laikas paimtas iš LAMMC kriaušių rekomendacijų sėklavaisiams (obelims skirto šaltinio nėra): naujai pasodinti medeliai lengvai genimi pavasarį, prieš prasidedant augimui. Langas siauras. Tikslas: vienas centrinis kamienas ir kelios tolygiai išsidėsčiusios pirmojo aukšto šakos."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Kriaušės. IKOK gairės (10 priedas, LAMMC projekto ataskaita, zum.lrv.lt)",
+        "url": "https://zum.lrv.lt/media/viesa/saugykla/2024/1/3w7zBheECNE.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "apple.prune.summer",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "min": 4
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "08-01",
+        "to": "08-31"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Light summer pruning of apple tree",
+        "lt": "Lengvas vasaros genėjimas obelims"
+      },
+      "reason": {
+        "en": "August summer pruning removes water sprouts and excess shoots to improve light and air for dessert varieties. It is not meant for processing fruit; keep it light.",
+        "lt": "Rugpjūčio genėjimu pašalinami vilkūgliai ir per tankūs ūgliai, kad vaisiams patektų daugiau šviesos ir oro. Tai skirta desertinėms veislėms; genėkite saikingai."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC: Obelys. Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės",
+        "url": "https://www.lammc.lt/data/public/uploads/2025/10/ikok_2019_obelys.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "apple.fertilize.young",
+      "taskType": "fertilizing",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "max": 2
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "04-10",
+        "to": "05-15"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Nitrogen feed for young apple tree",
+        "lt": "Jaunos obels tręšimas azotu"
+      },
+      "reason": {
+        "en": "In the first years only nitrogen is applied, once buds start to open (or about a month after spring planting). Follow the fertilizer label for the amount.",
+        "lt": "Pirmaisiais metais tręšiama tik azotu, kai pradeda skleistis pumpurai (arba praėjus maždaug mėnesiui po pavasarinio sodinimo). Kiekio ieškokite trąšų etiketėje."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Obelys. Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės",
+        "url": "https://www.lammc.lt/data/public/uploads/2025/10/ikok_2019_obelys.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "apple.fertilize.spring",
+      "taskType": "fertilizing",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "min": 3
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-15",
+        "to": "04-30"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Spring feed for apple tree if needed",
+        "lt": "Pavasarinis obels tręšimas, jei reikia"
+      },
+      "reason": {
+        "en": "RHS (UK): mulched trees usually need no extra feed; a general fertilizer in early spring is only for poor harvests or visible deficiency.",
+        "lt": "RHS (JK): mulčiuotoms obelims papildomų trąšų paprastai nereikia; bendrąsias trąšas ankstyvą pavasarį naudokite tik esant prastam derliui ar matomam trūkumui."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS: How to grow apples",
+        "url": "https://www.rhs.org.uk/fruit/apples/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "apple.spray.pre-bud-swell",
+      "taskType": "spraying",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-25",
+        "to": "04-12"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Preventive spray before bud swell",
+        "lt": "Prevencinis purškimas prieš pumpurų brinkimą"
+      },
+      "reason": {
+        "en": "Before buds swell, a preventive treatment targets overwintering mites and bark diseases. Calendar dates are approximate for central Lithuania; the stage (dormant buds) decides. Timing and purpose only; the engine adds the label notice.",
+        "lt": "Prieš pumpurų brinkimą atliekamas prevencinis apdorojimas nuo peržiemojančių erkių ir žievės ligų. Datos apytikslės vidurio Lietuvai; lemia tarpsnis (užmigę pumpurai). Tik laikas ir paskirtis; etiketės pastabą prideda sistema."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Obelys. Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės",
+        "url": "https://www.lammc.lt/data/public/uploads/2025/10/ikok_2019_obelys.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": "label-notice"
+    },
+    {
+      "id": "apple.spray.post-bloom",
+      "taskType": "spraying",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "05-20",
+        "to": "06-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Post-bloom protection against scab and aphids",
+        "lt": "Apsauga po žydėjimo nuo rauplių ir amarų"
+      },
+      "reason": {
+        "en": "After petal fall the guidelines place protection against scab and aphids, decided by monitoring. Calendar dates are approximate; check the stage and treat only if monitoring shows need. Timing and purpose only; the engine adds the label notice.",
+        "lt": "Krintant vainiklapiams gairės numato apsaugą nuo rauplių ir amarų, remiantis stebėsena. Datos apytikslės; tikrinkite tarpsnį ir apdorokite tik kai stebėsena rodo poreikį. Tik laikas ir paskirtis; etiketės pastabą prideda sistema."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Obelys. Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės",
+        "url": "https://www.lammc.lt/data/public/uploads/2025/10/ikok_2019_obelys.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": "label-notice"
+    },
+    {
+      "id": "apple.water.young",
+      "taskType": "watering",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "max": 1
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "05-15",
+        "to": "09-01"
+      },
+      "recurrence": {
+        "freq": "weekly",
+        "interval": 1
+      },
+      "title": {
+        "en": "Water young apple trees in dry weather",
+        "lt": "Laistyti jaunus medelius sausros metu (obelis)"
+      },
+      "reason": {
+        "en": "RHS (UK): newly planted trees need watering during dry spells in their first years; once established they rarely do. Water only when the weather is dry.",
+        "lt": "RHS (JK): naujai pasodintus medelius reikia laistyti sausros metu pirmaisiais metais; įsitvirtinę jie retai reikalauja laistymo. Laistykite tik sausu oru."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS: How to grow apples",
+        "url": "https://www.rhs.org.uk/fruit/apples/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "apple.harvest.summer",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["summer"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "08-21",
+        "to": "08-31"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Pick summer apples",
+        "lt": "Skinti vasarines obuolių veisles"
+      },
+      "reason": {
+        "en": "Institute cultivar sheets (LAMMC) list the summer cultivars Poema and Alemanda for the last third of August. The Lithuanian Encyclopedia (VLE) gives late July to late August for summer apples; the narrower institute window is used.",
+        "lt": "Instituto (LAMMC) veislių lapuose vasarinės veislės Poema ir Alemanda nurodomos skinti rugpjūčio trečiąjį dešimtadienį. Lietuvių enciklopedija (VLE) vasarinėms obelims nurodo nuo liepos pabaigos iki rugpjūčio pabaigos; taikomas siauresnis instituto langas."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC Sodininkystės ir daržininkystės institutas: Sodo augalų veislės 2024",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/04/2024_sdi_veisles.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "apple.harvest.autumn",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["autumn"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "09-20",
+        "to": "10-05"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Pick autumn apples",
+        "lt": "Skinti rudenines obuolių veisles"
+      },
+      "reason": {
+        "en": "The institute (LAMMC) lists the autumn cultivar Bosanova for the first decade of October. The Lithuanian Encyclopedia (VLE) says autumn apples ripen in September; the overlap is used. Check your cultivar.",
+        "lt": "Institutas (LAMMC) rudeninę veislę Bosanova nurodo skinti spalio pirmąjį dešimtadienį. Lietuvių enciklopedija (VLE) teigia, kad rudeniniai obuoliai noksta rugsėjį; taikomas sutampantis langas. Tikslinkite pagal savo veislę."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC Sodininkystės ir daržininkystės institutas: Sodo augalų veislės 2024",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/04/2024_sdi_veisles.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "apple.harvest.winter",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["winter"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "10-05",
+        "to": "10-25"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Pick winter apples",
+        "lt": "Skinti žiemines obuolių veisles"
+      },
+      "reason": {
+        "en": "The institute (LAMMC) lists the winter cultivar Lauda for the second decade of October. Based on one cultivar, so check the variety. The Lithuanian Encyclopedia (VLE) adds that winter apples ripen in storage and keep for months.",
+        "lt": "Institutas (LAMMC) žieminę veislę Lauda nurodo skinti spalio antrąjį dešimtadienį. Remiantis viena veisle, tikslinkite pagal veislę. Lietuvių enciklopedija (VLE) priduria, kad žieminiai obuoliai nunoksta saugykloje ir laikosi mėnesius."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC Sodininkystės ir daržininkystės institutas: Sodo augalų veislės 2024",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/04/2024_sdi_veisles.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    }
+  ]
+}

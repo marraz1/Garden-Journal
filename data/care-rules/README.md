@@ -127,10 +127,21 @@ its species file.
 - **Ids**: plant, bed and task ids in a snapshot match `^[A-Za-z0-9_-]{1,64}$` (no `@` or `.`). `proposalId` = `makeProposalId(ruleId, plantId, dueDate)` = `<ruleId>@<plantId>@<yyyy-MM-dd>` (due date after any spring shift); unique per rule x plant x occurrence and checked by the schema.
 - **`ProposedTask.recurrenceEndsAt`**: the engine sets it to `windowEnd` when the rule's recurrence repeats inside the window (daily, weekly, or monthly with interval below 12); `null` for one-offs and for yearly series (`monthly`/12) that continue each year.
 - **Grouping fields**: `ProposedTask` and `SkippedItem` carry `bedId` (nullable) and `plantLabel` (variety when known, else the species name).
-- **Skip reasons**: `no-rule-for-species`, `variety-group-mismatch`, `age-out-of-range`, `age-unknown`, `region-mismatch`, `window-passed`, `already-planned`.
+- **Skip reasons**: `no-rule-for-species`, `variety-group-mismatch`, `age-out-of-range`, `age-unknown`, `region-mismatch`, `window-passed`, `shift-out-of-year`, `already-planned`.
 - **Planted year unknown**: `plantedYear` is nullable (default null); see `ageYears` above.
 - **Scope and output**: `planScopeSchema` (plantIds, species, taskTypes, from, to), `springOffsetDaysSchema`, `carePlanResultSchema` = `{planVersion, proposed, skipped, warnings}`.
 - **`planVersion`**: `computePlanVersion({today, scope, springOffsetDays, garden, rules})` returns `pv1-<14 hex>`, a deterministic hash of the canonical (key-sorted) JSON of the inputs. Site actions compare it for stale-plan detection. Not a security primitive.
+
+## Plan engine behaviour (AW-15, `src/lib/care/plan.ts`)
+
+- **Planning year** = `year(today)`. Windows of past years are ignored and next year is not planned (scope `to` is clamped to 12-31 with a warning).
+- **Window rule**: a window is `MM-DD..MM-DD` in the planning year, shifted as a whole by `springOffsetDays` when `springShiftable`, then clamped to the year. Ended before `today`: skipped `window-passed`. **Open today** (`start <= today <= end`): proposed **due today**, `windowEnd` is the deadline. Future: due on the window start.
+- **Scope**: items excluded by scope (species, plantIds, taskTypes, from/to) are omitted, not listed as skipped. Default scope is today .. Dec 31 of the planning year; `from` before today is raised to today. When an explicit `scope.to` hides otherwise-eligible tasks, one warning `scope-excluded: N task(s) after <to>` is added.
+- **Matching order per plant x rule**: species, region, variety group, age, idempotency, window. Varieties come from a `resolveVariety(species, variety)` function (`createVarietyResolver` in `rules.ts` builds one from `varieties.json`); a null or unknown variety is `unmapped` (rules with `["*"]` apply, named-group rules are skipped `variety-group-mismatch`; an unknown non-null cultivar adds a warning).
+- **Shift out of year**: if the shifted window lies entirely outside the planning year (start after Dec 31 or end before Jan 1) the rule is skipped for that plant with `shift-out-of-year` and a warning; no one-day window is invented. A window that only partly overlaps the year keeps the overlapping part (the side that spills over is clamped to Jan 1 or Dec 31).
+- **Caller duties**: validate the garden with `gardenSnapshotSchema.parse` before calling (duplicate plant ids would give duplicate `proposalId`s; the engine does not re-check). `planVersion` is computed over the inputs after normalising `scope` (undefined becomes `{}`) and `springOffsetDays` (undefined becomes 0); recompute it with `computePlanVersion({today, scope: scope ?? {}, springOffsetDays: springOffsetDays ?? 0, garden, rules})`. Nothing else is normalised: other differences (array order, extra keys) change the version.
+- **Idempotency**: a snapshot task with the same `ruleId` and `plantId` and a `dueDate` in the planning year, any status, skips the pair as `already-planned`.
+- **Ordering**: proposed by dueDate, species, plantLabel, ruleId, plantId; skipped by species, plantLabel, plantId, ruleId, reason; warnings sorted and de-duplicated.
 
 ## Known limitations (accepted for the MVP)
 
