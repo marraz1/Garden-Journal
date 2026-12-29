@@ -1,0 +1,209 @@
+{
+  "$schema": "./rules.schema.json",
+  "schemaVersion": 1,
+  "species": "black-currant",
+  "names": {
+    "en": "Black currant",
+    "lt": "Juodieji serbentai"
+  },
+  "latin": "Ribes nigrum",
+  "catalogName": "Juodieji serbentai",
+  "varietyGroups": [],
+  "rules": [
+    {
+      "id": "black-currant.prune.formative",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "max": 1
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-20",
+        "to": "04-15"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Cut newly planted bushes hard",
+        "lt": "Pasodintų krūmų stiprus patrumpinimas"
+      },
+      "reason": {
+        "en": "RHS (UK): after planting cut all stems to one or two buds above ground; no fruit forms in year one, and in years two and three prune lightly (more if growth is weak). The RHS gives no month; the window is the first dormant spring and is an approximate, conservative Vilnius estimate.",
+        "lt": "RHS (JK): pasodinus visus ūglius patrumpinkite iki vieno ar dviejų pumpurų virš žemės; pirmais metais uogų nebus, antraisiais ir trečiaisiais genėkite saikingai (daugiau, jei augimas silpnas). RHS mėnesio nenurodo; langas yra pirmas ramybės pavasaris, apytikslis atsargus Vilniaus įvertis."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow blackcurrants",
+        "url": "https://www.rhs.org.uk/fruit/blackcurrants",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "black-currant.prune.renewal",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "min": 3
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-15",
+        "to": "04-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Renew black currant bush: remove oldest stems",
+        "lt": "Juodųjų serbentų krūmo atjauninimas: seniausių ūglių šalinimas"
+      },
+      "reason": {
+        "en": "RHS (UK): prune every winter, cutting out up to a third of the oldest, darker and thicker stems to the base; the shoots that replace them fruit well for several years. The RHS gives no month, and winter guidance varies between regions, so this uses the narrower dormant window before bud break, an approximate Vilnius estimate.",
+        "lt": "RHS (JK): genėkite kiekvieną žiemą, iki pagrindo išpjaudami iki trečdalio seniausių, tamsesnių ir storesnių stiebų; juos pakeitę ūgliai gerai dera keletą metų. RHS mėnesio nenurodo, o žiemos patarimai įvairiuose regionuose skiriasi, todėl naudojamas siauresnis ramybės langas prieš pumpurų skleidimąsi, apytikslis Vilniaus įvertis."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow blackcurrants",
+        "url": "https://www.rhs.org.uk/fruit/blackcurrants",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "black-currant.inspect.big-bud",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "02-20",
+        "to": "03-31"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Check for swollen buds (big bud mite)",
+        "lt": "Patikrinkite, ar nėra patinusių pumpurų (pumpurinė erkutė)"
+      },
+      "reason": {
+        "en": "RHS (UK): affected buds are swollen and rounded and most easily seen in late winter; on lightly affected plants pick them off in winter and dispose of them away from blackcurrants. Window is an approximate Vilnius estimate for late winter.",
+        "lt": "RHS (JK): pažeisti pumpurai yra patinę ir apvalūs, geriausiai matomi žiemos pabaigoje; silpnai pažeistuose augaluose juos nuskinkite žiemą ir išmeskite toliau nuo juodųjų serbentų. Langas yra apytikslis žiemos pabaigos Vilniaus įvertis."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): Blackcurrant big bud mite",
+        "url": "https://www.rhs.org.uk/biodiversity/blackcurrant-big-bud-mite",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "black-currant.fertilize.early-spring",
+      "taskType": "fertilizing",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-25",
+        "to": "04-25"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Spring mulch, and feed only if crops are poor",
+        "lt": "Pavasarį mulčiuokite, tręškite tik jei derlius prastas"
+      },
+      "reason": {
+        "en": "RHS (UK): a thick mulch is spread on ground-grown bushes, leaving a small ring clear of the stems; regularly mulched bushes usually need no extra feed, and if harvests are poor a granular fertiliser is applied in early spring, based on a deficiency check. The RHS gives no dates; late March is a conservative Vilnius start after the thaw.",
+        "lt": "RHS (JK): gruntinių krūmų aplinka storai mulčiuojama, palikant aplink stiebus laisvą žiedą; reguliariai mulčiuojami krūmai papildomo tręšimo paprastai nereikalauja, o jei derlius prastas, ankstyvą pavasarį barstomos granuliuotos trąšos, įvertinus trūkumus. RHS datų nenurodo; kovo pabaiga yra atsargi Vilniaus pradžia po atlydžio."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow blackcurrants",
+        "url": "https://www.rhs.org.uk/fruit/blackcurrants",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "black-currant.water.young-bushes",
+      "taskType": "watering",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "max": 1
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "05-01",
+        "to": "08-31"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Water young bushes in dry spells",
+        "lt": "Sausros metu laistykite jaunus krūmus"
+      },
+      "reason": {
+        "en": "RHS (UK): water new plants regularly in dry spells during their first two years; established ground-grown bushes need no routine watering, and heavy watering as fruit ripens can split the skins. The RHS gives no months; the summer window is a conservative estimate.",
+        "lt": "RHS (JK): naujus augalus pirmus dvejus metus sausros metu laistykite reguliariai; įsitvirtinusių gruntinių krūmų įprastai laistyti nereikia, o gausus laistymas uogoms bręstant gali jas sutrūkdyti. RHS mėnesių nenurodo; vasaros langas yra atsargus įvertis."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow blackcurrants",
+        "url": "https://www.rhs.org.uk/fruit/blackcurrants",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "black-currant.harvest.main",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "07-05",
+        "to": "07-31"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Pick black currants",
+        "lt": "Juodųjų serbentų derliaus nuėmimas"
+      },
+      "reason": {
+        "en": "RHS (UK): black currants ripen from midsummer onwards depending on variety, and bushes should be netted before fruit starts to ripen. The RHS gives no months; this narrow window is a conservative Vilnius estimate and later varieties may ripen after it.",
+        "lt": "RHS (JK): juodieji serbentai noksta nuo vasaros vidurio, priklausomai nuo veislės, o krūmus reikia uždengti tinklu prieš uogoms pradedant nokti. RHS mėnesių nenurodo; šis siauras langas yra atsargus Vilniaus įvertis, vėlesnės veislės gali sunokti vėliau."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): Blackcurrants, grow your own",
+        "url": "https://www.rhs.org.uk/fruit/blackcurrants/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    }
+  ]
+}
