@@ -14,7 +14,7 @@ export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 
 /** Files and folders scanned, relative to the repository root. */
 export const SCAN_ROOTS = [
-  "public/agent",
+  "public",
   "agent/src",
   "agent/tests",
   "agent/garden_care.hocon",
@@ -25,21 +25,24 @@ export const SCAN_ROOTS = [
   "data/care-rules",
 ];
 
-const TEXT_EXT = new Set([
-  ".js",
-  ".mjs",
-  ".ts",
-  ".json",
-  ".html",
-  ".css",
-  ".hocon",
-  ".md",
-  ".txt",
-  ".svg",
-  ".yml",
-  ".yaml",
-  ".map",
-]);
+/** Files whose string literals are joined before scanning (a key can be split with +). */
+const CODE_EXT = new Set([".js", ".mjs", ".ts", ".html"]);
+
+/** A NUL byte in the first 8 kB marks a binary file, which is skipped. */
+export function isBinary(buf) {
+  return buf.subarray(0, 8000).includes(0);
+}
+
+/** "sk-aaa" + "bbb" -> "sk-aaabbb", repeated until nothing joins. */
+export function joinLiterals(text) {
+  const re = /(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1\s*\+\s*\1((?:(?!\1)[^\\\n]|\\.)*)\1/g;
+  let prev;
+  do {
+    prev = text;
+    text = text.replace(re, (_m, q, a, b) => q + a + b + q);
+  } while (text !== prev);
+  return text;
+}
 
 /** Stand-in keys that tests and the checker type on purpose. Exact strings, not patterns. */
 export const ALLOWED_LITERALS = ["test-not-a-key"];
@@ -54,10 +57,29 @@ export const EXTRA_PATTERNS = [
   },
   { name: "Bearer literal", pattern: /\bBearer\s+[A-Za-z0-9._~+/-]{20,}=*/g },
   {
-    name: "key assignment literal",
-    pattern: /\b(?:api[_-]?key|apikey|secret|token)["']?\s*[:=]\s*["'][A-Za-z0-9_\-./+]{24,}["']/gi,
+    // No entropy test: hex, UUID-like, lowercase-only and letters-only values all count.
+    name: "key-like assignment",
+    pattern:
+      /(?:api[_-]?key|apikey|access[_-]?token|secret|token|passw(?:or)?d|\bkey|\bk)["']?\s*[:=]\s*["'`]?[A-Za-z0-9_\-+/=]{20,}/gi,
   },
+  {
+    name: "key-like URL parameter",
+    pattern:
+      /[?&;](?:api[_-]?key|apikey|access[_-]?token|token|secret|key|k)=[A-Za-z0-9_\-./+=%]{20,}/gi,
+  },
+  {
+    name: "UUID assigned to a key-like name",
+    pattern:
+      /(?:key|token|secret|passw(?:or)?d)["']?\s*[:=]\s*["'`]?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
+  },
+  { name: "64-character hex string", pattern: /(?<![0-9A-Za-z])[0-9a-fA-F]{64}(?![0-9A-Za-z])/g },
 ];
+
+/**
+ * Current files that legitimately match a rule. Exact path and exact matched text only,
+ * each with the reason. Add nothing here without checking the string is not a key.
+ */
+export const ALLOWED_MATCHES = [];
 
 const ENTROPY_MIN_BITS = 4.2;
 
@@ -91,8 +113,8 @@ function entropyHits(text) {
 }
 
 /** Findings in one text. Allow-listed stand-ins are removed first. */
-export function scanText(text, { entropy = true } = {}) {
-  let clean = text;
+function scanRaw(text, { entropy = true, code = false } = {}) {
+  let clean = code ? joinLiterals(text) : text;
   for (const lit of ALLOWED_LITERALS) clean = clean.split(lit).join("");
   const found = [];
   for (const m of SecretScan.matches(clean)) found.push({ name: m.entry.name, text: m.text });
@@ -100,7 +122,12 @@ export function scanText(text, { entropy = true } = {}) {
     for (const m of clean.matchAll(e.pattern)) found.push({ name: e.name, text: m[0] });
   }
   if (entropy) found.push(...entropyHits(clean));
-  return found.map((f) => ({ name: f.name, masked: SecretScan.mask(f.text) }));
+  return found.map((f) => ({ name: f.name, text: f.text, masked: SecretScan.mask(f.text) }));
+}
+
+/** Findings in one text, masked (the raw text never leaves this module). */
+export function scanText(text, options) {
+  return scanRaw(text, options).map(({ name, masked }) => ({ name, masked }));
 }
 
 function* walk(p) {
@@ -119,13 +146,19 @@ export function scanRepo(base = root) {
   let scanned = 0;
   for (const rel of SCAN_ROOTS) {
     for (const file of walk(path.join(base, rel))) {
-      if (!TEXT_EXT.has(path.extname(file).toLowerCase())) continue;
-      const text = readFileSync(file, "utf8");
+      const buf = readFileSync(file);
+      if (isBinary(buf)) continue;
+      const text = buf.toString("utf8");
       scanned += 1;
       // Fixtures in tests may look random; they still get every prefix pattern.
       const entropy = !rel.startsWith("agent/tests");
-      for (const f of scanText(text, { entropy })) {
-        findings.push({ file: path.relative(base, file).split(path.sep).join("/"), ...f });
+      for (const f of scanRaw(text, {
+        entropy,
+        code: CODE_EXT.has(path.extname(file).toLowerCase()),
+      })) {
+        const rel2 = path.relative(base, file).split(path.sep).join("/");
+        if (ALLOWED_MATCHES.some((a) => a.file === rel2 && a.text === f.text)) continue;
+        findings.push({ file: rel2, name: f.name, masked: f.masked });
       }
     }
   }

@@ -7,15 +7,20 @@ loopback stub provider (`127.0.0.1`), the stand-in key `test-not-a-key`, no real
 ## AC1. Scan of the bundle and every published file
 
 - Script: `scripts/agent-key-scan.mjs` (run with `npm run agent:scan`; also the last step of `npm run agent:check`,
-  so CI's `agent` and `verify` jobs run it). It reads every text file under `public/agent/**` (page bundle, runtime,
-  data, manifest, network, bridge), `agent/src`, `agent/tests`, the HOCON and manifest sources, `scripts`,
-  `src/lib/care` and `data/care-rules`: 149 files.
+  so CI's `agent` and `verify` jobs run it). It reads every non-binary file (a NUL byte in the first 8 kB marks a binary,
+  which is skipped; no extension list) under all of `public/` (page bundle, runtime, data, manifest, network,
+  bridge), `agent/src`, `agent/tests`, the HOCON and manifest sources, `scripts`, `src/lib/care` and
+  `data/care-rules`: 150 files.
 - Patterns: the vendored checker's own `SecretScan.PATTERNS` (Anthropic, OpenRouter `sk-or-v1-`, OpenAI `sk-`, Google
   `AIza`/`AQ.`, Groq, Otari `otk_`, Hugging Face, xAI, GitHub, Bearer ...), plus: any `sk-` run of 20+ characters,
-  `AIza` of 30+, `otk_`/`otari_` style keys, a `Bearer <20+ chars>` literal, `apiKey|secret|token = "<24+ chars>"`
-  literals, and any other 32+ character token with Shannon entropy of 4.2 bits or more (hex digests, letters-only
-  words, lowercase kebab/snake ids and URL paths are skipped).
-- Allow-list: only the exact string `test-not-a-key` (`ALLOWED_LITERALS`). A real-looking key that merely contains
+  `AIza` of 30+, `otk_`/`otari_` style keys, a `Bearer <20+ chars>` literal, and rules that do not depend on
+  entropy: a `key`, `k`, `token`, `access_token`, `secret`, `password`, `api_key`/`apiKey` assignment or URL
+  parameter (`?key=`, `&k=` ...) whose value is 20+ characters (hex, UUID-like, lowercase-only and letters-only
+  values included), a UUID assigned to such a name, and any 64-character hex string. A further entropy check flags other
+  32+ character tokens at 4.2 bits or more (hex, letters-only words, lowercase kebab/snake ids and URL paths are
+  skipped by it). In `.js`, `.mjs`, `.ts` and `.html` files, adjacent string literals joined with `+` are
+  concatenated before scanning, so a key split in two is still found.
+- Allow-list: the exact string `test-not-a-key` (`ALLOWED_LITERALS`), and `ALLOWED_MATCHES` (exact path plus exact text, with a reason; currently empty: no current file needed it). A real-looking key that merely contains
   it is still caught (pinned by a test).
 - Result: 0 findings. Test `agent/tests/key-scan.test.mjs` pins the clean scan, positive controls for each key shape
   (fake keys are built at run time, so the test file itself holds no key-shaped literal), masked output, the
@@ -68,12 +73,13 @@ Where the key legitimately lives:
    `-model`): the runtime's design (`public/agent/runtime/byok.js`).
 3. The password field's value after the reload (the runtime restores it).
 4. **Loopback cookie, dev hosts only.** On `localhost`, `127.0.0.1` and `::1` the runtime mirrors the profiles,
-   key included, into the cookie `nsweb_byok_profiles_v1` (`canUseByokCookie`). Browsers send a cookie to the host
-   regardless of port, so on a dev host the browser attached it to all 44 requests to the local static server and to
-   the stub on another port of `127.0.0.1`. On a deployed site (https, a real host) the cookie is not written and
-   `Secure` is set on https. It is the runtime's pinned behaviour (not edited here); it matters only if a visitor
-   runs the page locally next to another local service. The key note on the page already names it. Do not open
-   the site on a loopback address with a real key while another untrusted local server is running.
+   key included, into the cookie `nsweb_byok_profiles_v1` (`canUseByokCookie`). Observed: the browser sent it to the
+   page's own origin on same-origin requests (44 of 95 requests to the local static server) and the stub provider on
+   another port received 0 cookies (5 requests). Cookies are not port-scoped, so another local service on a loopback
+   address could be sent it on a top-level navigation to that service; this was not tested. On a deployed site (https,
+   a real host) the cookie is not written and `Secure` is set on https. It is the runtime's pinned behaviour (not
+   edited here) and the key note on the page names it. Residual risk: avoid opening the site on a loopback address
+   with a real key while another untrusted local server is running.
 
 Reproduce: the driver is a throwaway script (CDP over `--remote-debugging-port`, loopback only); the same steps in
 DevTools > Network (filter "Fetch/XHR", search for the key text with Ctrl+F in the network panel) give the table.

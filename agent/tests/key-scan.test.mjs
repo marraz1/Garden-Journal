@@ -7,18 +7,36 @@ import { createServer } from "node:http";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { ALLOWED_LITERALS, root, scanRepo, scanText } from "../../scripts/agent-key-scan.mjs";
+import {
+  ALLOWED_LITERALS,
+  isBinary,
+  root,
+  scanRepo,
+  scanText,
+} from "../../scripts/agent-key-scan.mjs";
 
 // Fake keys are assembled at run time so this file never holds a key-shaped literal.
 const tail = (n) => "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5".repeat(3).slice(0, n);
+const hex = (n) => "0123456789abcdef".repeat(8).slice(0, n);
+const lower = (n) => "qwertyuiopasdfghjklzxcvbnm".repeat(2).slice(0, n);
+const uuid = () => [hex(8), hex(4), hex(4), hex(4), hex(12)].join("-");
 const FAKES = {
   openai: "sk-" + tail(40),
-  openrouter: "sk-or-v1-" + "0123456789abcdef".repeat(4),
+  openrouter: "sk-or-v1-" + hex(64),
   google: "AIza" + tail(35),
   anthropic: "sk-ant-" + tail(30),
   otari: "otk_" + tail(30),
   bearer: "Authorization: Bearer " + tail(40),
   assignment: 'apiKey: "' + tail(30) + '"',
+  // D1: shapes with no prefix and no entropy to lean on.
+  assignHex: 'const token = "' + hex(32) + '"',
+  assignLower: 'api_key = "' + "abcdefghijklmnopqrst" + '"',
+  assignLetters: 'secret: "' + "qwertyuiopasdfghjklzxcvb" + '"',
+  urlParamKey: "https://x.example/v1?key=" + lower(20),
+  urlParamK: "/p?a=1&k=" + hex(24),
+  urlParamAccessToken: "?access_token=" + hex(30),
+  uuidKey: 'apiKey: "' + uuid() + '"',
+  hex64: "digest " + hex(64),
   entropy: "x=" + "q8Zr2Lm9Xv4Tn7Bc1Wd6Ys3Kh5Gf0JpA",
 };
 
@@ -32,6 +50,22 @@ test("scanner catches each key shape (positive controls)", () => {
   for (const [name, text] of Object.entries(FAKES)) {
     assert.ok(scanText(text).length > 0, `${name} not detected`);
   }
+});
+
+test("a key split into adjacent string literals is joined (D3)", () => {
+  const half = tail(16);
+  const other = tail(16).split("").reverse().join("");
+  const src = (q) => "const k = " + q + "sk-" + half + q + " + " + q + other + q + ";";
+  for (const q of ['"', "'", "`"]) {
+    assert.ok(scanText(src(q), { code: true }).length > 0, "split with " + q);
+    assert.deepEqual(scanText(src(q)), [], "not joined for non-code");
+  }
+  assert.ok(scanText('x("sk-" + "' + tail(32) + '")', { code: true }).length > 0);
+});
+
+test("binary files (NUL byte) are skipped", () => {
+  assert.equal(isBinary(Buffer.from([0x89, 0x50, 0, 1])), true);
+  assert.equal(isBinary(Buffer.from("plain text")), false);
 });
 
 test("scanner reports masked values only", () => {
@@ -48,7 +82,7 @@ test("allow-listed stand-in keys are ignored, near-misses are not", () => {
 
 test("ordinary text is not flagged (hashes, urls, kebab ids, templates)", () => {
   const clean = [
-    "sha256 " + "a1b2c3d4".repeat(8),
+    "git blob " + "a1b2c3d4".repeat(5),
     "see https://example.lt/media/viesa/saugykla/2024/1/3w7zBheECNE",
     "garden-assistant-region-plan-preview-table-heading",
     "Authorization: `Bearer ${key}`",
