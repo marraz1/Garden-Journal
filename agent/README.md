@@ -60,6 +60,10 @@ See [CONFORMANCE.md](CONFORMANCE.md) for the Stage 1 check: commands, check-code
 
 - Garden region (AW-30): `regions/garden.js` draws bed cards with plant chips and a per-plant detail (facts, variety group, upcoming tasks). The shell passes `{page, rules, locale, formatDate}` as a 4th argument (`App.rules` is the schema-parsed rule set); without them it falls back to ids and hides the group, so it never depends on the assistant mounting. CSS classes and i18n keys are prefixed `garden-` / `garden.`.
 
+- Assistant area (AW-32): `AssistantMount.start()` boots the runtime and then shows the sample-question chips and the model guidance (`about-models.js`, in the visitor's language). A chip only puts its question in the chat box. If boot fails, `showOffline(stage)` names the reason (`page` data or `runtime`), and hides the empty panel; the garden and tasks keep working. The site code never reads, stores, logs or sends the key: the runtime's BYOK mechanism (`public/agent/runtime/byok.js`) owns it, and `assistant.test.mjs` pins that. The key lives in browser storage only (localStorage and sessionStorage; a cookie on local development hosts), never in a URL, and is sent only to the chosen router.
+
+- Known runtime behaviour: "Delete setup" clears localStorage and the cookie but leaves the tab's sessionStorage key until the tab closes, so the key note tells visitors to close the tab. The runtime is vendored; any change belongs to AW-56 (#98).
+
 ## Vendored code rules
 
 - Never edit `public/agent/runtime/` or `agent/vendor/`. `.gitattributes` disables EOL conversion for them;
