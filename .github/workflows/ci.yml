@@ -38,3 +38,12 @@ jobs:
 
       - name: Formatting
         run: npm run format:check
+
+      # Reporting only (#265): surfaces known high/critical advisories in the
+      # runtime dependency tree without gating merges. Making this blocking is
+      # a repo-owner decision (drop continue-on-error).
+      - name: Dependency audit (non-blocking)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+      - name: Agent output and vendored code
+        run: npm run agent:check

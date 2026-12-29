@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Design canvas snapshot and its generator scripts — not app code.
     "design/**",
+    // Vendored third-party agent runtime/skill code and generated bundles (see agent/README.md).
+    "agent/vendor/**",
+    "public/agent/**",
   ]),
 ]);
 
