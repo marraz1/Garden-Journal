@@ -7,7 +7,13 @@ import path from "node:path";
 import test from "node:test";
 import { ABOUT_MODELS } from "../src/about-models.js";
 import { dictionaries, t } from "../src/i18n.js";
-import { HOW_LINKS, HOW_SECTIONS, buildHowBody, modelStatusText } from "../src/how-it-works.js";
+import {
+  HOW_LINKS,
+  HOW_SECTIONS,
+  buildHowBody,
+  modelStatusText,
+  renderHow,
+} from "../src/how-it-works.js";
 import { root } from "./helpers.mjs";
 
 const read = (...p) => readFileSync(path.join(root, ...p), "utf8");
@@ -53,7 +59,8 @@ test("every how.* key exists in en and lt, and every key used is defined", () =>
     used.add(`how.${s.id}.title`);
     for (const k of [...s.paragraphs, ...s.items]) used.add(k);
   }
-  for (const k of ["how.link.network", "how.link.repo", "how.link.rules"]) used.add(k);
+  for (const k of ["how.link.network", "how.link.repo", "how.link.rules", "how.link.newTab"])
+    used.add(k);
   for (const k of used) assert.ok(Object.hasOwn(dictionaries.en, k), `missing ${k}`);
   // No dead copy either: the page chrome keys are used by index.html.
   const chrome = new Set(["how.open", "how.title", "how.close"]);
@@ -163,7 +170,7 @@ test("the drawer does not promise a live-model check that was not run", () => {
   assert.equal(modelStatusText("lt"), ABOUT_MODELS.text.lt.status);
   const text = allText(build("en")).join(" ");
   assert.ok(text.includes("has not been recorded yet"));
-  assert.ok(!/verified|tested with/i.test(text));
+  assert.ok(!/verified|has been tested|was tested/i.test(text));
 });
 
 test("rendering uses textContent only, in both languages, one heading per section", () => {
@@ -202,4 +209,38 @@ test("the drawer is wired from the shell and ships inside ui.js", () => {
   const out = read("public/agent", "ui.js");
   assert.ok(out.includes("how-drawer"), "the build includes the drawer");
   assert.ok(!/from"\.\/how-it-works/.test(out));
+});
+
+test("D1: a state change while the drawer is open keeps focus (no rebuild unless the language changed)", () => {
+  const body = new El("div");
+  body.dataset = {};
+  let rebuilds = 0;
+  body.replaceChildren = (...nodes) => {
+    rebuilds += 1;
+    body.children = nodes;
+  };
+  const root = { ...fakeDoc, querySelector: () => body };
+  renderHow(root, "en");
+  const link = [];
+  for (const n of body.children) n.walk((e) => e.tag === "a" && link.push(e));
+  globalThis.document ??= {};
+  const before = globalThis.document.activeElement;
+  globalThis.document.activeElement = link[0];
+  for (let i = 0; i < 3; i += 1) renderHow(root, "en"); // three garden changes
+  assert.equal(rebuilds, 1);
+  assert.equal(globalThis.document.activeElement, link[0]);
+  assert.ok(body.children.some((n) => n.walk && true));
+  assert.ok(link[0].children.length, "link carries the new-tab hint");
+  renderHow(root, "lt"); // a language switch does rebuild
+  assert.equal(rebuilds, 2);
+  globalThis.document.activeElement = before;
+});
+
+test("D2-D4: copy claims only what is true", () => {
+  for (const l of ["en", "lt"])
+    assert.ok(!/reuse|naudoti savo/.test(dictionaries[l]["how.open.assets"]));
+  assert.match(dictionaries.en["how.rules.sources"], /LAMMC/);
+  assert.match(dictionaries.en["how.rules.sources"], /Ministry of Agriculture/);
+  assert.match(dictionaries.en["how.rules.sources"], /Royal Horticultural Society/);
+  assert.match(dictionaries.en["how.cannot.intro"], /not been tested with a live model/);
 });

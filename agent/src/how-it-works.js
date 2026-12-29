@@ -114,6 +114,8 @@ export function buildHowBody(doc = document, translate = t, locale = getLocale()
         link.setAttribute("href", HOW_LINKS[name]);
         link.setAttribute("target", "_blank");
         link.setAttribute("rel", "noopener noreferrer");
+        const hint = make(doc, "span", "how-sr", ` ${translate("how.link.newTab")}`);
+        link.append(hint);
         const item = make(doc, "li", "");
         item.append(link);
         list.append(item);
@@ -126,10 +128,14 @@ export function buildHowBody(doc = document, translate = t, locale = getLocale()
 }
 
 /** Fill the drawer in the current language. Safe to call on every render. */
-export function renderHow(root = document) {
+export function renderHow(root = document, locale = getLocale()) {
   const body = root.querySelector("#how-body");
   if (!body) return;
-  body.replaceChildren(...buildHowBody(root));
+  // render() runs on every garden change. Rebuilding the drawer then would detach a focused
+  // link and drop focus to the page, so rebuild only when the language changed.
+  if (body.dataset.locale === locale && body.children.length) return;
+  body.dataset.locale = locale;
+  body.replaceChildren(...buildHowBody(root, t, locale));
 }
 
 /** Open and close behaviour. Called once from ui.js. */

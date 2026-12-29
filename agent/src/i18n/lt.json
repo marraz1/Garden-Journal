@@ -146,7 +146,7 @@
   "how.engine.engine": "Plano datas ir užduotis sudaro paprastas programos kodas, taikantis priežiūros taisykles jūsų sodui. Tas pats sodas, taisyklės ir data visada duoda tą patį planą.",
   "how.engine.model": "Dirbtinio intelekto modelis plano nesudaro. Jis parenka, kuriuos įrankius iškviesti, ir jūsų kalba suformuluoja atsakymą pagal tai, ką grąžina įrankiai.",
   "how.rules.title": "Iš kur taisyklės",
-  "how.rules.sources": "Kiekviena priežiūros taisyklė yra saugyklos įrašas su nuoroda į šaltinį, pavyzdžiui, Karališkąją sodininkystės draugiją ar Lietuvos sodininkystės institutus. Taisyklėse nurodytas laiko langas ir trumpa priežastis mūsų pačių žodžiais.",
+  "how.rules.sources": "Kiekviena priežiūros taisyklė yra saugyklos įrašas su nuoroda į šaltinį. Dauguma kyla iš Lietuvos agrarinių ir miškų mokslų centro (LAMMC), įskaitant Žemės ūkio ministerijos paskelbtas gaires, ir iš Karališkosios sodininkystės draugijos (JK gairės, naudojamos ten, kur lietuviški šaltiniai datų nenurodo). Kelios kyla iš Vilniaus enciklopedijos (VLE) ir vieno suomiško šaltinio. Kiekviena taisyklė nurodo laiko langą ir trumpą priežastį mūsų pačių žodžiais.",
   "how.rules.region": "Taisyklės parašytos vidurio Lietuvai, vaismedžiams, uogakrūmiams ir daržovėms. Purškimui pateikiamas tik laikas ir paskirtis bei priminimas laikytis produkto etiketės.",
   "how.confirm.title": "Patvirtinimas prieš pakeitimus",
   "how.confirm.apply": "Priežiūros plano įtraukimas vienu metu įrašo daug užduočių ir vienu veiksmu jo atšaukti negalima. Prieš tai naršyklė parodo langą su visų užduočių sąrašu, ir nieko nepridedama, kol nepaspaudžiate pridėjimo mygtuko.",
@@ -158,7 +158,7 @@
   "how.data.stored": "Demonstracinis sodas saugomas tik šioje naršyklėje. Mygtukas „Atkurti demonstraciją“ grąžina pradinį sodą.",
   "how.data.models": "Rekomenduojamas modelis yra alibaba/qwen3.8-flash per Otari. Kitą tiekėją ir modelį galite pasirinkti dirbtinio intelekto modelio nustatymuose.",
   "how.cannot.title": "Ko šis demonstracinis puslapis negali",
-  "how.cannot.intro": "Jei paprašysite bet ko iš šių dalykų, asistentas tai pasakys aiškiai:",
+  "how.cannot.intro": "Asistentas yra nurodytas aiškiai pasakyti, jei paprašysite bet ko iš šių dalykų. Su tikru modeliu tai dar nebuvo išbandyta.",
   "how.cannot.products": "Rekomenduoti purškimo preparato ar jo dozės.",
   "how.cannot.diagnosis": "Nustatyti augalo ligos ar kenkėjo pagal aprašymą ar nuotrauką.",
   "how.cannot.weather": "Prognozuoti orų ar pritaikyti plano pagal juos.",
@@ -166,10 +166,11 @@
   "how.cannot.reminders": "Priminti apie užduotį, kai ši kortelė uždaryta.",
   "how.cannot.real": "Dirbti su tikru jūsų sodu ar paskyra. Yra tik demonstracinis sodas.",
   "how.open.title": "Atviri ištekliai",
-  "how.open.assets": "Priežiūros taisyklės (su šaltiniais) ir planavimo variklis yra saugykloje kaip paprasti failai, kuriuos kiekvienas gali skaityti ir naudoti savo projekte.",
+  "how.open.assets": "Priežiūros taisyklės (su šaltiniais) ir planavimo variklis yra saugykloje kaip paprasti failai, kuriuos kiekvienas gali skaityti.",
   "how.open.bridge": "Kitos agentų svetainės gali skaityti tas pačias priežiūros taisykles per šios svetainės veiksmų tiltą (veiksmas list_care_rules). Tik skaitymui.",
   "how.open.licence": "Pakartotinio naudojimo licencija dar nepaskelbta.",
   "how.link.network": "Tinklo aprašas (JSON)",
   "how.link.repo": "Šaltinio kodas GitHub",
-  "how.link.rules": "Priežiūros taisyklės ir jų šaltiniai"
+  "how.link.rules": "Priežiūros taisyklės ir jų šaltiniai",
+  "how.link.newTab": "(atsidaro naujame skirtuke)"
 }
