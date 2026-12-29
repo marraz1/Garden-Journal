@@ -5,7 +5,8 @@
 //   - buttons are named by effect ("Add 14 tasks" / "Don't add");
 //   - copy comes from the en/lt dictionaries, in the visitor's language.
 // No rule is copied here: staleness, selection and the 200-task cap all live in App.page.
-import { formatDate, plural, t } from "./i18n.js";
+import { ABOUT_MODELS } from "./about-models.js";
+import { dictionaries, formatDate, getLocale, plural, t } from "./i18n.js";
 
 /** Where the plan check finds the page. Set by start(); tests set it directly. */
 const refs = { page: null };
@@ -23,6 +24,14 @@ const DIALOGS = {
     decline: () => t("dialog.decline"),
   },
 };
+
+/** The sample questions, in the order shown. Their words are the assistant.chip.* copy. */
+const CHIP_KEYS = [
+  "assistant.chip.plan",
+  "assistant.chip.apple",
+  "assistant.chip.pear",
+  "assistant.chip.overdue",
+];
 
 /** The refusal text the agent gets when the page's own check says no. */
 function refusalText(check) {
@@ -68,10 +77,13 @@ export class AssistantMount {
    */
   static async start() {
     const siteBase = new URL("./", import.meta.url).href;
+    // Which step is running, so a failure can say why the assistant is offline.
+    let stage = "page";
     try {
       const { App } = await import("./page.js");
       if (!App.page) throw new Error(App.error ?? "garden page is not available");
       AssistantMount.page = App.page;
+      stage = "runtime";
       const { boot } = await import("./runtime/index.js");
       const booted = await boot("#agent-app", {
         originUrl: siteBase,
@@ -85,13 +97,110 @@ export class AssistantMount {
       const needsKey = AssistantMount.needsKey(booted.engine);
       AssistantMount.setStatus(needsKey ? "assistant.status.needsKey" : "assistant.status.ready");
       if (!needsKey) AssistantMount.greet();
+      AssistantMount.renderChips();
+      AssistantMount.renderModelGuide();
+      AssistantMount.watchLanguage();
       return booted.engine;
     } catch (error) {
-      // The page keeps working without the assistant.
-      AssistantMount.setStatus("assistant.status.failed");
+      // The page keeps working without the assistant: say why, and hide the empty panel.
+      AssistantMount.showOffline(stage);
       console.error("Assistant startup failed", error);
       return null;
     }
+  }
+
+  /**
+   * Explain that the assistant is offline and hide what cannot work without it.
+   *
+   * :param stage: "page" when the garden data was missing, "runtime" when the runtime failed.
+   */
+  static showOffline(stage) {
+    AssistantMount.setStatus(
+      stage === "page" ? "assistant.status.failed.page" : "assistant.status.failed.runtime",
+    );
+    // The settings panel is hidden too, so the notes about choosing a provider and key would mislead.
+    for (const id of [
+      "#agent-app",
+      "#assistant-chips",
+      "#assistant-models",
+      "#assistant-note",
+      "#assistant-key-note",
+    ]) {
+      const el = document.querySelector(id);
+      if (el) el.hidden = true;
+    }
+  }
+
+  /**
+   * Show the sample questions. A chip puts its question in the chat box and focuses it; the
+   * visitor presses Send, so a click never spends the visitor's key and the text can be edited.
+   * The chip text is translated by the page shell (data-i18n) when the language changes.
+   */
+  static renderChips() {
+    const box = document.querySelector("#assistant-chips");
+    const list = document.querySelector("#assistant-chip-list");
+    if (!box || !list) return;
+    const items = CHIP_KEYS.map((key) => {
+      const item = document.createElement("li");
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "assistant-chip";
+      chip.dataset.i18n = key;
+      chip.textContent = t(key);
+      chip.addEventListener("click", AssistantMount.askSample.bind(null, key));
+      item.append(chip);
+      return item;
+    });
+    list.replaceChildren(...items);
+    box.hidden = false;
+  }
+
+  /**
+   * Put a sample question in the chat box.
+   *
+   * :param key: The chip's dictionary key.
+   */
+  static askSample(key) {
+    const input = document.querySelector("#ns-input");
+    if (!input) return;
+    // Never overwrite what the visitor typed: only an empty box or another chip's text is replaced.
+    const own = [...Object.keys(dictionaries)].flatMap((lang) =>
+      CHIP_KEYS.map((chip) => t(chip, {}, lang)),
+    );
+    if (!input.value || own.includes(input.value)) input.value = t(key);
+    input.focus();
+  }
+
+  /**
+   * Show which models to use (about-models.js) in the visitor's language. The text is plain
+   * data there, so it is drawn again by watchLanguage() when the language changes.
+   */
+  static renderModelGuide() {
+    const box = document.querySelector("#assistant-models");
+    const summary = document.querySelector("#assistant-models-summary");
+    const body = document.querySelector("#assistant-models-body");
+    if (!box || !summary || !body) return;
+    const words = ABOUT_MODELS.text[getLocale()] ?? ABOUT_MODELS.text.en;
+    summary.textContent = words.heading;
+    body.replaceChildren(
+      ...[words.recommended, words.fallback, words.status].map((text) => {
+        const paragraph = document.createElement("p");
+        paragraph.textContent = text;
+        return paragraph;
+      }),
+    );
+    box.hidden = false;
+  }
+
+  /** Redraw the model text when the page shell changes the document language. */
+  static watchLanguage() {
+    if (typeof MutationObserver === "undefined") return;
+    let shown = getLocale();
+    new MutationObserver(() => {
+      if (getLocale() === shown) return;
+      shown = getLocale();
+      AssistantMount.renderModelGuide();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   }
 
   /**

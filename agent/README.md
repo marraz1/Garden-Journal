@@ -57,6 +57,10 @@ See [CONFORMANCE.md](CONFORMANCE.md) for the Stage 1 check: commands, check-code
 - The confirmation dialog is a native modal `<dialog>`: inert page behind it, Escape declines, named by its heading. It lists what `App.page.reviewApplyCarePlan` says will be written; refusals (stale plan, unknown plan, nothing new to add) open no dialog and reach the agent as the tool's error.
 - Deliberate deviation from spec 6.5: the front agent (`garden_assistant`) also holds `website_preview_care_plan`, not only `care_planner`. Reason: the apply action's description tells the model to preview in the same turn, which the front agent could not do, and the Stage 1 `page.asks` check only sees a dialog when it can pass a real `planVersion` taken from an earlier tool result. The planner still builds and explains plans; the front agent re-previews before applying. `src/lib/agent-network.test.ts` pins the new tool list. The `page.asks` check needs a non-empty plan: see [CONFORMANCE.md](CONFORMANCE.md).
 
+- Assistant area (AW-32): `AssistantMount.start()` boots the runtime and then shows the sample-question chips and the model guidance (`about-models.js`, in the visitor's language). A chip only puts its question in the chat box. If boot fails, `showOffline(stage)` names the reason (`page` data or `runtime`), and hides the empty panel; the garden and tasks keep working. The site code never reads, stores, logs or sends the key: the runtime's BYOK mechanism (`public/agent/runtime/byok.js`) owns it, and `assistant.test.mjs` pins that. The key lives in browser storage only (localStorage and sessionStorage; a cookie on local development hosts), never in a URL, and is sent only to the chosen router.
+
+- Known runtime behaviour: "Delete setup" clears localStorage and the cookie but leaves the tab's sessionStorage key until the tab closes, so the key note tells visitors to close the tab. The runtime is vendored; any change belongs to AW-56 (#98).
+
 ## Vendored code rules
 
 - Never edit `public/agent/runtime/` or `agent/vendor/`. `.gitattributes` disables EOL conversion for them;

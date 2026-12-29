@@ -64,7 +64,7 @@
           Ask what your fruit trees, berries and vegetables need and when. The assistant can preview
           a care plan and add the tasks you approve.
         </p>
-        <p class="assistant-note" data-i18n="assistant.note">
+        <p id="assistant-note" class="assistant-note" data-i18n="assistant.note">
           Your messages and the garden data on this page go to the AI provider you choose in the
           settings below. You confirm anything that cannot be undone before it happens.
         </p>
@@ -72,6 +72,20 @@
           Connecting the assistant... If this message stays, the assistant could not load. You can
           still use the page directly.
         </p>
+        <p id="assistant-key-note" class="assistant-note" data-i18n="assistant.keyNote">
+          Your key stays in this browser and is sent only to the AI provider you choose, never to
+          this site. To clear it, delete the setup in AI model settings and close this tab.
+        </p>
+        <div
+          id="assistant-chips"
+          class="assistant-chips"
+          role="group"
+          aria-labelledby="assistant-chips-label"
+          hidden
+        >
+          <p id="assistant-chips-label" data-i18n="assistant.chips.label">Try asking</p>
+          <ul id="assistant-chip-list" class="assistant-chip-list"></ul>
+        </div>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
           <div class="assistant-panels">
@@ -80,6 +94,10 @@
           </div>
           <div data-ns-slot="settings"></div>
         </div>
+        <details id="assistant-models" class="assistant-models" hidden>
+          <summary id="assistant-models-summary"></summary>
+          <div id="assistant-models-body"></div>
+        </details>
       </section>
     </main>
 
