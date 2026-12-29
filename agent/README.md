@@ -1,0 +1,44 @@
+# Garden Care Agent (Open Agentic Web Challenge entry)
+
+Public, static agentic site served from `public/agent/`. Spec:
+`app_requirements/agentic-web-challenge-implementation.md` (kept outside git by the owner).
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `agent/src/` | Our browser source (bundled by esbuild). Currently a hello-world placeholder. |
+| `agent/BUILD_LOG.md` | Baseline and per-PR evidence for the submission period. Update it in every AW PR. |
+| `agent/vendor/agentic-web/` | Third-party skill scripts, templates, conformance check (unchanged, pinned). |
+| `public/agent/runtime/` | Third-party browser runtime (unchanged, pinned). Served as-is. |
+| `public/agent/*.js, index.html` | Generated / placeholder output of `npm run agent:build`. |
+| `scripts/build-agent.mjs` | esbuild bundler. |
+| `scripts/agent-vendor-manifest.mjs` | Records / checks SHA-256 and upstream git blob ids of all vendored files. |
+
+## Commands
+
+```bash
+npm run agent:build   # bundle agent/src -> public/agent
+npm run agent:check   # fail if committed output is stale or vendored files were modified
+```
+
+Requires **Node >= 22** (`engines` in `package.json`; CI and local use Node 24). The skill's
+scripts need it too. Run them from the repo root, passing the vendored runtime, e.g.:
+
+```bash
+node agent/vendor/agentic-web/skills/agentify-website/scripts/build_network.mjs <net>.hocon \
+  --manifest <manifest> --runtime public/agent/runtime
+node agent/vendor/agentic-web/skills/agentify-website/scripts/serve_site.mjs public/agent --port 8080
+node agent/vendor/agentic-web/skills/agentify-website/scripts/check_partner.mjs <partner url> --origin <origin>
+```
+
+(The skill scripts and conformance check are unmodified; their flags are documented in
+`agent/vendor/agentic-web/skills/agentify-website/SKILL.md`. Conformance README says Windows is untested.)
+
+## Vendored code rules
+
+- Never edit `public/agent/runtime/` or `agent/vendor/`. `.gitattributes` disables EOL conversion for them;
+  `src/lib/agent-vendor.test.ts` fails if any byte changes.
+- To re-pin: clone upstream at the new commit, replace both trees, update both `UPSTREAM.md` files and
+  `upstream.commit` in `agent/vendor/MANIFEST.json`, run `node scripts/agent-vendor-manifest.mjs`, review the diff.
+- Prettier and ESLint ignore vendored and generated paths.

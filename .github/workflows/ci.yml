@@ -45,3 +45,5 @@ jobs:
       - name: Dependency audit (non-blocking)
         continue-on-error: true
         run: npm audit --omit=dev --audit-level=high
+      - name: Agent output and vendored code
+        run: npm run agent:check

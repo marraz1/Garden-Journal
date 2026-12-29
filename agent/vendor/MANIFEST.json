@@ -1,0 +1,574 @@
+{
+  "upstream": {
+    "repo": "https://github.com/cognizant-ai-labs/agentic-web",
+    "commit": "c1083748806d7c1d84fea06e85142630c39f73cb"
+  },
+  "runtime": {
+    "LICENSE.txt": {
+      "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
+      "gitBlob": "d9a10c0d8e868ebf8da0b3dc95bb0be634c34bfe"
+    },
+    "README.md": {
+      "sha256": "a8fa2c13e4ff96fa0d4b74ac975c5041a4460f6e73d05ec9901a8f7dbadff734",
+      "gitBlob": "7e1acc6bcc949bf1986f72fb303a00c20e3d233c"
+    },
+    "action-bridge.js": {
+      "sha256": "c6446e47af1ccefa3e4e9a99f0fcd142081ad31202de7289bf38714d3a4d0dbc",
+      "gitBlob": "8e9de9809d5d7396b84982783c38b53eb2f8379d"
+    },
+    "action-transport.js": {
+      "sha256": "9a9246a63fa667537bdf2b6271388614393349faf36ae292e59bec08cf5bda65",
+      "gitBlob": "3eca409a9aac6041792f2f8614585f30f3f51bdf"
+    },
+    "actions.js": {
+      "sha256": "d4e681fdca4700f8924f395ead757ea581c91eca56683e852bea719286a2422a",
+      "gitBlob": "277b66e51a31da034a9c955691db50e137ce8bd6"
+    },
+    "byok.js": {
+      "sha256": "da921db02f6817c037ec88f155160c8aca404bd62b0f0f3bb85c42451e56c73c",
+      "gitBlob": "060a5480ddd7b21fe889dc7be15a66ddbce9323e"
+    },
+    "cruse-render.js": {
+      "sha256": "f584709652aa5deccb9063667d79afb46b8e0e7d6bde92e3980d330d14e19d32",
+      "gitBlob": "03be319135fc8391ba865cdb73608d40e3c33b79"
+    },
+    "cruse.js": {
+      "sha256": "ee53db4db813441f67041870348ecbcfa6e82b1e9c095cc05fd7fbac711a0510",
+      "gitBlob": "2dd11d52ab14a80e2f878380a2a6fe10c3b36deb"
+    },
+    "discovered-actions.js": {
+      "sha256": "b6003453bdb00fd51e2920ca505966aec031ea81a5f5c24f7c72845e1c5f0d65",
+      "gitBlob": "b97705d2c72e09666184295974a64eb4d666479b"
+    },
+    "engine.js": {
+      "sha256": "b256431ba57c81e2189a4f405107e8a7f067a1360bd3cc479a2c41955209143a",
+      "gitBlob": "402cb2be4c080b71f0b990de6b4daef4183e0bd1"
+    },
+    "enter-key.js": {
+      "sha256": "b77bfd17b62748f36a3c2eb0e18546a2c0942a03b76b6504cf546e03466d0098",
+      "gitBlob": "cb60a7fe382379808a353e795f0eebd780e8c28b"
+    },
+    "execution-stream.js": {
+      "sha256": "ffe6bdd5e627535708f2c19ce6eec5bb5a7c0fac0fab9141fba569fc4341ad66",
+      "gitBlob": "7bf6b664b93c37df2e6bc33cc1a0bcde76cfa2d5"
+    },
+    "form-actions.js": {
+      "sha256": "220dddb5bc109fd6a53d988cf0d242aea37a07e5a491284207c85eb888c296e6",
+      "gitBlob": "439788fd7a93a8db8579b9b5df59d9937f38e813"
+    },
+    "generated/agent-runner.bundle.js": {
+      "sha256": "c8851e5d28fc751d2ead9f809e66c60d2d3595ed80cb136e59f2219452974a61",
+      "gitBlob": "20376b51780d5b184f4c96467a0a78f27c81ce3b"
+    },
+    "generated/graph.gen.mjs": {
+      "sha256": "d3344326b105069bfd7cd2de2bfa42a5e8963f88859a0fc33e678c5113b624af",
+      "gitBlob": "78af857c960d3234cdf875c355f35a0b3f556247"
+    },
+    "generated/sly_data.gen.mjs": {
+      "sha256": "653d3d6988109151f3200636ac4f143d66d4e363d4f1ab03af00216ee3c70c04",
+      "gitBlob": "e284d07f2acde5f1fe13da86f8b50ae2986760ef"
+    },
+    "generated/validation.gen.mjs": {
+      "sha256": "fc56d29878e18fa94f988311fe60f5f2e7823a45498f43139f87619015a59b3a",
+      "gitBlob": "2895b6d73aba705a1318ec1f3707218686dae822"
+    },
+    "hocon.js": {
+      "sha256": "1a7e327aeb624db029f75b0426030138fb9ce3cd9573af73aef98d0a820e7da2",
+      "gitBlob": "15fee6e4ea47ee637939be8435a5d43e2a0d41b6"
+    },
+    "in-use-line.js": {
+      "sha256": "242003d81f1a92d252fe54f1ea32e9f1e0f1a43ec869bd28f976013c4468afe6",
+      "gitBlob": "f6bc7a4016cc1473e560c6f1f6137774c4eb1d73"
+    },
+    "index.js": {
+      "sha256": "2d363cc0b092719dd8502b3ec99be0f7b70dd391fbf9bd17d3945e15cadede7e",
+      "gitBlob": "44a1b6d173e46b3e8925146cc0194205d76f44a5"
+    },
+    "kernel.js": {
+      "sha256": "23b11e3f03872a7bee1ae7685c7ca534e0cb1db0e2cfa9bc73ae2cb28a874083",
+      "gitBlob": "f9b794049cf6c670684840f75130bc32d0ddb4c7"
+    },
+    "langchain-runner.mjs": {
+      "sha256": "eba4db2a9305f75405312930628123e61f503f8d1b1132a185a23ee04f14f137",
+      "gitBlob": "ccb222424b856c410ae06d99058c349f92f24c8e"
+    },
+    "llm.js": {
+      "sha256": "4619a14d83e7e7dbad1cdad6d5f143df21f064490becf5b9b869e402fe6e87f3",
+      "gitBlob": "5d24efff4aec57d40cb421ca1ce7f137809843e2"
+    },
+    "mcp.js": {
+      "sha256": "16433fe2e57967f2062d33bb282d6d7e4cba7d4cde416375f7c661b14314e8f9",
+      "gitBlob": "50f28bfa9f931ab702f68c7fe6ec7305b46f9950"
+    },
+    "model.js": {
+      "sha256": "c59cfcf895e3b7957459b0d79741754f02f73c45eabf513bfb17a7c0a8194345",
+      "gitBlob": "c0fc285bfeb6aa6ed111fdf2c77d841297552412"
+    },
+    "openrouter-connect.js": {
+      "sha256": "17aa008b4e03d320d6d265c8fd5e0cea4553859ccb3297a879a9a3341e5eebb6",
+      "gitBlob": "622331de8580577115a5021e3f14b08f9178026d"
+    },
+    "otari-connect.js": {
+      "sha256": "a142612513248a9b6f1b9ea67bba88bb4c00b0f63e7217b6af6ed7a226916e70",
+      "gitBlob": "7977ca1e2de304ceda4cc62b9f67e814e888a418"
+    },
+    "provider-error.js": {
+      "sha256": "80fb6d491009e5867ea54e13419dbeb2f795ca5df4609e5f8d4340464acf80a1",
+      "gitBlob": "f3767dba11ef1b30b6ae92202ba229cf986a98cc"
+    },
+    "provider-http-error.js": {
+      "sha256": "3e95504ec3d900f5b12c47245bcafeaf8a5b079cf5f2c204ab3b5baffef1c3ab",
+      "gitBlob": "5106aba92e81331b4aebfed71cc6c50499a0790a"
+    },
+    "remote.js": {
+      "sha256": "92e6d4101f621a009cf9cd84fff51263687785c088e4298767ad06b14aae2718",
+      "gitBlob": "8f18a83cc12e7eaacccdd958c3b94c2d70c7705f"
+    },
+    "runner.js": {
+      "sha256": "bfd63f34f5cdc15072682f7c9e9036b54e3fbbdb5f63e93097851fd3351abfbe",
+      "gitBlob": "9b4e2990cbdec2ae29e56a87b6954ec976a77ecf"
+    },
+    "sandbox-worker.js": {
+      "sha256": "21a94a5ccd3b3605f0fcd4f6e34d19355e1ac341cb585f5e65cb2fcc0ee4d527",
+      "gitBlob": "f14cf7d099fa33c55b4b81f163106f7efd162b54"
+    },
+    "sandbox.js": {
+      "sha256": "8c95eb35b871fc44db614d80d5bb7472df9fb0dc8b877b388d6c7c33298d0cea",
+      "gitBlob": "53e035b6b8ecea8024bffdf78dca434c46634b87"
+    },
+    "trace.js": {
+      "sha256": "b2186480f683649795f76ce371241da1c53c24cfcb140f0c57487caf5c7e0f43",
+      "gitBlob": "4d6dbcfb75cea3989a9a6cc521cff9fb40b68abc"
+    },
+    "trusted-types.js": {
+      "sha256": "a9396b43a7d4e5440cb646844f2f31f59a2802589aafd5abd1c8e5d9289a8b65",
+      "gitBlob": "96c6287ec9dabcf213b251de0192bf2411dcdb52"
+    },
+    "turn-control.js": {
+      "sha256": "f291b4733b3b08860b3516f6feffca433b9d7b3939993aa626e9996ebe6eabca",
+      "gitBlob": "ef0e19f655e2331ed8039a222e5416cdb29f2f4a"
+    },
+    "turn-status.js": {
+      "sha256": "378393e6a8939c5f1cd5dc3bc659c4e6835d6fb6aeff5adf09900db9986edbc0",
+      "gitBlob": "bcfd45ec761c23f08c28ac6211e7aaf5e5375d51"
+    },
+    "ui.js": {
+      "sha256": "561f555e0cc3f011423f6d97167a1858c25864b93a58e934405fa0bdb8617aa2",
+      "gitBlob": "0496a68f9341cee00bca73ea18da3479f2034c9b"
+    },
+    "web-crypto.js": {
+      "sha256": "7af171a63243d1dc9257f40c234c4a67760898505f37ffcae18474cec3d64361",
+      "gitBlob": "06fc8c2bb5211e7a09d8d606b9d887f397f9b5f0"
+    }
+  },
+  "vendor": {
+    "LICENSE": {
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "gitBlob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+    },
+    "conformance/README.md": {
+      "sha256": "606a2bc06e317173d157023d225257518b6ce85a306ac4c217764561a58094df",
+      "gitBlob": "cf368ef9c1f69c30f0a9e29facfcc368d5438584"
+    },
+    "conformance/action_catalog.mjs": {
+      "sha256": "f500561e3280c0f3296d6f867beb5fce013d81c7d9b32787643dff4463d2d2d0",
+      "gitBlob": "ae4b634037f935ee7e2628019d6e7031582ccd2b"
+    },
+    "conformance/address_guard.mjs": {
+      "sha256": "34165dce036e81a18aa7475c14852eecbe78e1af13064d022f102561444f434c",
+      "gitBlob": "7a08234da41761266b65a5c76bf3fb3102fbf2c6"
+    },
+    "conformance/address_rules.mjs": {
+      "sha256": "9969e4f8bfdc016a4a75bffb34046ffede82ef93286c61d4752d8bd427543b29",
+      "gitBlob": "17cc3d6cad359368f2284c66373e756d9d4bab64"
+    },
+    "conformance/agent_match.mjs": {
+      "sha256": "7e1e936b1156f8e34135707f31f228b81c02417eb24a31a86fc33c5a4053d3b3",
+      "gitBlob": "47bc3438410fbc4fcf1ff93ce1ea924302e5fbe1"
+    },
+    "conformance/batch_run.mjs": {
+      "sha256": "a7306b6469db6cfca4192c2deb435ed2a9b2b58740e701986d6acf3cf53c3150",
+      "gitBlob": "97a7e795eb4f25262d244a95854cb5cf629cdd9a"
+    },
+    "conformance/cdp_pipe.mjs": {
+      "sha256": "41284a8c381c9127fd481417809b000d5ce81f9919e4cdee48a4658916819924",
+      "gitBlob": "9653b5ad4be82daadb1070da46a1bb7c03d97391"
+    },
+    "conformance/check_site.mjs": {
+      "sha256": "0211f66ed71f5febf5d0c182b5d0412cd04ca7fadf4acd75b3943c446ecb956d",
+      "gitBlob": "18448cd295edbd3d41274bbb4a407a2656e4df55"
+    },
+    "conformance/chrome_session.mjs": {
+      "sha256": "00fee4327cf52cb3b3d45863ab826f11f2e84f56d492e395d6a527469d27714a",
+      "gitBlob": "e98a8c86f5d404c97142bd36d6910bbb8868c525"
+    },
+    "conformance/criteria.mjs": {
+      "sha256": "0c36e5dd3de52cd77abf40a440e5c6dc7f15bbabe89d9c69403a64a7ae403e9b",
+      "gitBlob": "70f446966f108200b09db0155994ea459ff07f7a"
+    },
+    "conformance/csv_table.mjs": {
+      "sha256": "0c8983581f1ca0de8e10164cfb4fa0e996abaa68910c296d97fe276c8b442174",
+      "gitBlob": "5c99ff57d9248173b2fea9e1702d829c5708523c"
+    },
+    "conformance/driver_scripts.mjs": {
+      "sha256": "043098c81e5115f70449c79407cbc51851f490180a17408a143fc5e08a2f4d12",
+      "gitBlob": "baca9d28db2ae2270afb32bab51dc080fdd7c30d"
+    },
+    "conformance/guard_proxy.mjs": {
+      "sha256": "8c45c063dedf1136127a4f186b057634899ce26a80cdcc54d1a38955ca3381a1",
+      "gitBlob": "48a63977cef8c50f496dbdf685cbff871307a518"
+    },
+    "conformance/how_it_works.md": {
+      "sha256": "dae7a63f872fb03fb16776e7ceeb1888633cd2f9fda2865750dab30c1c442dfa",
+      "gitBlob": "407b8d26d432596aab9ce4d9f9bb50c4af4e47a2"
+    },
+    "conformance/judging.md": {
+      "sha256": "159d032c785df7b935d4f02f0db15301b78ee9f9d87d1868588b3fd7e6121aa3",
+      "gitBlob": "429a3c1f340b4183b91af1ca01503ed92f85eb63"
+    },
+    "conformance/key_vault.mjs": {
+      "sha256": "b577f8afee588d2577374870bced1798eb149c06eeb7a61a51f5d84c998127e3",
+      "gitBlob": "23d644a0d2a25ee2d577a604f38271aeda3a17e5"
+    },
+    "conformance/manifest_rules.mjs": {
+      "sha256": "645347f1fa9fe62918ff5848967a4073afb0e37d9ec0f2385b5122c7ddf862f9",
+      "gitBlob": "37a785d2837e12850534906352555f8fee5a3bd4"
+    },
+    "conformance/model_wire.mjs": {
+      "sha256": "fd67b5c6d04caf52a2f6f9818a891b7f247337ce7b59fd2922c2e3c671989794",
+      "gitBlob": "659c2866a83c72d3372001b2d83c2583ecb48581"
+    },
+    "conformance/network_parser.mjs": {
+      "sha256": "580005211e0baf013d1737a5b2574b21d5435787e936f88df7e51f5b4831c68e",
+      "gitBlob": "2ed16bcc7f35a5a774f1cdb812e87054ae8016aa"
+    },
+    "conformance/network_rules.mjs": {
+      "sha256": "b15f725c2e823557d3c2e2e1b2707f196954a0e19bac931825c29ab3b7f22677",
+      "gitBlob": "e3c5c1b73a12ed72817ea97870067ba7732229ef"
+    },
+    "conformance/node_http_fetch.mjs": {
+      "sha256": "f368a1b79519ee46d3b2a6c984709db39fec397959f68baf89d1569ff2ba4fd2",
+      "gitBlob": "5a9b56bb0d2fdccce71fa668b737cfd420b294e3"
+    },
+    "conformance/page_check.mjs": {
+      "sha256": "a3f387eb257c323edf729a8952aa78bda806137bb423cb349e6436d9e2203814",
+      "gitBlob": "46fc868c79929c2f9b6116d8cc120f54cec06752"
+    },
+    "conformance/page_driver.mjs": {
+      "sha256": "ee49b7f126ed5d275c164dae589f8ea4804fb6a8144da4f09ab011bccf777fa7",
+      "gitBlob": "46a0dce51c73bccc70f399a5a2f6cde6e7083472"
+    },
+    "conformance/page_evidence.mjs": {
+      "sha256": "856b74ed1c1ccc853c165d2ff37dba6a74386101a41b7d806bfd533da30f7877",
+      "gitBlob": "e59a72c30725c6c14c91242ea0fe54bbe38e8467"
+    },
+    "conformance/page_links.mjs": {
+      "sha256": "dc04aab32614b957c2fa2be2ded9d2f4bf686720b55ac96d542c4da5cf870eae",
+      "gitBlob": "37ba2cfa2d10d81ab48d110d02b6b19dfc57086e"
+    },
+    "conformance/page_rules.mjs": {
+      "sha256": "d5adb7f36434aefb2c25e2344a9a1f4263bdd54bb2038a3f13b51690efee6b30",
+      "gitBlob": "7f4eb6e8d57940663bf9b5d5320f3dafce924597"
+    },
+    "conformance/public_fetch.mjs": {
+      "sha256": "5e3ea4f358afb460d45893e4bb7613d86167825eb4b48c8dbc9936dfe64e441b",
+      "gitBlob": "23ffd7932c6d1bd23865c65dc52a1789bf6eeb5b"
+    },
+    "conformance/real_exchange.mjs": {
+      "sha256": "839ae8538ea5b33b7102d306a5ce04e6e5a89a82ed9ae8e97807d6c40be4e834",
+      "gitBlob": "64eaf6a7d017cac4cf3c726c90c8a65a2aa520d0"
+    },
+    "conformance/report.mjs": {
+      "sha256": "8286deec456fb345329cef2ad0acad5e0b0b8b6397a94d1826e5396202245388",
+      "gitBlob": "e13d3c9aead0784c050cf52ed1b0004368c712c2"
+    },
+    "conformance/request_gate.mjs": {
+      "sha256": "82c560fc0afcbcbb442820d4c33c34436a3c57f69cc2e12c7f3cdcdc91f19f2f",
+      "gitBlob": "362cf9226e2192a74d18a1ab6232e1db4ffc117e"
+    },
+    "conformance/saved_fetch.mjs": {
+      "sha256": "61a22e5e13c5f0c4fe574f2a691aa08fa0935ecee9038bf5d18e40f45815e00c",
+      "gitBlob": "cbf544f888130907a4a9afeb37af7f8385daf836"
+    },
+    "conformance/scripted_model.mjs": {
+      "sha256": "c8beae3359192e928623577feffe62e3f52152242108615dc9a80c7ed43c0467",
+      "gitBlob": "6e7c333c6386d218d5cdfc74a6e77a4cebd31400"
+    },
+    "conformance/secret_scan.mjs": {
+      "sha256": "dc3cbc0c7a13cd0d0550a0d248ea1ffd6768e884739b90fcf40a283c873b3036",
+      "gitBlob": "8ec95c1ac1e72fbc7000d0703e71efd7e1a57f7d"
+    },
+    "conformance/site_check.mjs": {
+      "sha256": "484fb4dbc138f92c35dfdb8b7fecb6ba22f20443a92d2ff3b4361df7274e1978",
+      "gitBlob": "41d6e18ce1a49b9e86cab8772795370f994299b0"
+    },
+    "conformance/tool_arguments.mjs": {
+      "sha256": "1b2192c456934a41d2ccde3185a5df3a8de856bf05fa845e82479c98083491ca",
+      "gitBlob": "de30ecdd558395ed78d6df43e60952e887f695c6"
+    },
+    "skills/agentify-website/SKILL.md": {
+      "sha256": "8c8910a9275f971d1c76d069a38aff3ebb4eb567bec8fda3b5225f4508068280",
+      "gitBlob": "2a7335474895a438cf0f074f9994d66db675c686"
+    },
+    "skills/agentify-website/references/bundle_and_hosting.md": {
+      "sha256": "42667c221185d2b186342d2a6bdb01e3a8ed820f2d40ff867ba2e9551af22b55",
+      "gitBlob": "0a35e21b5649252daaf41033774e55eea3827937"
+    },
+    "skills/agentify-website/references/linking.md": {
+      "sha256": "378f0bd168ded51bae553740c36b9a7a0f10326decffe335c31ecc451d5a7df9",
+      "gitBlob": "3525a5f0f132ff0b8822903f49f2cec52711f096"
+    },
+    "skills/agentify-website/references/live_url_mode.md": {
+      "sha256": "6d0d27e704cf1c97502ffd23145637483e4f0861ed889587c0e6976dba8a51c5",
+      "gitBlob": "c456a1cfe3058f7125993b3a2a4e9a2e5eb23753"
+    },
+    "skills/agentify-website/references/network_design.md": {
+      "sha256": "4b1f7a69b9ef560a05c5b43e40069ea971d6c0f886fcfcbd9a2fa6ef49c8ea25",
+      "gitBlob": "80eea91aee97f14310ace91fa28168380b850bbb"
+    },
+    "skills/agentify-website/references/site_actions.md": {
+      "sha256": "925a7482f43ee97eaf50dfd28b6306f502935f9b3dd1719ac6a1ae0757919d68",
+      "gitBlob": "2fc1e707073c16b0871817eb0a4088899f392c99"
+    },
+    "skills/agentify-website/runtime/LICENSE.txt": {
+      "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
+      "gitBlob": "d9a10c0d8e868ebf8da0b3dc95bb0be634c34bfe"
+    },
+    "skills/agentify-website/runtime/README.md": {
+      "sha256": "a8fa2c13e4ff96fa0d4b74ac975c5041a4460f6e73d05ec9901a8f7dbadff734",
+      "gitBlob": "7e1acc6bcc949bf1986f72fb303a00c20e3d233c"
+    },
+    "skills/agentify-website/runtime/action-bridge.js": {
+      "sha256": "c6446e47af1ccefa3e4e9a99f0fcd142081ad31202de7289bf38714d3a4d0dbc",
+      "gitBlob": "8e9de9809d5d7396b84982783c38b53eb2f8379d"
+    },
+    "skills/agentify-website/runtime/action-transport.js": {
+      "sha256": "9a9246a63fa667537bdf2b6271388614393349faf36ae292e59bec08cf5bda65",
+      "gitBlob": "3eca409a9aac6041792f2f8614585f30f3f51bdf"
+    },
+    "skills/agentify-website/runtime/actions.js": {
+      "sha256": "d4e681fdca4700f8924f395ead757ea581c91eca56683e852bea719286a2422a",
+      "gitBlob": "277b66e51a31da034a9c955691db50e137ce8bd6"
+    },
+    "skills/agentify-website/runtime/byok.js": {
+      "sha256": "da921db02f6817c037ec88f155160c8aca404bd62b0f0f3bb85c42451e56c73c",
+      "gitBlob": "060a5480ddd7b21fe889dc7be15a66ddbce9323e"
+    },
+    "skills/agentify-website/runtime/cruse-render.js": {
+      "sha256": "f584709652aa5deccb9063667d79afb46b8e0e7d6bde92e3980d330d14e19d32",
+      "gitBlob": "03be319135fc8391ba865cdb73608d40e3c33b79"
+    },
+    "skills/agentify-website/runtime/cruse.js": {
+      "sha256": "ee53db4db813441f67041870348ecbcfa6e82b1e9c095cc05fd7fbac711a0510",
+      "gitBlob": "2dd11d52ab14a80e2f878380a2a6fe10c3b36deb"
+    },
+    "skills/agentify-website/runtime/discovered-actions.js": {
+      "sha256": "b6003453bdb00fd51e2920ca505966aec031ea81a5f5c24f7c72845e1c5f0d65",
+      "gitBlob": "b97705d2c72e09666184295974a64eb4d666479b"
+    },
+    "skills/agentify-website/runtime/engine.js": {
+      "sha256": "b256431ba57c81e2189a4f405107e8a7f067a1360bd3cc479a2c41955209143a",
+      "gitBlob": "402cb2be4c080b71f0b990de6b4daef4183e0bd1"
+    },
+    "skills/agentify-website/runtime/enter-key.js": {
+      "sha256": "b77bfd17b62748f36a3c2eb0e18546a2c0942a03b76b6504cf546e03466d0098",
+      "gitBlob": "cb60a7fe382379808a353e795f0eebd780e8c28b"
+    },
+    "skills/agentify-website/runtime/execution-stream.js": {
+      "sha256": "ffe6bdd5e627535708f2c19ce6eec5bb5a7c0fac0fab9141fba569fc4341ad66",
+      "gitBlob": "7bf6b664b93c37df2e6bc33cc1a0bcde76cfa2d5"
+    },
+    "skills/agentify-website/runtime/form-actions.js": {
+      "sha256": "220dddb5bc109fd6a53d988cf0d242aea37a07e5a491284207c85eb888c296e6",
+      "gitBlob": "439788fd7a93a8db8579b9b5df59d9937f38e813"
+    },
+    "skills/agentify-website/runtime/generated/agent-runner.bundle.js": {
+      "sha256": "c8851e5d28fc751d2ead9f809e66c60d2d3595ed80cb136e59f2219452974a61",
+      "gitBlob": "20376b51780d5b184f4c96467a0a78f27c81ce3b"
+    },
+    "skills/agentify-website/runtime/generated/graph.gen.mjs": {
+      "sha256": "d3344326b105069bfd7cd2de2bfa42a5e8963f88859a0fc33e678c5113b624af",
+      "gitBlob": "78af857c960d3234cdf875c355f35a0b3f556247"
+    },
+    "skills/agentify-website/runtime/generated/sly_data.gen.mjs": {
+      "sha256": "653d3d6988109151f3200636ac4f143d66d4e363d4f1ab03af00216ee3c70c04",
+      "gitBlob": "e284d07f2acde5f1fe13da86f8b50ae2986760ef"
+    },
+    "skills/agentify-website/runtime/generated/validation.gen.mjs": {
+      "sha256": "fc56d29878e18fa94f988311fe60f5f2e7823a45498f43139f87619015a59b3a",
+      "gitBlob": "2895b6d73aba705a1318ec1f3707218686dae822"
+    },
+    "skills/agentify-website/runtime/hocon.js": {
+      "sha256": "1a7e327aeb624db029f75b0426030138fb9ce3cd9573af73aef98d0a820e7da2",
+      "gitBlob": "15fee6e4ea47ee637939be8435a5d43e2a0d41b6"
+    },
+    "skills/agentify-website/runtime/in-use-line.js": {
+      "sha256": "242003d81f1a92d252fe54f1ea32e9f1e0f1a43ec869bd28f976013c4468afe6",
+      "gitBlob": "f6bc7a4016cc1473e560c6f1f6137774c4eb1d73"
+    },
+    "skills/agentify-website/runtime/index.js": {
+      "sha256": "2d363cc0b092719dd8502b3ec99be0f7b70dd391fbf9bd17d3945e15cadede7e",
+      "gitBlob": "44a1b6d173e46b3e8925146cc0194205d76f44a5"
+    },
+    "skills/agentify-website/runtime/kernel.js": {
+      "sha256": "23b11e3f03872a7bee1ae7685c7ca534e0cb1db0e2cfa9bc73ae2cb28a874083",
+      "gitBlob": "f9b794049cf6c670684840f75130bc32d0ddb4c7"
+    },
+    "skills/agentify-website/runtime/langchain-runner.mjs": {
+      "sha256": "eba4db2a9305f75405312930628123e61f503f8d1b1132a185a23ee04f14f137",
+      "gitBlob": "ccb222424b856c410ae06d99058c349f92f24c8e"
+    },
+    "skills/agentify-website/runtime/llm.js": {
+      "sha256": "4619a14d83e7e7dbad1cdad6d5f143df21f064490becf5b9b869e402fe6e87f3",
+      "gitBlob": "5d24efff4aec57d40cb421ca1ce7f137809843e2"
+    },
+    "skills/agentify-website/runtime/mcp.js": {
+      "sha256": "16433fe2e57967f2062d33bb282d6d7e4cba7d4cde416375f7c661b14314e8f9",
+      "gitBlob": "50f28bfa9f931ab702f68c7fe6ec7305b46f9950"
+    },
+    "skills/agentify-website/runtime/model.js": {
+      "sha256": "c59cfcf895e3b7957459b0d79741754f02f73c45eabf513bfb17a7c0a8194345",
+      "gitBlob": "c0fc285bfeb6aa6ed111fdf2c77d841297552412"
+    },
+    "skills/agentify-website/runtime/openrouter-connect.js": {
+      "sha256": "17aa008b4e03d320d6d265c8fd5e0cea4553859ccb3297a879a9a3341e5eebb6",
+      "gitBlob": "622331de8580577115a5021e3f14b08f9178026d"
+    },
+    "skills/agentify-website/runtime/otari-connect.js": {
+      "sha256": "a142612513248a9b6f1b9ea67bba88bb4c00b0f63e7217b6af6ed7a226916e70",
+      "gitBlob": "7977ca1e2de304ceda4cc62b9f67e814e888a418"
+    },
+    "skills/agentify-website/runtime/provider-error.js": {
+      "sha256": "80fb6d491009e5867ea54e13419dbeb2f795ca5df4609e5f8d4340464acf80a1",
+      "gitBlob": "f3767dba11ef1b30b6ae92202ba229cf986a98cc"
+    },
+    "skills/agentify-website/runtime/provider-http-error.js": {
+      "sha256": "3e95504ec3d900f5b12c47245bcafeaf8a5b079cf5f2c204ab3b5baffef1c3ab",
+      "gitBlob": "5106aba92e81331b4aebfed71cc6c50499a0790a"
+    },
+    "skills/agentify-website/runtime/remote.js": {
+      "sha256": "92e6d4101f621a009cf9cd84fff51263687785c088e4298767ad06b14aae2718",
+      "gitBlob": "8f18a83cc12e7eaacccdd958c3b94c2d70c7705f"
+    },
+    "skills/agentify-website/runtime/runner.js": {
+      "sha256": "bfd63f34f5cdc15072682f7c9e9036b54e3fbbdb5f63e93097851fd3351abfbe",
+      "gitBlob": "9b4e2990cbdec2ae29e56a87b6954ec976a77ecf"
+    },
+    "skills/agentify-website/runtime/sandbox-worker.js": {
+      "sha256": "21a94a5ccd3b3605f0fcd4f6e34d19355e1ac341cb585f5e65cb2fcc0ee4d527",
+      "gitBlob": "f14cf7d099fa33c55b4b81f163106f7efd162b54"
+    },
+    "skills/agentify-website/runtime/sandbox.js": {
+      "sha256": "8c95eb35b871fc44db614d80d5bb7472df9fb0dc8b877b388d6c7c33298d0cea",
+      "gitBlob": "53e035b6b8ecea8024bffdf78dca434c46634b87"
+    },
+    "skills/agentify-website/runtime/trace.js": {
+      "sha256": "b2186480f683649795f76ce371241da1c53c24cfcb140f0c57487caf5c7e0f43",
+      "gitBlob": "4d6dbcfb75cea3989a9a6cc521cff9fb40b68abc"
+    },
+    "skills/agentify-website/runtime/trusted-types.js": {
+      "sha256": "a9396b43a7d4e5440cb646844f2f31f59a2802589aafd5abd1c8e5d9289a8b65",
+      "gitBlob": "96c6287ec9dabcf213b251de0192bf2411dcdb52"
+    },
+    "skills/agentify-website/runtime/turn-control.js": {
+      "sha256": "f291b4733b3b08860b3516f6feffca433b9d7b3939993aa626e9996ebe6eabca",
+      "gitBlob": "ef0e19f655e2331ed8039a222e5416cdb29f2f4a"
+    },
+    "skills/agentify-website/runtime/turn-status.js": {
+      "sha256": "378393e6a8939c5f1cd5dc3bc659c4e6835d6fb6aeff5adf09900db9986edbc0",
+      "gitBlob": "bcfd45ec761c23f08c28ac6211e7aaf5e5375d51"
+    },
+    "skills/agentify-website/runtime/ui.js": {
+      "sha256": "561f555e0cc3f011423f6d97167a1858c25864b93a58e934405fa0bdb8617aa2",
+      "gitBlob": "0496a68f9341cee00bca73ea18da3479f2034c9b"
+    },
+    "skills/agentify-website/runtime/web-crypto.js": {
+      "sha256": "7af171a63243d1dc9257f40c234c4a67760898505f37ffcae18474cec3d64361",
+      "gitBlob": "06fc8c2bb5211e7a09d8d606b9d887f397f9b5f0"
+    },
+    "skills/agentify-website/scripts/build_network.mjs": {
+      "sha256": "e38aaac9c24109fb09f50196d4e935a04130c4121403550a0ae3f9eac546f430",
+      "gitBlob": "a72b4b514b3325590a0b4e54e1fe4c5228364ed2"
+    },
+    "skills/agentify-website/scripts/check_partner.mjs": {
+      "sha256": "7f6bf1aa7947f2dee3129a16ef6a57548bfaae81b8d851d59ad1cb20c289f145",
+      "gitBlob": "8b892ecf4b82a833337c5e08765dd9b53b117c52"
+    },
+    "skills/agentify-website/scripts/serve_site.mjs": {
+      "sha256": "3ee936f63246c653bcda98970f2047986eac0fa6547fb2504726d40c06894689",
+      "gitBlob": "549e17d6ae062857e1cc849cbea5e653827d42d4"
+    },
+    "skills/agentify-website/templates/agent-manifest.json": {
+      "sha256": "3c33fb8f78ed1063dac978d3a2e66bd129edb79f095bf1832e9f56d65549540c",
+      "gitBlob": "6d58447dcbb94c9c0edaa4641cfbe168a9a7d96b"
+    },
+    "skills/agentify-website/templates/assistant-section.html": {
+      "sha256": "dbdac84d5dfc6185ffb365dd90d7cf5147387867a9b43cd11641fa0817da4f98",
+      "gitBlob": "c2785d4f27f388e0847a8f55fc51c0581e093dc3"
+    },
+    "skills/agentify-website/templates/assistant.css": {
+      "sha256": "d8b94e138e8869cc2b5866b2825b80baa11ab5b68e0329613107e4e5b9bc3bf0",
+      "gitBlob": "a22260a7499ead7f6251763512f2951b594a78f3"
+    },
+    "skills/agentify-website/templates/bridge/action-bridge.html": {
+      "sha256": "eeb33a3db01f0165e652ac07449d7a14b65ce07438301632ab8e58e3bda552a3",
+      "gitBlob": "6aeee70f33564d9d51a3778b6a0512a2b1f3f776"
+    },
+    "skills/agentify-website/templates/bridge/bridge-actions.js": {
+      "sha256": "94710df07f6d00419f79c3c109e13b3e0cfd8fa22b3dc7316c974c5765336e9d",
+      "gitBlob": "d4194be16f0d4f19102811c73ad5b682da764d8b"
+    },
+    "skills/agentify-website/templates/bridge/write-window.js": {
+      "sha256": "1ae3c9b8729c6a858c582b449bd1b5439841e6f2bf065a0d6cc52921669afa86",
+      "gitBlob": "dc79fd8be2fa4075a5ad8ea67e9cfe630b65b3d8"
+    },
+    "skills/agentify-website/templates/content-actions.js": {
+      "sha256": "7fbf753166fe71edab62714ec2f05fd5166618480f4eae48f62f8e9a81c88cba",
+      "gitBlob": "293488d59cda3760a5d2ee75594aa8eb2bc2f48a"
+    },
+    "skills/agentify-website/templates/links.json": {
+      "sha256": "bce7bc6b84deabdf414e4958a744b50f953b88d6d746197d5d38fad0c5b141e5",
+      "gitBlob": "0e63c603304870c3f633ff3f7607e1ebabbfbda9"
+    },
+    "skills/agentify-website/templates/network.hocon": {
+      "sha256": "302e80ced1d75dfb892d1edc232665f622ca7b669d9e3539901c6e3902987f58",
+      "gitBlob": "1d2dffd19098dd19ee29ae6f551273bfc179bd92"
+    },
+    "skills/agentify-website/templates/site-actions.js": {
+      "sha256": "ff5511d95b78eba71ed31ead65178f3f416d11ab527f4a707fd008eecd6ea71e",
+      "gitBlob": "8f1700d0c224996902d33a815263b38c2bd5bdb5"
+    },
+    "skills/agentify-website/templates/site.js": {
+      "sha256": "d9dabd7164c7c31586ddd8fbd1e47af3cbf299e412b364cd5cfbbbd9e6ff5ead",
+      "gitBlob": "37aa57aa21132b4fdb99e12ef84d9513becaab5e"
+    },
+    "skills/agentify-website/templates/standalone-index.html": {
+      "sha256": "ab0f99f5ae62a73b6a3665e1a06d76c96eafdb5646a45df9a010c1be3fb2532b",
+      "gitBlob": "556a595284e393be879f27b0ff49a1cc91f7706e"
+    },
+    "skills/agentify-website/templates/tests/agentified.test.mjs": {
+      "sha256": "c694f12c351720c8397da91e067c3af37428dfbc8d2a3690561d23c41f2eb6fe",
+      "gitBlob": "08b27666c18189f9a2500862630ddbacc09779cd"
+    },
+    "skills/agentify-website/templates/tests/scripted_model.mjs": {
+      "sha256": "05fa8d60dee5969fe52cdaa2c21aa6ff771b9bc5c8b6efacebcdb5b3f8dc75af",
+      "gitBlob": "f0aba0e8d57ac67361b48fbf2b5e35025bc14f0e"
+    },
+    "skills/agentify-website/templates/tests/stub_dialog.mjs": {
+      "sha256": "d2c9e9f826bd96c01d2d4f129f8e076bb23b4640a34e5ee000cd4d4bda5d05aa",
+      "gitBlob": "46040cd4bf6e65a6711c62f607cf80639a8db97c"
+    },
+    "skills/agentify-website/templates/tests/stub_document.mjs": {
+      "sha256": "f7d6e3180afa709b84fb27290432fcd37d0b39bfe3f1734b60e14c7dd541554f",
+      "gitBlob": "4889fffe69aa587449c53c563803f4c2064c3806"
+    },
+    "skills/agentify-website/templates/tests/stub_element.mjs": {
+      "sha256": "bd263698a71d29c4e0a1134cdbf854b0c5d3017b69b59a055155952ad31f175a",
+      "gitBlob": "1c557c6bd50ceb915c99ec7f311c0f71560cd8d9"
+    },
+    "skills/agentify-website/templates/tests/stub_option.mjs": {
+      "sha256": "0cfffd67a2f6268a623039b89ed381bdc560f4db455f6bdf66f41c698296b947",
+      "gitBlob": "d92f1c7334426b72665a5440853c4e39712166b5"
+    }
+  }
+}
