@@ -11,6 +11,9 @@ import { renderPlan } from "./regions/plan.js";
 import { renderHow, wireHow } from "./how-it-works.js";
 import { drawRevealing, focusKey, restoreFocus, setText } from "./a11y.js";
 
+/** Event (and `data-garden-rendered` flag) that tells site.js the first render is done. */
+export const GARDEN_RENDERED = "garden-rendered";
+
 const $ = (selector) => document.querySelector(selector);
 
 /** Translate every element marked data-i18n, and set the document language. */
@@ -79,6 +82,7 @@ export function render() {
   const loading = $("#load-status");
   if (!App.state) {
     setText(loading, t("app.loadFailed"));
+    loading.dataset.failed = "1";
     loading.hidden = false;
     return;
   }
@@ -132,4 +136,8 @@ function wire() {
 if (typeof window !== "undefined") {
   wire();
   render();
+  // AW-37: site.js waits for this before it requests the runtime, so the garden, tasks and plan
+  // are on screen first. The flag covers a listener that attaches after the event.
+  document.documentElement.dataset.gardenRendered = "1";
+  document.dispatchEvent(new Event(GARDEN_RENDERED));
 }

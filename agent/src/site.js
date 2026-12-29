@@ -98,6 +98,44 @@ export class AssistantMount {
     return Promise.race([promise, late]).finally(() => clearTimeout(timer));
   }
 
+  /** Longest the runtime waits for the garden to render before it loads anyway (AW-37). */
+  static renderWaitMs = 3000;
+
+  /**
+   * Resolve once the garden, tasks and plan have rendered and the browser has painted them, so
+   * the runtime (about 2 MB of module files) never competes with the first render (AW-37).
+   * ui.js raises `garden-rendered`; a timeout stops a broken ui.js from holding the assistant
+   * back forever. Outside a browser it resolves at once.
+   */
+  static async afterFirstPaint() {
+    const root = typeof document === "undefined" ? null : document.documentElement;
+    if (!root || typeof requestAnimationFrame !== "function") return;
+    if (root.dataset?.gardenRendered !== "1") {
+      await new Promise((resolve) => {
+        const timer = setTimeout(resolve, AssistantMount.renderWaitMs);
+        document.addEventListener(
+          "garden-rendered",
+          () => {
+            clearTimeout(timer);
+            resolve();
+          },
+          { once: true },
+        );
+      });
+    }
+    // requestAnimationFrame runs before the paint, the timeout after it. A hidden tab never
+    // runs animation frames, so a plain timer is the fallback.
+    await new Promise((resolve) => {
+      const fallback = setTimeout(resolve, 250);
+      requestAnimationFrame(() =>
+        setTimeout(() => {
+          clearTimeout(fallback);
+          resolve();
+        }, 0),
+      );
+    });
+  }
+
   /**
    * Boot the runtime and report the result in the status line.
    *
@@ -112,6 +150,7 @@ export class AssistantMount {
       if (!App.page) throw new Error(App.error ?? "garden page is not available");
       AssistantMount.page = App.page;
       stage = "runtime";
+      await AssistantMount.afterFirstPaint();
       const { boot } = await import("./runtime/index.js");
       // A saved provider that accepts the connection and never answers stops boot() before the
       // panel exists (the runtime asks it for its manifest with no timeout), so the visitor

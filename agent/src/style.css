@@ -226,6 +226,14 @@ main {
   color: var(--muted-foreground);
 }
 
+/* AW-37: while the garden loads only the loading line shows. Without this, hiding it moved the
+   whole page up (layout shift 0.79 on a phone). A failed load keeps `data-failed` and shows the
+   panels, so the assistant's reason stays readable. */
+.load-status:not([hidden]):not([data-failed]) ~ .panel,
+main:has(> .load-status:not([hidden]):not([data-failed])) ~ .site-footer {
+  display: none;
+}
+
 .load-status,
 .notice {
   margin: 0;
