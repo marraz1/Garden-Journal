@@ -52,15 +52,24 @@ export function agentHeaders(): HeaderRule[] {
  * it. Rewrites run after the filesystem check, so real files are unaffected.
  */
 export function agentRewrites(): RewriteRule[] {
-  return [
-    { source: "/agent", destination: "/agent/index.html" },
-    { source: "/agent/", destination: "/agent/index.html" },
-  ];
+  return [{ source: "/agent/", destination: "/agent/index.html" }];
+}
+
+/**
+ * Bare `/agent` must not serve the page itself: its relative URLs
+ * (`./style.css`, `./ui.js`) would resolve against `/` and 404. Redirect to
+ * the folder URL with a 308 (`permanent: true`). Next appends an optional trailing slash to every
+ * source, so the `(?!/)` lookahead is what keeps `/agent/` out (without it the
+ * rule matches `/agent/` and loops). With it, `/agent/` (served by the rewrite) never loops, and
+ * `/agentx` is untouched. Next carries the query string over.
+ */
+export function agentRedirects(): { source: string; destination: string; permanent: boolean }[] {
+  return [{ source: "/:path(agent(?!/))", destination: "/agent/", permanent: true }];
 }
 
 /**
  * `skipTrailingSlashRedirect` is on so `/agent/` can serve the page directly
- * (the default 308 to `/agent` would break the page's relative URLs). This
+ * (the default 308 to `/agent` would break the page's relative URLs); `/agent` itself redirects the other way via agentRedirects(). This
  * restores the default redirect for every other path, so the main app and
  * API routes behave exactly as before. Query strings are carried over by Next.
  * The negative lookahead keeps `/agent` and `/agent/*` out, but not `/agentx/`.

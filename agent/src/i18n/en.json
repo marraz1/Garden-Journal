@@ -133,6 +133,7 @@
   "taskType.harvest": "Harvest",
   "taskType.other": "Task",
   "taskType.spraying": "Spraying",
+  "footer.appLink": "Sign in to track a real garden",
   "footer.about": "A demo built for the Open Agentic Web Challenge. The garden is stored only in this browser.",
   "how.open": "How it works",
   "how.title": "How it works",

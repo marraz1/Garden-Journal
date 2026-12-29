@@ -20,6 +20,9 @@ export function applyStaticCopy() {
   for (const el of document.querySelectorAll("[data-i18n-label]")) {
     el.setAttribute("aria-label", t(el.dataset.i18nLabel));
   }
+  // The main app is Lithuanian at "/" and English under "/en" (next-intl, lt unprefixed).
+  const appLink = $("#app-link");
+  if (appLink) appLink.setAttribute("href", getLocale() === "lt" ? "/" : "/en");
   document.title = t("app.title");
 }
 
