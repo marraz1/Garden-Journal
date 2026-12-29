@@ -1,0 +1,77 @@
+{
+  "brand": "Garden Care Assistant",
+  "networks": [
+    {
+      "name": "garden_care",
+      "front_man": "garden_assistant",
+      "hocon": "./garden_care.network.json",
+      "description": "Ask what your fruit trees, berries and vegetables need and when, preview a care plan for the demo garden, and add the tasks you approve.",
+      "tags": ["agentified-website"],
+      "sample_queries": [
+        "Plan this spring's work for my fruit trees",
+        "What does the Antonovka apple need and when?",
+        "I planted a pear this year, what should I do?",
+        "Which tasks are overdue?",
+        "Which pesticide and what dose should I use on my apples?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "gardencare-agent-mcp/v1",
+    "network": "garden_care",
+    "front_man": "garden_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#406d47"
+  },
+  "linking": {
+    "protocol": "gardencare-link/v1",
+    "exports": [
+      {
+        "network": "garden_care",
+        "front_man": "garden_assistant",
+        "aliases": ["garden_care", "garden_assistant"],
+        "url": "garden_care"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_garden_state",
+      "list_care_rules",
+      "preview_care_plan",
+      "add_plant",
+      "complete_task",
+      "reschedule_task",
+      "apply_care_plan"
+    ]
+  }
+}

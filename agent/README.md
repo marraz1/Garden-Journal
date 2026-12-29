@@ -10,6 +10,7 @@ Public, static agentic site served from `public/agent/`. Spec:
 | `agent/src/` | Our browser source (bundled by esbuild). Currently a hello-world placeholder. |
 | `agent/src/site-actions.js` | The seven `website_*` actions (schemas, descriptions, effects); thin wrappers over `App.page`. |
 | `agent/tests/` | `node --test` suites (`npm run agent:test`). |
+| `agent/garden_care.hocon`, `agent/agent-manifest.json`, `agent/links.json` | Hand-written network and manifest sources. `agent:build` copies the manifest and links to `public/agent/` and runs the skill's `build_network.mjs`, which writes `garden_care.network.json`, `agent-mcp.json`, `.well-known/` and `bridge/` (generated, committed, never edited by hand). |
 | `agent/BUILD_LOG.md` | Baseline and per-PR evidence for the submission period. Update it in every AW PR. |
 | `agent/vendor/agentic-web/` | Third-party skill scripts, templates, conformance check (unchanged, pinned). |
 | `public/agent/runtime/` | Third-party browser runtime (unchanged, pinned). Served as-is. |

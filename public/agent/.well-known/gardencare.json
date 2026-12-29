@@ -1,0 +1,18 @@
+{
+  "protocol": "gardencare-link/v1",
+  "exports": [
+    {
+      "network": "garden_care",
+      "front_man": "garden_assistant",
+      "aliases": [
+        "garden_care",
+        "garden_assistant"
+      ],
+      "url": "garden_care"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
