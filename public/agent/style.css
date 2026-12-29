@@ -519,3 +519,138 @@ body > dialog h2 {
 .assistant-models p:last-child {
   margin-bottom: 0.5rem;
 }
+
+/* ---- Plan table (AW-33): one table per plant ----
+   Phone first: each task is a small card whose cells carry their own column name
+   (data-label), so no key column is clipped or scrolled sideways at 360 px. From 48 rem
+   up it is a real table. */
+.plan[hidden] {
+  display: none;
+}
+.plan-status,
+.plan-hint {
+  margin: 0 0 0.75rem;
+}
+.plan-hint {
+  color: var(--muted-foreground);
+}
+.plan-group {
+  margin-top: var(--space);
+  min-width: 0;
+}
+.plan-group h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+.plan-group-count {
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  font-weight: 400;
+}
+.plan-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.plan-table thead {
+  /* Still read by assistive technology; the cells name themselves on a phone. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.plan-table,
+.plan-table tbody,
+.plan-table tr,
+.plan-table td {
+  display: block;
+}
+.plan-table tr {
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+.plan-table td {
+  min-width: 0;
+  padding: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+.plan-table td::before {
+  content: attr(data-label);
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 1rem;
+}
+.plan-reason {
+  color: var(--muted-foreground);
+}
+.plan-reason::before {
+  color: var(--muted-foreground);
+}
+.plan-safety {
+  display: block;
+  margin-top: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: calc(var(--radius) / 2);
+  background: var(--harvest-muted);
+  color: var(--foreground);
+}
+.plan-source a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--primary);
+}
+.plan-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (min-width: 56rem) {
+  .plan {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 48rem) {
+  .plan-table {
+    display: table;
+  }
+  .plan-table thead {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    display: table-header-group;
+  }
+  .plan-table tbody {
+    display: table-row-group;
+  }
+  .plan-table tr {
+    display: table-row;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .plan-table td,
+  .plan-table th {
+    display: table-cell;
+    padding: 0.5rem 0.75rem 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+  .plan-table td::before {
+    content: none;
+  }
+  .plan-date {
+    white-space: nowrap;
+  }
+}

@@ -8657,6 +8657,8 @@ function createGardenPage(options) {
   const { state, rules } = options;
   const resolveVariety = createVarietyResolver(options.varieties);
   const plans = /* @__PURE__ */ new Map();
+  let latestVersion = null;
+  const previewListeners = /* @__PURE__ */ new Set();
   const varietyGroups = [
     ...new Set(rules.flatMap((f) => f.rules.flatMap((r) => r.appliesTo.varietyGroups)))
   ].filter((g) => g !== "*").sort();
@@ -8776,6 +8778,24 @@ function createGardenPage(options) {
       }
     }
     return { ...sel, pending };
+  }
+  function reviewForDialog(raw) {
+    return guarded(() => {
+      const r = review(raw);
+      if (isFail(r)) return r;
+      const lang = locale();
+      return {
+        ok: true,
+        count: r.pending.length,
+        alreadyApplied: r.chosen.length - r.pending.length,
+        // The reason is only here (not in previews) so the dialog can show why each task is added.
+        tasks: r.pending.map((p) => ({
+          ...proposalView(p, lang),
+          reason: reasonByRuleId.get(p.ruleId)?.[lang] ?? "",
+          sourceUrl: p.source.url
+        }))
+      };
+    });
   }
   return {
     /** Facts the action schemas are built from (enums from real data). */
@@ -8927,6 +8947,7 @@ function createGardenPage(options) {
         if (!out.ok) return fromState(out);
         const { plan } = out;
         rememberPlan(plan.planVersion, { ctx, proposed: plan.proposed });
+        latestVersion = plan.planVersion;
         const lang = locale();
         const head = { ok: true, planVersion: plan.planVersion, scope };
         const skippedByReason = {};
@@ -8956,8 +8977,29 @@ function createGardenPage(options) {
           if (nS > 0 && (sBytes >= pBytes || nP === 0)) nS = Math.floor(nS * 0.8);
           else nP = Math.floor(nP * 0.8);
         }
-        return build();
+        const result = build();
+        for (const listener of [...previewListeners]) {
+          try {
+            listener();
+          } catch (error2) {
+            console.error("Plan preview listener failed", error2);
+          }
+        }
+        return result;
       });
+    },
+    /**
+     * The newest preview as the plan table shows it: exactly what `reviewApplyCarePlan` returns
+     * for that plan (the same data the confirmation dialog lists), or null before any preview.
+     */
+    latestPlanReview() {
+      if (latestVersion === null) return null;
+      return reviewForDialog({ planVersion: latestVersion });
+    },
+    /** Calls `listener` after every successful preview. Returns the function that stops it. */
+    onPreview(listener) {
+      previewListeners.add(listener);
+      return () => previewListeners.delete(listener);
     },
     addPlant(raw) {
       return guarded(() => {
@@ -9037,23 +9079,7 @@ function createGardenPage(options) {
      * it before opening (spec §6.4) and `applyCarePlan` runs the same check
      * first. Returns exactly the tasks an apply would create, or the refusal.
      */
-    reviewApplyCarePlan(raw) {
-      return guarded(() => {
-        const r = review(raw);
-        if (isFail(r)) return r;
-        const lang = locale();
-        return {
-          ok: true,
-          count: r.pending.length,
-          alreadyApplied: r.chosen.length - r.pending.length,
-          // The reason is only here (not in previews) so the dialog can show why each task is added.
-          tasks: r.pending.map((p) => ({
-            ...proposalView(p, lang),
-            reason: reasonByRuleId.get(p.ruleId)?.[lang] ?? ""
-          }))
-        };
-      });
-    },
+    reviewApplyCarePlan: reviewForDialog,
     /** Creates the previewed tasks. All or nothing; idempotent per `planVersion`. */
     applyCarePlan(raw) {
       return guarded(() => {

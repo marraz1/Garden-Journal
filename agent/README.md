@@ -68,3 +68,5 @@ See [CONFORMANCE.md](CONFORMANCE.md) for the Stage 1 check: commands, check-code
 - To re-pin: clone upstream at the new commit, replace both trees, update both `UPSTREAM.md` files and
   `upstream.commit` in `agent/vendor/MANIFEST.json`, run `node scripts/agent-vendor-manifest.mjs`, review the diff.
 - Prettier and ESLint ignore vendored and generated paths.
+
+- Plan table (AW-33): `regions/plan.js` draws the newest preview as one table per plant (date, task, reason, source link; cards on a phone, a real table from 48 rem). The rows come from `App.page.latestPlanReview()`, which is `reviewApplyCarePlan` for the newest previewed `planVersion`: the confirmation dialog reads the same function, so the table and the dialog list the same tasks. `App.page.onPreview(fn)` tells the shell when a preview was made. After a stale plan or a full apply the table says so instead of showing old rows. The panel stays hidden until the first preview.

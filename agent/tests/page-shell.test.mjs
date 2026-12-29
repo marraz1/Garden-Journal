@@ -46,7 +46,13 @@ test("every data-i18n key in index.html exists, and the HTML fallback is the Eng
 });
 
 test("source files hold no user-facing English strings outside the dictionaries", () => {
-  for (const file of ["ui.js", "site.js", "regions/garden.js", "regions/tasks.js"]) {
+  for (const file of [
+    "ui.js",
+    "site.js",
+    "regions/garden.js",
+    "regions/tasks.js",
+    "regions/plan.js",
+  ]) {
     const src = read("agent/src", file);
     const literals = [...src.matchAll(/textContent\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
     assert.deepEqual(literals, [], `${file} sets text from a literal`);

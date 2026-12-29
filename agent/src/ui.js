@@ -4,9 +4,10 @@
 // without touching the shell. Everything shown goes through the dictionaries (i18n.js) and
 // is built with DOM methods, never innerHTML.
 import { App } from "./page.js";
-import { LOCALES, getLocale, formatDate, t } from "./i18n.js";
+import { LOCALES, getLocale, formatDate, plural, t } from "./i18n.js";
 import { renderGarden } from "./regions/garden.js";
 import { renderTasks } from "./regions/tasks.js";
+import { renderPlan } from "./regions/plan.js";
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -42,6 +43,13 @@ function renderNotice(view) {
   box.hidden = false;
 }
 
+/** Draw the plan table from the page's newest preview; the panel stays hidden until there is one. */
+function renderPlanRegion() {
+  const panel = $("#plan");
+  const review = App.page?.latestPlanReview?.() ?? null;
+  panel.hidden = !renderPlan($("#plan-region"), review, { t, plural, formatDate });
+}
+
 /** Redraw everything that depends on the garden or the language. */
 export function render() {
   applyStaticCopy();
@@ -60,6 +68,7 @@ export function render() {
   renderNotice(view);
   renderGarden($("#garden-region"), view, t);
   renderTasks($("#tasks-region"), view, t);
+  renderPlanRegion();
 }
 
 function wire() {
@@ -80,6 +89,8 @@ function wire() {
   });
   // Buttons and the agent change the same state; both end up here.
   App.state?.subscribe(render);
+  // A preview changes no garden data, so it has its own signal.
+  App.page?.onPreview?.(renderPlanRegion);
 }
 
 if (typeof window !== "undefined") {
