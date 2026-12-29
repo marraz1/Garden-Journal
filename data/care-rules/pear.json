@@ -1,0 +1,327 @@
+{
+  "$schema": "./rules.schema.json",
+  "schemaVersion": 1,
+  "species": "pear",
+  "names": {
+    "en": "Pear",
+    "lt": "Kriaušė"
+  },
+  "latin": "Pyrus communis",
+  "catalogName": null,
+  "varietyGroups": [
+    {
+      "id": "summer",
+      "label": {
+        "en": "Summer varieties",
+        "lt": "Vasarinės veislės"
+      }
+    },
+    {
+      "id": "autumn",
+      "label": {
+        "en": "Autumn varieties",
+        "lt": "Rudeninės veislės"
+      }
+    },
+    {
+      "id": "winter",
+      "label": {
+        "en": "Winter varieties",
+        "lt": "Žieminės veislės"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "pear.prune.dormant",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "min": 4
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-01",
+        "to": "04-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Prune pear tree",
+        "lt": "Genėti kriaušę"
+      },
+      "reason": {
+        "en": "LAMMC pear guidance: main pruning from late winter, once hard frosts have passed, until the start of growth. RHS (UK) also prunes free-standing pears in winter; the narrower window is used.",
+        "lt": "LAMMC kriaušių rekomendacijos: pagrindinis genėjimas nuo žiemos pabaigos, praėjus stipriems šalčiams, iki vegetacijos pradžios. RHS (JK) laisvai augančias kriaušes taip pat siūlo genėti žiemą; taikomas siauresnis langas."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Kriaušės. IKOK gairės (10 priedas, LAMMC projekto ataskaita, zum.lrv.lt)",
+        "url": "https://zum.lrv.lt/media/viesa/saugykla/2024/1/3w7zBheECNE.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "pear.prune.formative",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "max": 3
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-15",
+        "to": "04-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Light pruning of young pear tree",
+        "lt": "Lengvas jaunos kriaušės genėjimas"
+      },
+      "reason": {
+        "en": "Newly planted trees are pruned in spring: remove strong unneeded shoots, shorten overlong ones, and keep pruning minimal so fruiting starts early.",
+        "lt": "Naujai pasodinti medeliai genimi pavasarį: pašalinkite stiprius nereikalingus ūglius, patrumpinkite per ilgus, genėkite minimaliai, kad anksčiau pradėtų derėti."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Kriaušės. IKOK gairės (10 priedas, LAMMC projekto ataskaita, zum.lrv.lt)",
+        "url": "https://zum.lrv.lt/media/viesa/saugykla/2024/1/3w7zBheECNE.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "pear.fertilize.spring",
+      "taskType": "fertilizing",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "min": 3
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-15",
+        "to": "04-30"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Spring feed for pear tree if needed",
+        "lt": "Pavasarinis kriaušės tręšimas, jei reikia"
+      },
+      "reason": {
+        "en": "RHS (UK): regularly mulched trees usually need no extra feed; a general fertilizer in early spring is for poor harvests or visible deficiency only.",
+        "lt": "RHS (JK): reguliariai mulčiuotoms kriaušėms papildomų trąšų paprastai nereikia; bendrąsias trąšas ankstyvą pavasarį naudokite tik esant prastam derliui ar matomam trūkumui."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS: How to grow pears",
+        "url": "https://www.rhs.org.uk/fruit/pears/grow-your-own?type=f",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "pear.spray.pink-bud",
+      "taskType": "spraying",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "04-28",
+        "to": "05-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Pink-bud protection against scab",
+        "lt": "Apsauga nuo rauplių rausvo pumpuro tarpsniu"
+      },
+      "reason": {
+        "en": "At the pink-bud stage the guidelines list protection against pear scab. Calendar dates are approximate for central Lithuania; the stage decides. Timing and purpose only; the engine adds the label notice.",
+        "lt": "Rausvo pumpuro tarpsniu gairėse nurodyta apsauga nuo kriaušių rauplių. Datos apytikslės vidurio Lietuvai; lemia tarpsnis. Tik laikas ir paskirtis; etiketės pastabą prideda sistema."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Kriaušės. IKOK gairės (10 priedas, LAMMC projekto ataskaita, zum.lrv.lt)",
+        "url": "https://zum.lrv.lt/media/viesa/saugykla/2024/1/3w7zBheECNE.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": "label-notice"
+    },
+    {
+      "id": "pear.spray.post-bloom",
+      "taskType": "spraying",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "05-15",
+        "to": "06-05"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Post-bloom protection against scab and pear rust",
+        "lt": "Apsauga po žydėjimo nuo rauplių ir rūdžių"
+      },
+      "reason": {
+        "en": "After petal fall the guidelines list protection against scab and pear rust. Calendar dates are approximate; check the stage before acting. Timing and purpose only; the engine adds the label notice.",
+        "lt": "Krintant vainiklapiams gairėse nurodyta apsauga nuo rauplių ir kriaušių rūdžių. Datos apytikslės; prieš darbą patikrinkite tarpsnį. Tik laikas ir paskirtis; etiketės pastabą prideda sistema."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Kriaušės. IKOK gairės (10 priedas, LAMMC projekto ataskaita, zum.lrv.lt)",
+        "url": "https://zum.lrv.lt/media/viesa/saugykla/2024/1/3w7zBheECNE.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": "label-notice"
+    },
+    {
+      "id": "pear.water.young",
+      "taskType": "watering",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "max": 1
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "05-15",
+        "to": "09-01"
+      },
+      "recurrence": {
+        "freq": "weekly",
+        "interval": 1
+      },
+      "title": {
+        "en": "Water young pear trees in dry weather",
+        "lt": "Laistyti jaunus medelius sausros metu (kriaušė)"
+      },
+      "reason": {
+        "en": "RHS (UK): newly planted trees need watering during dry spells in their first years; once established they rarely do. Water only when the weather is dry.",
+        "lt": "RHS (JK): naujai pasodintus medelius reikia laistyti sausros metu pirmaisiais metais; įsitvirtinę jie retai reikalauja laistymo. Laistykite tik sausu oru."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS: How to grow pears",
+        "url": "https://www.rhs.org.uk/fruit/pears/grow-your-own?type=f",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "pear.harvest.summer",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["summer"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "08-01",
+        "to": "08-15"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Pick summer pears",
+        "lt": "Skinti vasarines kriaušes"
+      },
+      "reason": {
+        "en": "LAMMC lists the early cultivar Isolda for the first half of August.",
+        "lt": "LAMMC ankstyvą veislę Isolda nurodo skinti rugpjūčio pirmąją pusę."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC: Kriaušės. IKOK gairės (10 priedas, LAMMC projekto ataskaita, zum.lrv.lt)",
+        "url": "https://zum.lrv.lt/media/viesa/saugykla/2024/1/3w7zBheECNE.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "pear.harvest.autumn",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["autumn"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "09-01",
+        "to": "09-30"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Pick autumn pears",
+        "lt": "Skinti rudenines kriaušes"
+      },
+      "reason": {
+        "en": "LAMMC lists autumn cultivars (for example Mramorinė, Lukna, Konferencija) across September.",
+        "lt": "LAMMC rudenines veisles (pvz., Mramorinė, Lukna, Konferencija) nurodo skinti per visą rugsėjį."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC: Kriaušės. IKOK gairės (10 priedas, LAMMC projekto ataskaita, zum.lrv.lt)",
+        "url": "https://zum.lrv.lt/media/viesa/saugykla/2024/1/3w7zBheECNE.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "pear.harvest.winter",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["winter"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "09-28",
+        "to": "10-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Pick winter pears",
+        "lt": "Skinti žiemines kriaušes"
+      },
+      "reason": {
+        "en": "LAMMC lists late cultivars such as Aleksandras Lukas from the end of September into October. The source text for the end date is unclear, so the earlier end is used.",
+        "lt": "LAMMC vėlyvas veisles, pvz., Aleksandras Lukas, nurodo skinti nuo rugsėjo pabaigos iki spalio. Pabaigos data šaltinyje neaiški, todėl taikoma ankstesnė."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC: Kriaušės. IKOK gairės (10 priedas, LAMMC projekto ataskaita, zum.lrv.lt)",
+        "url": "https://zum.lrv.lt/media/viesa/saugykla/2024/1/3w7zBheECNE.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    }
+  ]
+}
