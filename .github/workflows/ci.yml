@@ -47,3 +47,26 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - name: Agent output and vendored code
         run: npm run agent:check
+
+  # Agent bundle gate (AW-05): stale generated files or failing agent tests fail the PR.
+  # Separate job so it runs in parallel with verify and can be required on its own.
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Agent output and vendored code
+        run: npm run agent:check
+
+      # --if-present: a no-op until the agent:test script lands (AW-21/23), then it gates.
+      # No model key or network call: tests must be offline (CONFORMANCE_* keys are never set here).
+      - name: Agent tests
+        run: npm run agent:test --if-present

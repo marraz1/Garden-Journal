@@ -6,7 +6,7 @@
  * `next/*`, drizzle, `node:*` or `process.env`, because esbuild bundles this
  * folder into the static agent site (`scripts/build-agent.mjs`).
  */
-import { z } from "zod";
+import * as z from "zod";
 import {
   SAFE_ID,
   dateOnlySchema,

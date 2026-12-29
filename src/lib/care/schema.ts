@@ -13,7 +13,7 @@
  * - all dates are date-only: `yyyy-MM-dd` for real dates, `MM-DD` for the
  *   yearly windows of a rule.
  */
-import { z } from "zod";
+import * as z from "zod";
 import type { TaskType as DbTaskType } from "@/db/schema";
 import { isValidRule } from "@/lib/recurrence";
 
