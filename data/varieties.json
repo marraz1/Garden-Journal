@@ -468,6 +468,204 @@
       "species": "pear",
       "group": "autumn",
       "aliases": []
+    },
+    {
+      "name": "Canby",
+      "species": "raspberry",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Benefis",
+      "species": "raspberry",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Glen Ample",
+      "species": "raspberry",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Norna",
+      "species": "raspberry",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Pokusa",
+      "species": "raspberry",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Polana",
+      "species": "raspberry",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Polesie",
+      "species": "raspberry",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Polka",
+      "species": "raspberry",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Honeoye",
+      "species": "strawberry",
+      "group": "june-bearing",
+      "aliases": []
+    },
+    {
+      "name": "Elkat",
+      "species": "strawberry",
+      "group": "june-bearing",
+      "aliases": []
+    },
+    {
+      "name": "Elsanta",
+      "species": "strawberry",
+      "group": "june-bearing",
+      "aliases": []
+    },
+    {
+      "name": "Polka",
+      "species": "strawberry",
+      "group": "june-bearing",
+      "aliases": []
+    },
+    {
+      "name": "Favori",
+      "species": "strawberry",
+      "group": "everbearing",
+      "aliases": []
+    },
+    {
+      "name": "Murano",
+      "species": "strawberry",
+      "group": "everbearing",
+      "aliases": []
+    },
+    {
+      "name": "Slapukai BS",
+      "species": "tomato",
+      "group": "determinate",
+      "aliases": []
+    },
+    {
+      "name": "Viltis",
+      "species": "tomato",
+      "group": "determinate",
+      "aliases": []
+    },
+    {
+      "name": "Jurgiai",
+      "species": "tomato",
+      "group": "determinate",
+      "aliases": []
+    },
+    {
+      "name": "Balčiai",
+      "species": "tomato",
+      "group": "determinate",
+      "aliases": []
+    },
+    {
+      "name": "Aušriai",
+      "species": "tomato",
+      "group": "determinate",
+      "aliases": []
+    },
+    {
+      "name": "Vytėnų didieji",
+      "species": "tomato",
+      "group": "determinate",
+      "aliases": []
+    },
+    {
+      "name": "Ryčiai",
+      "species": "tomato",
+      "group": "determinate",
+      "aliases": []
+    },
+    {
+      "name": "Dručiai",
+      "species": "tomato",
+      "group": "indeterminate",
+      "aliases": []
+    },
+    {
+      "name": "Rutuliai",
+      "species": "tomato",
+      "group": "indeterminate",
+      "aliases": []
+    },
+    {
+      "name": "Skariai",
+      "species": "tomato",
+      "group": "indeterminate",
+      "aliases": []
+    },
+    {
+      "name": "Milžinai",
+      "species": "tomato",
+      "group": "indeterminate",
+      "aliases": []
+    },
+    {
+      "name": "Arvaisa",
+      "species": "tomato",
+      "group": "indeterminate",
+      "aliases": []
+    },
+    {
+      "name": "Sveikutis BS",
+      "species": "tomato",
+      "group": "indeterminate",
+      "aliases": []
+    },
+    {
+      "name": "VB Venta",
+      "species": "potato",
+      "group": "early",
+      "aliases": []
+    },
+    {
+      "name": "Carlita",
+      "species": "potato",
+      "group": "early",
+      "aliases": []
+    },
+    {
+      "name": "Goda",
+      "species": "potato",
+      "group": "early",
+      "aliases": []
+    },
+    {
+      "name": "Lady Claire",
+      "species": "potato",
+      "group": "early",
+      "aliases": []
+    },
+    {
+      "name": "Rodeo",
+      "species": "potato",
+      "group": "maincrop",
+      "aliases": []
+    },
+    {
+      "name": "VB Aista",
+      "species": "potato",
+      "group": "maincrop",
+      "aliases": []
     }
   ]
 }
