@@ -29,3 +29,4 @@ tooling, hosting changes, and the submission assets.
 | --- | --- | --- | --- |
 | 2026-12-29 | AW-02 | Baseline and this log | TBD |
 | 2026-12-29 | AW-03 | Vendored agentic-web runtime/skill scripts at `c108374` (Apache-2.0), esbuild bundler, `agent:build`/`agent:check`, hash-manifest test | TBD |
+| 2026-12-29 | AW-21/22/23 | Site actions: read (`get_garden_state`, `list_care_rules`, `preview_care_plan`), write (`add_plant`, `complete_task`, `reschedule_task`) and irreversible `apply_care_plan` over `src/lib/care/agent-page.ts`; `agent:test` | TBD |

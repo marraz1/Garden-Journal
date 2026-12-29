@@ -8,6 +8,8 @@ Public, static agentic site served from `public/agent/`. Spec:
 | Path | What |
 | --- | --- |
 | `agent/src/` | Our browser source (bundled by esbuild). Currently a hello-world placeholder. |
+| `agent/src/site-actions.js` | The seven `website_*` actions (schemas, descriptions, effects); thin wrappers over `App.page`. |
+| `agent/tests/` | `node --test` suites (`npm run agent:test`). |
 | `agent/BUILD_LOG.md` | Baseline and per-PR evidence for the submission period. Update it in every AW PR. |
 | `agent/vendor/agentic-web/` | Third-party skill scripts, templates, conformance check (unchanged, pinned). |
 | `public/agent/runtime/` | Third-party browser runtime (unchanged, pinned). Served as-is. |
@@ -19,6 +21,7 @@ Public, static agentic site served from `public/agent/`. Spec:
 
 ```bash
 npm run agent:build   # bundle agent/src -> public/agent
+npm run agent:test    # node --test agent/tests (needs the vendored runtime)
 npm run agent:check   # fail if committed output is stale or vendored files were modified
 ```
 
@@ -36,6 +39,11 @@ See [CONFORMANCE.md](CONFORMANCE.md) for the Stage 1 check: commands, check-code
 
 (The skill scripts and conformance check are unmodified; their flags are documented in
 `agent/vendor/agentic-web/skills/agentify-website/SKILL.md`. Conformance README says Windows is untested.)
+
+## Site actions notes
+
+- `apply_care_plan` applies at most 200 tasks per call. After a partial apply (`selectedProposalIds`) the plan must be previewed again: the garden changed, so the old `planVersion` is stale.
+- Results are capped at 60,000 characters; long lists are trimmed and report `*Omitted` counts.
 
 ## Vendored code rules
 
