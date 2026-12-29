@@ -7,6 +7,7 @@ import { App } from "./page.js";
 import { LOCALES, getLocale, formatDate, plural, t } from "./i18n.js";
 import { renderGarden } from "./regions/garden.js";
 import { renderTasks } from "./regions/tasks.js";
+import { renderPlan } from "./regions/plan.js";
 import { renderHow, wireHow } from "./how-it-works.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -43,6 +44,33 @@ function renderNotice(view) {
   box.hidden = false;
 }
 
+/** Species and bed of a plant, for the plan table's group headings. */
+function plantInfo(plantId) {
+  const garden = App.state?.getState().garden;
+  const plant = garden?.plants.find((p) => p.id === plantId);
+  if (!plant) return {};
+  const rules = Array.isArray(App.rules) ? App.rules : [];
+  const file = rules.find((f) => f.species === plant.species);
+  return {
+    speciesId: plant.species,
+    species: file?.names?.[getLocale()] ?? plant.species,
+    bed: garden.beds.find((b) => b.id === plant.bedId)?.name,
+  };
+}
+
+/** Draw the plan table from the page's newest preview; the panel stays hidden until there is one. */
+function renderPlanRegion() {
+  const panel = $("#plan");
+  const review = App.page?.latestPlanReview?.() ?? null;
+  panel.hidden = !renderPlan($("#plan-region"), review, {
+    t,
+    plural,
+    formatDate,
+    status: $("#plan-status"),
+    plantInfo,
+  });
+}
+
 /** Redraw everything that depends on the garden or the language. */
 export function render() {
   applyStaticCopy();
@@ -72,6 +100,7 @@ export function render() {
     formatDate,
     plural,
   });
+  renderPlanRegion();
   renderHow();
 }
 
@@ -94,6 +123,8 @@ function wire() {
   wireHow();
   // Buttons and the agent change the same state; both end up here.
   App.state?.subscribe(render);
+  // A preview changes no garden data, so it has its own signal.
+  App.page?.onPreview?.(renderPlanRegion);
 }
 
 if (typeof window !== "undefined") {

@@ -6,6 +6,7 @@
 //   - copy comes from the en/lt dictionaries, in the visitor's language.
 // No rule is copied here: staleness, selection and the 200-task cap all live in App.page.
 import { ABOUT_MODELS } from "./about-models.js";
+import { safeHref } from "./regions/plan.js";
 import { dictionaries, formatDate, getLocale, plural, t } from "./i18n.js";
 
 /** Where the plan check finds the page. Set by start(); tests set it directly. */
@@ -425,6 +426,31 @@ export class AssistantMount {
       why.textContent = task.reason;
       item.append(why);
     }
+    // The label notice of a spraying task and the source: the visitor confirms with both in view.
+    if (task.safetyNotice) {
+      const notice = document.createElement("p");
+      notice.className = "review-task-safety";
+      notice.textContent = task.safetyNotice;
+      item.append(notice);
+    }
+    const sourceRow = document.createElement("p");
+    sourceRow.className = "review-task-source";
+    const href = safeHref(task.sourceUrl);
+    if (href) {
+      const link = document.createElement("a");
+      link.href = href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = task.source;
+      const hint = document.createElement("span");
+      hint.className = "plan-visually-hidden";
+      hint.textContent = ` (${t("plan.opensNewTab")})`;
+      link.append(hint);
+      sourceRow.append(`${t("dialog.source")}: `, link);
+    } else {
+      sourceRow.append(`${t("dialog.source")}: ${task.source}`);
+    }
+    item.append(sourceRow);
     return item;
   }
 
