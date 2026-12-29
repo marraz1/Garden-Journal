@@ -481,3 +481,41 @@ body > dialog h2 {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---- Assistant: sample questions and model guidance (AW-32) ---- */
+.assistant-chips {
+  margin-top: var(--space);
+}
+.assistant-chips p {
+  margin-bottom: 0.5rem;
+  color: var(--muted-foreground);
+}
+.assistant-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.assistant-chip {
+  max-width: 100%;
+  border-radius: 999px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.assistant-models {
+  margin-top: var(--space);
+  padding: 0.25rem var(--space);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.assistant-models summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  cursor: pointer;
+}
+.assistant-models p:last-child {
+  margin-bottom: 0.5rem;
+}
