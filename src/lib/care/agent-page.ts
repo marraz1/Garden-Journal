@@ -40,7 +40,15 @@ const DONE_TASKS_SHOWN = 20;
 
 export type PageReason = FailReason | "unknown-species" | "unknown-plan" | "unknown-proposal";
 
-export type PageFail = { ok: false; reason: PageReason; field?: string; detail?: string };
+export type PageFail = {
+  ok: false;
+  reason: PageReason;
+  field?: string;
+  detail?: string;
+  /** Only on the plan table's over-the-limit refusal: tasks in the plan and the batch limit. */
+  planSize?: number;
+  limit?: number;
+};
 export type PageResult = ({ ok: true } & Record<string, unknown>) | PageFail;
 
 const refuse = (reason: PageReason, field?: string, detail?: string): PageFail => ({
@@ -515,7 +523,16 @@ export function createGardenPage(options: GardenPageOptions) {
      */
     latestPlanReview(): PageResult | null {
       if (latestVersion === null) return null;
-      return reviewForDialog({ planVersion: latestVersion });
+      const review = reviewForDialog({ planVersion: latestVersion });
+      // Over the limit the dialog is refused; the table says how big the plan is.
+      if (!review.ok && review.reason === "limit-exceeded") {
+        return {
+          ...review,
+          planSize: plans.get(latestVersion)?.proposed.length ?? 0,
+          limit: MAX_BATCH,
+        };
+      }
+      return review;
     },
 
     /** Calls `listener` after every successful preview. Returns the function that stops it. */

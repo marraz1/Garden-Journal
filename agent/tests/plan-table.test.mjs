@@ -14,21 +14,39 @@ globalThis.document = StubDocument.fromHtml(
   readFileSync(path.join(root, "agent/src/index.html"), "utf8"),
   `${BASE}/`,
 );
-const { renderPlan, groupByPlant, safeHref } = await import("../src/regions/plan.js");
+const { renderPlan, groupByPlant, headingsFor, safeHref } = await import("../src/regions/plan.js");
 const { AssistantMount } = await import("../src/site.js");
 const { dictionaries, formatDate, plural, setLocale, t } = await import("../src/i18n.js");
 
-const deps = () => ({ t, plural, formatDate });
+/** What ui.js passes: species name and bed of a plant, from the app's own garden and rules. */
+const plantInfoOf = (app) => (plantId) => {
+  const garden = app.state.getState().garden;
+  const plant = garden.plants.find((p) => p.id === plantId);
+  if (!plant) return {};
+  return {
+    speciesId: plant.species,
+    species: app.rules.find((f) => f.species === plant.species)?.names?.en ?? plant.species,
+    bed: garden.beds.find((b) => b.id === plant.bedId)?.name,
+  };
+};
+const deps = (app, status = new StubElement("p")) => ({
+  t,
+  plural,
+  formatDate,
+  status,
+  plantInfo: app ? plantInfoOf(app) : undefined,
+});
 const textOf = (node) =>
   node instanceof StubElement
     ? [node.textContent, ...node.children.map(textOf)].join(" ")
     : String(node);
 const squash = (s) => s.replace(/\s+/g, " ");
 
-function draw(review) {
+function draw(review, app) {
   const container = new StubElement("div");
-  const shown = renderPlan(container, review, deps());
-  return { container, shown };
+  const status = new StubElement("p");
+  const shown = renderPlan(container, review, deps(app, status));
+  return { container, shown, status };
 }
 
 test.beforeEach(() => setLocale("en"));
@@ -40,17 +58,18 @@ test("nothing is shown before a preview", async () => {
 });
 
 test("a preview shows date, plant and variety, task, reason and a source link, grouped by plant", async () => {
-  const { page } = await makeApp();
+  const app = await makeApp();
+  const { page } = app;
   page.previewCarePlan({});
   const review = page.latestPlanReview();
   assert.ok(review.ok && review.count > 0);
-  const { container, shown } = draw(review);
+  const { container, shown } = draw(review, app);
   assert.equal(shown, true);
 
   const groups = container.children.filter((c) => c.tag === "section");
   assert.deepEqual(
     groups.map((g) => g.querySelector("h3").textContent),
-    groupByPlant(review.tasks).map((g) => g.label),
+    headingsFor(groupByPlant(review.tasks), deps(app)),
   );
   const rows = groups.flatMap((g) => g.querySelector("tbody").querySelectorAll("tr"));
   assert.equal(rows.length, review.count, "one row per task");
@@ -134,17 +153,16 @@ test("after the plan is applied the table says there is nothing left to add", as
   const { page } = await makeApp();
   const { planVersion } = page.previewCarePlan({});
   assert.equal(page.applyCarePlan({ planVersion }).ok, true);
-  const { container, shown } = draw(page.latestPlanReview());
+  const { status, shown } = draw(page.latestPlanReview());
   assert.equal(shown, true);
-  assert.equal(textOf(container).trim(), t("plan.empty"));
+  assert.equal(status.textContent, t("plan.empty"));
 });
 
 test("a stale plan says so instead of showing old rows", async () => {
   const { page } = await makeApp();
   page.previewCarePlan({});
   page.addPlant({ bedId: "bed-orchard", species: "apple", variety: "Melba", plantedYear: 2020 });
-  const { container } = draw(page.latestPlanReview());
-  assert.equal(textOf(container).trim(), t("plan.stale"));
+  assert.equal(draw(page.latestPlanReview()).status.textContent, t("plan.stale"));
 });
 
 test("only http(s) links become links; text is set with textContent", () => {
@@ -193,4 +211,112 @@ test("the shell has a hidden plan panel, the region module keeps to its rules, a
   assert.deepEqual([...src.matchAll(/textContent\s*=\s*"([^"]+)"/g)], []);
   const css = readFileSync(path.join(root, "agent/src/style.css"), "utf8");
   assert.match(css, /\.plan-link|\.plan-source a[^{]*\{[^}]*min-height:\s*var\(--target\)/);
+});
+
+test("a genuinely empty plan is not called 'already in the calendar'", async () => {
+  const { page } = await makeApp();
+  // Past the end of every care window: nothing is proposed.
+  const out = page.previewCarePlan({ from: "2026-12-30", to: "2026-12-31" });
+  assert.equal(out.proposedCount, 0);
+  const review = page.latestPlanReview();
+  assert.equal(review.alreadyApplied, 0);
+  const { status, shown } = draw(review);
+  assert.equal(shown, true);
+  assert.equal(status.textContent, t("plan.noTasks"));
+  assert.notEqual(status.textContent, t("plan.empty"));
+  setLocale("lt");
+  assert.notEqual(t("plan.noTasks"), t("plan.noTasks", {}, "en"));
+});
+
+test("a plan over the limit says its size, the limit and how to narrow it", async () => {
+  const { page } = await makeApp();
+  const review = {
+    ok: false,
+    reason: "limit-exceeded",
+    planSize: 250,
+    limit: 200,
+  };
+  const { status } = draw(review);
+  assert.ok(status.textContent.includes("250 tasks"));
+  assert.ok(status.textContent.includes("200"));
+  assert.match(status.textContent, /species|months/);
+  // The page supplies the size for a real oversize refusal.
+  assert.equal(page.latestPlanReview()?.planSize, undefined);
+});
+
+test("headings name the species, and the bed when two groups would read the same", async () => {
+  const app = await makeApp();
+  const info = {
+    a: { speciesId: "apple", species: "Apple", bed: "North" },
+    b: { speciesId: "apple", species: "Apple", bed: "South" },
+    c: { speciesId: "pear", species: "Pear", bed: "South" },
+  };
+  const mk = (plantId, label) => ({ plantId, label, tasks: [{}] });
+  const plantInfo = (id) => info[id];
+  const heads = headingsFor([mk("a", "Auksis"), mk("b", "Auksis"), mk("c", "pear")], { plantInfo });
+  assert.deepEqual(heads, ["Apple: Auksis (North)", "Apple: Auksis (South)", "Pear"]);
+  assert.ok(app);
+});
+
+test("the live region is one persistent element, updated in place", async () => {
+  const app = await makeApp();
+  const html = readFileSync(path.join(root, "agent/src/index.html"), "utf8");
+  assert.match(html, /<p id="plan-status"[^>]*role="status"/);
+  const status = new StubElement("p");
+  const container = new StubElement("div");
+  app.page.previewCarePlan({});
+  renderPlan(container, app.page.latestPlanReview(), deps(app, status));
+  const first = status.textContent;
+  assert.ok(first);
+  renderPlan(container, null, deps(app, status));
+  assert.equal(status.textContent, "");
+  assert.equal(container.querySelectorAll("p").length, 0);
+});
+
+test("table rows and dialog items carry the same fields, spraying notice included", async () => {
+  const app = await makeApp();
+  const { page } = app;
+  AssistantMount.page = page;
+  const { planVersion } = page.previewCarePlan({});
+  const review = page.latestPlanReview();
+  const spraying = review.tasks.filter((x) => x.safetyNotice);
+  assert.ok(spraying.length > 0, "the demo plan has spraying tasks");
+  const { container } = draw(review, app);
+  const tableText = squash(textOf(container));
+  for (const task of review.tasks) {
+    const item = squash(textOf(AssistantMount.taskItem(task)));
+    for (const part of [
+      formatDate(task.dueDate),
+      task.plantLabel,
+      task.title,
+      task.reason,
+      task.source,
+      task.safetyNotice ?? "",
+    ]) {
+      assert.ok(item.includes(squash(part)), `dialog item has "${part}"`);
+      assert.ok(
+        part === task.plantLabel || tableText.includes(squash(part)),
+        `table has "${part}"`,
+      );
+    }
+    const link = AssistantMount.taskItem(task).querySelectorAll("a")[0];
+    assert.equal(link.href, safeHref(task.sourceUrl));
+    assert.equal(link.rel, "noopener noreferrer");
+  }
+  assert.ok(planVersion);
+});
+
+test("a dialog item with an unsafe source URL shows the title but no link", () => {
+  const item = AssistantMount.taskItem({
+    dueDate: "2026-07-01",
+    plantLabel: "x",
+    type: "pruning",
+    title: "t",
+    reason: "",
+    source: "Src",
+    sourceUrl: "javascript:alert(1)",
+    safetyNotice: null,
+  });
+  assert.equal(item.querySelectorAll("a").length, 0);
+  assert.ok(textOf(item).includes("Src"));
 });

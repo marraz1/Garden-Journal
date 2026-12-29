@@ -43,11 +43,31 @@ function renderNotice(view) {
   box.hidden = false;
 }
 
+/** Species and bed of a plant, for the plan table's group headings. */
+function plantInfo(plantId) {
+  const garden = App.state?.getState().garden;
+  const plant = garden?.plants.find((p) => p.id === plantId);
+  if (!plant) return {};
+  const rules = Array.isArray(App.rules) ? App.rules : [];
+  const file = rules.find((f) => f.species === plant.species);
+  return {
+    speciesId: plant.species,
+    species: file?.names?.[getLocale()] ?? plant.species,
+    bed: garden.beds.find((b) => b.id === plant.bedId)?.name,
+  };
+}
+
 /** Draw the plan table from the page's newest preview; the panel stays hidden until there is one. */
 function renderPlanRegion() {
   const panel = $("#plan");
   const review = App.page?.latestPlanReview?.() ?? null;
-  panel.hidden = !renderPlan($("#plan-region"), review, { t, plural, formatDate });
+  panel.hidden = !renderPlan($("#plan-region"), review, {
+    t,
+    plural,
+    formatDate,
+    status: $("#plan-status"),
+    plantInfo,
+  });
 }
 
 /** Redraw everything that depends on the garden or the language. */

@@ -8994,7 +8994,15 @@ function createGardenPage(options) {
      */
     latestPlanReview() {
       if (latestVersion === null) return null;
-      return reviewForDialog({ planVersion: latestVersion });
+      const review2 = reviewForDialog({ planVersion: latestVersion });
+      if (!review2.ok && review2.reason === "limit-exceeded") {
+        return {
+          ...review2,
+          planSize: plans.get(latestVersion)?.proposed.length ?? 0,
+          limit: MAX_BATCH
+        };
+      }
+      return review2;
     },
     /** Calls `listener` after every successful preview. Returns the function that stops it. */
     onPreview(listener) {

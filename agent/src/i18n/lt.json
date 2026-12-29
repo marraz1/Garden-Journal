@@ -151,5 +151,8 @@
   "plan.countPlants.one": "{count} augalas",
   "plan.countPlants.few": "{count} augalai",
   "plan.countPlants.other": "{count} augalų",
+  "plan.noTasks": "Šiuo laikotarpiu užduočių nėra. Dauguma priežiūros langų šiais metais jau uždaryti; paklauskite vėl naujaisiais metais.",
+  "plan.tooBig": "Šiame plane yra {tasks}, o vienu kartu galima įtraukti daugiausia {max}. Paprašykite padėjėjo susiaurinti planą, pavyzdžiui, iki vienos rūšies ar mėnesių intervalo.",
+  "dialog.source": "Šaltinis",
   "footer.about": "Demonstracija, sukurta Open Agentic Web Challenge konkursui. Sodas saugomas tik šioje naršyklėje."
 }

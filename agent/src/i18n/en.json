@@ -151,5 +151,8 @@
   "plan.countPlants.one": "{count} plant",
   "plan.countPlants.few": "{count} plants",
   "plan.countPlants.other": "{count} plants",
+  "plan.noTasks": "No tasks fall in this period. Most care windows are closed for the year; ask again in the new year.",
+  "plan.tooBig": "This plan has {tasks}, but at most {max} can be added at once. Ask the assistant to narrow it, for example to one species or a range of months.",
+  "dialog.source": "Source",
   "footer.about": "A demo built for the Open Agentic Web Challenge. The garden is stored only in this browser."
 }

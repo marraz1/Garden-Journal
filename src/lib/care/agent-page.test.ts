@@ -568,3 +568,27 @@ describe("plan table feed (AW-33)", () => {
     expect(asAny(page.previewCarePlan({})).ok).toBe(true);
   });
 });
+
+describe("plan table over the batch limit (AW-33)", () => {
+  it("latestPlanReview reports the plan size and the limit", () => {
+    const made = makeState();
+    const page = createGardenPage({ state: made.state, rules, varieties });
+    for (let i = 0; i < 100; i++) {
+      made.state.addPlant({
+        bedId: "bed-orchard",
+        species: "apple",
+        variety: null,
+        plantedYear: 2020,
+        quantity: 1,
+      });
+    }
+    const p = asAny(page.previewCarePlan({}));
+    expect(p.proposedCount).toBeGreaterThan(200);
+    expect(page.latestPlanReview()).toMatchObject({
+      ok: false,
+      reason: "limit-exceeded",
+      planSize: p.proposedCount,
+      limit: 200,
+    });
+  });
+});

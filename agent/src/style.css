@@ -936,3 +936,18 @@ body > dialog h2 {
     white-space: nowrap;
   }
 }
+
+/* Dialog task rows: label notice and source (AW-33) */
+.review-task-safety {
+  margin-top: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: calc(var(--radius) / 2);
+  background: var(--harvest-muted);
+  color: var(--foreground);
+}
+.review-task-source a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--primary);
+}

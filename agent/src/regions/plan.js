@@ -82,7 +82,24 @@ function row(task, deps) {
   return tr;
 }
 
-function groupSection(group, index, deps) {
+/**
+ * Heading text per group: "Species: variety" (just the species when the plant has no variety),
+ * plus the bed name when two groups would otherwise read the same.
+ */
+export function headingsFor(groups, deps) {
+  const info = groups.map((g) => deps.plantInfo?.(g.plantId, g.tasks[0]) ?? {});
+  const base = groups.map((g, i) => {
+    const species = info[i].species;
+    if (!species || g.label === species || g.label === info[i].speciesId) return species ?? g.label;
+    return `${species}: ${g.label}`;
+  });
+  return base.map((text, i) => {
+    const twin = base.some((other, j) => j !== i && other === text);
+    return twin && info[i].bed ? `${text} (${info[i].bed})` : text;
+  });
+}
+
+function groupSection(group, index, headingText, deps) {
   const { t, plural } = deps;
   const section = document.createElement("section");
   section.className = "plan-group";
@@ -90,7 +107,7 @@ function groupSection(group, index, deps) {
   section.setAttribute("aria-labelledby", headingId);
   const heading = document.createElement("h3");
   heading.id = headingId;
-  heading.textContent = group.label;
+  heading.textContent = headingText;
   const count = document.createElement("span");
   count.className = "plan-group-count";
   count.textContent = plural("plan.countTasks", group.tasks.length);
@@ -120,41 +137,55 @@ function groupSection(group, index, deps) {
  * :param container: The element to fill.
  * :param review: The page's latestPlanReview(): null before any preview, else {ok, count,
  *   alreadyApplied, tasks} or the refusal {ok: false, reason}.
- * :param deps: {t, plural, formatDate}, passed in by ui.js.
+ * :param deps: {t, plural, formatDate, status, plantInfo}, passed in by ui.js: status is the
+ *   persistent live-region element, plantInfo(plantId) gives {species, speciesId, bed}.
  * :return: True when the region has something to show (the shell hides the panel otherwise).
  */
 export function renderPlan(container, review, deps) {
-  const { t, plural } = deps;
+  const { t, plural, status } = deps;
+  // One live region that stays in the page: its text is updated in place, so a screen reader
+  // announces each change instead of a freshly created element.
+  const say = (text) => {
+    if (status.textContent !== text) status.textContent = text;
+  };
+  const note = (text) => {
+    say(text);
+    container.replaceChildren();
+    return true;
+  };
   if (!review) {
+    say("");
     container.replaceChildren();
     return false;
   }
-  const note = (key) => {
-    const p = document.createElement("p");
-    p.className = "plan-status";
-    p.setAttribute("role", "status");
-    p.textContent = t(key);
-    container.replaceChildren(p);
-    return true;
-  };
-  if (!review.ok) return note(review.reason === "stale-plan" ? "plan.stale" : "plan.unavailable");
-  if (review.count === 0) return note("plan.empty");
+  if (!review.ok) {
+    if (review.reason === "stale-plan") return note(t("plan.stale"));
+    if (review.reason === "limit-exceeded" && review.planSize) {
+      return note(
+        t("plan.tooBig", {
+          tasks: plural("plan.countTasks", review.planSize),
+          max: review.limit,
+        }),
+      );
+    }
+    return note(t("plan.unavailable"));
+  }
+  if (review.count === 0) return note(t(review.alreadyApplied > 0 ? "plan.empty" : "plan.noTasks"));
 
   const groups = groupByPlant(review.tasks);
-  const summary = document.createElement("p");
-  summary.className = "plan-status";
-  summary.setAttribute("role", "status");
-  summary.textContent = t("plan.summary", {
-    tasks: plural("plan.countTasks", review.count),
-    plants: plural("plan.countPlants", groups.length),
-  });
+  const headings = headingsFor(groups, deps);
+  say(
+    t("plan.summary", {
+      tasks: plural("plan.countTasks", review.count),
+      plants: plural("plan.countPlants", groups.length),
+    }),
+  );
   const hint = document.createElement("p");
   hint.className = "plan-hint";
   hint.textContent = t("plan.hint");
   container.replaceChildren(
-    summary,
     hint,
-    ...groups.map((group, index) => groupSection(group, index, deps)),
+    ...groups.map((group, index) => groupSection(group, index, headings[index], deps)),
   );
   return true;
 }
