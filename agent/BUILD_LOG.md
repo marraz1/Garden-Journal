@@ -29,5 +29,7 @@ tooling, hosting changes, and the submission assets.
 | --- | --- | --- | --- |
 | 2026-12-29 | AW-02 | Baseline and this log | TBD |
 | 2026-12-29 | AW-03 | Vendored agentic-web runtime/skill scripts at `c108374` (Apache-2.0), esbuild bundler, `agent:build`/`agent:check`, hash-manifest test | TBD |
+| 2026-12-29 | AW-21/22/23 | Site actions: read (`get_garden_state`, `list_care_rules`, `preview_care_plan`), write (`add_plant`, `complete_task`, `reschedule_task`) and irreversible `apply_care_plan` over `src/lib/care/agent-page.ts`; `agent:test` | TBD |
+| 2026-12-29 | AW-37 (bundle size) | Browser bundle of `src/lib/care/demo/index.ts` (esbuild, minified, ESM): 511 139 B raw / 111 354 B gzip down to 147 880 B raw / 44 428 B gzip. Cause: `import { z } from "zod"` kept every zod locale (264 kB); `import * as z from "zod"` tree-shakes them. Budget (spec: < 300 kB JS excluding the runtime, raw vs gzip unstated, raw used) enforced by `npm run agent:size` and `src/lib/care/bundle-size.test.ts` | TBD |
 | 2026-12-29 | AW-25, AW-26 | Two-agent HOCON network (`garden_assistant`, `care_planner`), manifest and links, generated `.network.json`, discovery files and `bridge/`; `agent:build` now runs the skill's `build_network.mjs` | TBD |
 | 2026-12-29 | AW-27, AW-28 | Offline scripted evaluation (26 prompts, graders, reference actions, negative controls), skipped-by-default live harness, `agent/EVAL.md`, About drawer model guidance. Live rubric and provider check not run (need the owner's key) | TBD |
