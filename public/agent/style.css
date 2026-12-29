@@ -919,6 +919,33 @@ body > dialog h2 {
   margin-bottom: 0.5rem;
 }
 
+/* ---- Chat form: Cancel for a running turn (AW-56) ----
+   The runtime styles every inputbar button as a filled primary button; Cancel is the quiet
+   one, outlined, so it is not mistaken for Send. */
+#agent-app .assistant-cancel {
+  background: transparent;
+  color: var(--ns-fg);
+  border: 1px solid var(--ns-border);
+}
+
+#agent-app .assistant-cancel:hover {
+  background: var(--ns-msgbg);
+}
+
+#agent-app .assistant-cancel[hidden] {
+  display: none;
+}
+
+/* The runtime paints each agent card white; in dark mode its light text would vanish on it. */
+#agent-app .ns-anode {
+  background: var(--ns-panelbg);
+}
+
+#agent-app :is(button, input, summary, select, a):focus-visible {
+  outline: 2px solid var(--ns-primary);
+  outline-offset: 2px;
+}
+
 /* ---- "How it works" drawer (AW-34): a native modal dialog shaped as a side sheet ---- */
 .how-drawer {
   width: min(32rem, 100%);

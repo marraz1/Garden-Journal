@@ -8,6 +8,7 @@
 import { ABOUT_MODELS } from "./about-models.js";
 import { safeHref } from "./regions/plan.js";
 import { dictionaries, formatDate, getLocale, plural, t } from "./i18n.js";
+import { LlmSettings } from "./llm-settings.js";
 
 /** Where the plan check finds the page. Set by start(); tests set it directly. */
 const refs = { page: null };
@@ -96,6 +97,19 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       const needsKey = AssistantMount.needsKey(booted.engine);
+      // AW-56: chat form wording, status line, Cancel and Delete setup, from outside the runtime.
+      // These are additions: if one fails the assistant itself still works.
+      try {
+        LlmSettings.attach(booted.engine, {
+          root: document.querySelector("#agent-app"),
+          needsKey,
+          setStatus: AssistantMount.setStatus,
+          byok: await import("./runtime/byok.js"),
+        });
+      } catch (error) {
+        console.error("Could not add the chat form extras", error);
+      }
+      await LlmSettings.showNetwork(siteBase);
       AssistantMount.setStatus(needsKey ? "assistant.status.needsKey" : "assistant.status.ready");
       if (!needsKey) AssistantMount.greet();
       AssistantMount.renderChips();
@@ -126,6 +140,7 @@ export class AssistantMount {
       "#assistant-models",
       "#assistant-note",
       "#assistant-key-note",
+      "#assistant-network",
     ]) {
       const el = document.querySelector(id);
       if (el) el.hidden = true;
@@ -201,6 +216,7 @@ export class AssistantMount {
       if (getLocale() === shown) return;
       shown = getLocale();
       AssistantMount.renderModelGuide();
+      LlmSettings.refresh();
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   }
 

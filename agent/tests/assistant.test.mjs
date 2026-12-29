@@ -105,7 +105,7 @@ test("the page states where the key lives, and the assistant code never reads or
   );
   assert.ok(html.includes('data-i18n="assistant.keyNote"'));
   assert.ok(!/server never receives/i.test(dictionaries.en["assistant.keyNote"]));
-  assert.match(dictionaries.en["assistant.keyNote"], /close this tab/);
+  assert.match(dictionaries.en["assistant.keyNote"], /delete the setup/);
   const src = read("agent/src/site.js");
   assert.ok(
     !/localStorage|sessionStorage|document\.cookie|fetch\(|XMLHttpRequest|sendBeacon/.test(src),
