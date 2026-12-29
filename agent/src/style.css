@@ -472,6 +472,139 @@ body > dialog h2 {
   background: transparent;
 }
 
+/* ---- Tasks region (AW-31): buckets, rows, actions, reschedule form ---- */
+.tasks-status {
+  min-height: 1.5rem;
+  margin: 0.25rem 0 0.5rem;
+  color: var(--primary);
+  font-weight: 600;
+}
+.tasks-status:focus {
+  outline: none;
+}
+.tasks-bucket {
+  margin-top: var(--space);
+}
+.tasks-bucket-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+.tasks-count {
+  padding: 0 0.625rem;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.tasks-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tasks-item {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.tasks-item-overdue {
+  border-color: var(--destructive);
+}
+.tasks-item-done {
+  color: var(--muted-foreground);
+}
+.tasks-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tasks-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  color: var(--muted-foreground);
+}
+.tasks-badge {
+  color: var(--foreground);
+}
+.tasks-empty {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+}
+.tasks-notice {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--harvest-muted);
+  color: var(--foreground);
+}
+.tasks-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.tasks-complete,
+.tasks-save {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+.tasks-complete:hover,
+.tasks-save:hover {
+  background: var(--primary);
+  filter: brightness(1.08);
+}
+.tasks-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.tasks-form-label {
+  font-weight: 600;
+}
+.tasks-date {
+  min-height: var(--target);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  font: inherit;
+}
+.tasks-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--destructive);
+  font-weight: 600;
+}
+.tasks-done {
+  margin-top: var(--space);
+}
+.tasks-done-summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  cursor: pointer;
+  font-weight: 600;
+}
+.tasks-done .tasks-list {
+  margin-top: 0.5rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
