@@ -30,3 +30,4 @@ tooling, hosting changes, and the submission assets.
 | 2026-12-29 | AW-02 | Baseline and this log | TBD |
 | 2026-12-29 | AW-03 | Vendored agentic-web runtime/skill scripts at `c108374` (Apache-2.0), esbuild bundler, `agent:build`/`agent:check`, hash-manifest test | TBD |
 | 2026-12-29 | AW-25, AW-26 | Two-agent HOCON network (`garden_assistant`, `care_planner`), manifest and links, generated `.network.json`, discovery files and `bridge/`; `agent:build` now runs the skill's `build_network.mjs` | TBD |
+| 2026-12-29 | AW-27, AW-28 | Offline scripted evaluation (26 prompts, graders, reference actions, negative controls), skipped-by-default live harness, `agent/EVAL.md`, About drawer model guidance. Live rubric and provider check not run (need the owner's key) | TBD |
