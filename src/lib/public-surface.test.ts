@@ -74,7 +74,7 @@ describe("public surface carries no coordinates", () => {
     /^@\/lib\/invite-state$/,
     /^@\/lib\/passwords$/,
     /^@\/actions\/(auth|invites)$/,
-    /^@\/components\/(ui\/[\w-]+|auth\/[\w-]+|garden\/join-button|google-icon|theme-provider)$/,
+    /^@\/components\/(ui\/[\w-]+|auth\/[\w-]+|garden\/join-button|google-icon|agent-demo-link|theme-provider)$/,
     /^@\/i18n\/[\w-]+$/,
     /^\.\.\/globals\.css$/,
     /^\.\/[\w-]+$/,

@@ -3,7 +3,7 @@
 import { useTheme } from "next-themes";
 import { useLocale, useTranslations } from "next-intl";
 import { signOut } from "next-auth/react";
-import { Languages, LogOut, Monitor, Moon, Settings, Sun } from "lucide-react";
+import { Bot, Languages, LogOut, Monitor, Moon, Settings, Sun } from "lucide-react";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { AGENT_DEMO_PATH } from "@/components/agent-demo-link";
 import { locales } from "@/i18n/routing";
 
 const LOCALE_LABELS: Record<string, string> = { lt: "Lietuvių", en: "English" };
@@ -31,6 +32,7 @@ export function ProfileMenu({
   const t = useTranslations("common");
   const tAuth = useTranslations("auth");
   const tNav = useTranslations("nav");
+  const tDemo = useTranslations("agentDemo");
   const { theme, setTheme } = useTheme();
   const locale = useLocale();
   const pathname = usePathname();
@@ -60,6 +62,14 @@ export function ProfileMenu({
         <DropdownMenuItem onSelect={() => router.push("/settings")} className="gap-2">
           <Settings className="size-4" aria-hidden />
           {tNav("settings")}
+        </DropdownMenuItem>
+
+        {/* Plain anchor: /agent/ is a static site outside locale and auth routing. */}
+        <DropdownMenuItem asChild className="gap-2">
+          <a href={AGENT_DEMO_PATH}>
+            <Bot className="size-4 text-harvest" aria-hidden />
+            {tDemo("link")}
+          </a>
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />

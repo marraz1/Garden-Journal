@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { auth } from "@/lib/auth";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { SignUpForm } from "@/components/auth/sign-up-form";
+import { AgentDemoLink } from "@/components/agent-demo-link";
 import { Link } from "@/i18n/navigation";
 import { localizedPath } from "@/i18n/paths";
 
@@ -40,6 +41,8 @@ export default async function SignUpPage({
       }
     >
       <SignUpForm callbackUrl={target} />
+
+      <AgentDemoLink />
     </AuthShell>
   );
 }

@@ -35,6 +35,9 @@
     "settings": "Settings",
     "profile": "Profile"
   },
+  "agentDemo": {
+    "link": "Try the AI demo"
+  },
   "auth": {
     "signInTitle": "Sign in to Garden Journal",
     "signInSubtitle": "Plan your beds, keep on top of the work, record the harvest.",
