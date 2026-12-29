@@ -27,7 +27,8 @@ Public, static agentic site served from `public/agent/`. Spec:
 ```bash
 npm run agent:build   # bundle agent/src -> public/agent
 npm run agent:test    # node --test agent/tests (needs the vendored runtime)
-npm run agent:check   # fail if committed output is stale or vendored files were modified
+npm run agent:check   # fail if committed output is stale, vendored files were modified, or a key-like string is published
+npm run agent:scan    # only the key scan (scripts/agent-key-scan.mjs); record in KEY-AUDIT.md
 ```
 
 Requires **Node >= 22** (`engines` in `package.json`; CI and local use Node 24). The skill's
