@@ -64,6 +64,8 @@ See [CONFORMANCE.md](CONFORMANCE.md) for the Stage 1 check: commands, check-code
 
 - Known runtime behaviour: "Delete setup" clears localStorage and the cookie but leaves the tab's sessionStorage key until the tab closes, so the key note tells visitors to close the tab. The runtime is vendored; any change belongs to AW-56 (#98).
 
+- Known issue (D4, left as is): the shell's copy for a failed data load (`app.loadFailed`) is a single short message; it has not been reworked.
+
 ## Vendored code rules
 
 - Never edit `public/agent/runtime/` or `agent/vendor/`. `.gitattributes` disables EOL conversion for them;

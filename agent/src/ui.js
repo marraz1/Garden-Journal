@@ -63,6 +63,7 @@ export function render() {
     rules: App.rules,
     locale: getLocale(),
     formatDate,
+    plural,
   });
   renderTasks($("#tasks-region"), view, t, {
     page: App.page,

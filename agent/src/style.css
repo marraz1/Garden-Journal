@@ -123,12 +123,14 @@ button:hover {
 .button-quiet {
   background: transparent;
 }
-[aria-pressed="true"] {
+[aria-pressed="true"],
+.garden-chip[aria-expanded="true"] {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--primary-foreground);
 }
-[aria-pressed="true"]:hover {
+[aria-pressed="true"]:hover,
+.garden-chip[aria-expanded="true"]:hover {
   background: var(--primary);
 }
 

@@ -51,11 +51,15 @@ const plantLabel = (plant, names) =>
     ? names.species(plant.species)
     : `${names.species(plant.species)} ${plant.variety}`;
 
+const detailBoxId = (plantId) => `garden-detail-box-${plantId}`;
+
 function buildChip(plant, names, t, onToggle) {
   const chip = el("button", "garden-chip");
   chip.type = "button";
   chip.dataset.plantId = plant.id;
-  chip.setAttribute("aria-pressed", String(plant.id === selectedPlantId));
+  const open = plant.id === selectedPlantId;
+  chip.setAttribute("aria-expanded", String(open));
+  if (open) chip.setAttribute("aria-controls", detailBoxId(plant.id));
   chip.append(el("span", "garden-chip-species", names.species(plant.species)));
   chip.append(el("span", "garden-chip-variety", plant.variety ?? t("garden.detail.noVariety")));
   if (plant.quantity > 1) {
@@ -69,6 +73,7 @@ function buildDetail(plant, bedName, view, names, groups, t, ctx, onClose) {
   const label = plantLabel(plant, names);
   const headingId = `garden-detail-${plant.id}`;
   const box = el("section", "garden-detail");
+  box.id = detailBoxId(plant.id);
   box.setAttribute("aria-labelledby", headingId);
   const heading = el("h4", "garden-detail-title", label);
   heading.id = headingId;
@@ -151,6 +156,18 @@ function buildDetail(plant, bedName, view, names, groups, t, ctx, onClose) {
   return box;
 }
 
+/**
+ * A bed's name in the visitor's language. Seed beds keep the name they were created with, so a
+ * bed that still carries one of the two seed names is shown from the dictionary; a name the
+ * visitor or the agent chose is never touched.
+ */
+function bedName(bed, t) {
+  const key = `garden.seedBed.${bed.id}`;
+  const en = t(key, {}, "en");
+  if (en === key) return bed.name;
+  return bed.name === en || bed.name === t(key, {}, "lt") ? t(key) : bed.name;
+}
+
 /** Find a chip by plant id without relying on selectors the page may not support. */
 function findChip(root, plantId) {
   const stack = [...(root.children ?? [])];
@@ -205,19 +222,24 @@ export function renderGarden(container, view, t, ctx = {}) {
     if (was) findChip(container, was)?.focus?.();
   };
 
+  // Counts with the right plural form per language; without the helper, the "other" form.
+  const count = (base, n) => (ctx.plural ? ctx.plural(base, n) : t(`${base}.other`, { count: n }));
   const plantCount = garden.plants.reduce((sum, p) => sum + p.quantity, 0);
   const nodes = [
     el(
       "p",
       "region-summary",
-      t("garden.summary", { plants: plantCount, beds: garden.beds.length }),
+      t("garden.summary", {
+        plants: count("garden.plantsCount", plantCount),
+        beds: count("garden.bedsCount", garden.beds.length),
+      }),
     ),
   ];
 
   const bedIds = new Set(garden.beds.map((b) => b.id));
   const cards = garden.beds.map((bed) => ({
     id: bed.id,
-    name: bed.name,
+    name: bedName(bed, t),
     meta: `${t(`garden.sun.${bed.sun}`)} · ${t(`garden.soil.${bed.soil}`)}`,
     plants: garden.plants.filter((p) => p.bedId === bed.id),
   }));

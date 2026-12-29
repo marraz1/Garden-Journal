@@ -11,7 +11,9 @@ import { JSDOM } from "jsdom";
 import { dictionaries, formatDate, plural, t } from "../src/i18n.js";
 import { makeApp, root, TODAY } from "./helpers.mjs";
 
-const dom = new JSDOM("<!doctype html><body><div id='region'></div></body>");
+const dom = new JSDOM(
+  "<!doctype html><body><p id='tasks-status' role='status' tabindex='-1'></p><div id='region'></div></body>",
+);
 globalThis.document = dom.window.document;
 
 // tasks.js plus the main app's date and care constants, bundled for Node.
@@ -49,7 +51,14 @@ async function setup(locale = "en") {
   const draw = () => lib.renderTasks(region(), app.state.getState(), tr, deps);
   app.state.subscribe(draw); // the shell does the same
   draw();
-  return { app, draw, tr };
+  /** Redraw as the shell does after a language switch. */
+  const drawIn = (to) =>
+    lib.renderTasks(region(), app.state.getState(), (k, p) => t(k, p, to), {
+      ...deps,
+      formatDate: (d) => formatDate(d, to),
+      plural: (b, n, p) => plural(b, n, p, to),
+    });
+  return { app, draw, tr, drawIn };
 }
 
 const bucketEl = (key) => region().querySelector(`[aria-labelledby="tasks-bucket-${key}"]`);
@@ -171,10 +180,10 @@ test("Done through the button equals App.page.completeTask, and a recurring task
   assert.equal(region().querySelector('[data-task-id="seed-water-cucumber"]'), null);
   assert.ok(region().querySelector(`[data-task-id="${result.next.id}"]`));
   assert.match(
-    text(region().querySelector("#tasks-status")),
+    text(document.querySelector("#tasks-status")),
     /^Done: Water the cucumbers\. The next one is due /,
   );
-  assert.equal(document.activeElement, region().querySelector("#tasks-status"));
+  assert.equal(document.activeElement, document.querySelector("#tasks-status"));
   assert.equal(text(region().querySelector(".tasks-done-summary")).startsWith("Done ("), true);
 });
 
@@ -194,7 +203,7 @@ test("Reschedule through the form equals App.page.rescheduleTask and moves the t
   assert.equal(ui.app.garden(), api.garden());
   assert.ok(rowTitles("thisWeek").includes("Water the tomatoes"));
   assert.ok(!rowTitles("overdue").includes("Water the tomatoes"));
-  assert.match(text(region().querySelector("#tasks-status")), /^Moved "Water the tomatoes" to /);
+  assert.match(text(document.querySelector("#tasks-status")), /^Moved "Water the tomatoes" to /);
   assert.equal(region().querySelector(".tasks-form"), null);
 });
 
@@ -233,4 +242,52 @@ test("Lithuanian copy renders, and the file builds DOM without innerHTML or lite
   );
   const src = readFileSync(path.join(root, "agent/src/regions/tasks.js"), "utf8");
   assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML/.test(src.replace(/\/\/.*$/gm, "")));
+});
+
+test("D1: the status line and form error are translated again after a language switch", async () => {
+  const ui = await setup("en");
+  region().querySelector('[data-task-complete="seed-harvest-potato"]').click();
+  assert.equal(text(document.querySelector("#tasks-status")), "Done: Dig the potatoes.");
+  ui.drawIn("lt");
+  assert.equal(text(document.querySelector("#tasks-status")), "Atlikta: Dig the potatoes.");
+  // A date inside the message is formatted in the new language too.
+  region().querySelector('[data-task-reschedule="seed-water-tomato"]').click();
+  const input = region().querySelector('[data-task-date="seed-water-tomato"]');
+  input.value = "2026-06-12";
+  input.form.dispatchEvent(new dom.window.Event("submit", { cancelable: true, bubbles: true }));
+  assert.match(
+    text(document.querySelector("#tasks-status")),
+    /^Moved "Water the tomatoes" to June 12, 2026/,
+  );
+  ui.drawIn("lt");
+  assert.equal(
+    text(document.querySelector("#tasks-status")),
+    t(
+      "tasks.rescheduled",
+      { title: "Water the tomatoes", date: formatDate("2026-06-12", "lt") },
+      "lt",
+    ),
+  );
+  // A refused date shows its reason in the new language as well.
+  region().querySelector('[data-task-reschedule="seed-feed-raspberry"]').click();
+  const bad = region().querySelector('[data-task-date="seed-feed-raspberry"]');
+  bad.value = "2026-02-30";
+  bad.form.dispatchEvent(new dom.window.Event("submit", { cancelable: true, bubbles: true }));
+  ui.drawIn("lt");
+  assert.equal(text(region().querySelector('[role="alert"]')), "Pasirinkite tikrą datą.");
+});
+
+test("D3: one persistent live region, updated in place and never recreated", async () => {
+  const ui = await setup("en");
+  const first = document.querySelector("#tasks-status");
+  assert.equal(document.querySelectorAll("#tasks-status").length, 1);
+  assert.equal(first.getAttribute("role"), "status");
+  region().querySelector('[data-task-complete="seed-harvest-potato"]').click();
+  ui.draw();
+  ui.drawIn("lt");
+  assert.equal(document.querySelector("#tasks-status"), first);
+  assert.equal(document.querySelectorAll("#tasks-status").length, 1);
+  assert.equal(first.parentElement.tagName, "BODY"); // outside the region that is rebuilt
+  assert.ok(!region().contains(first));
+  assert.equal(document.activeElement, first);
 });

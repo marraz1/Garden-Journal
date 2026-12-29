@@ -7,7 +7,7 @@ import path from "node:path";
 import test from "node:test";
 import { StubDocument } from "../vendor/agentic-web/skills/agentify-website/templates/tests/stub_document.mjs";
 import { StubElement } from "../vendor/agentic-web/skills/agentify-website/templates/tests/stub_element.mjs";
-import { dictionaries, formatDate, t } from "../src/i18n.js";
+import { dictionaries, formatDate, plural, t } from "../src/i18n.js";
 import { makeApp, root } from "./helpers.mjs";
 
 const read = (...p) => readFileSync(path.join(root, ...p), "utf8");
@@ -31,13 +31,14 @@ async function draw({ locale = "en", withContext = true } = {}) {
   clearGardenSelection();
   const app = await makeApp({ locale });
   const box = new StubElement("div");
-  const tr = (key, params) => t(key, params, locale);
+  const tr = (key, params, l) => t(key, params, l ?? locale);
   const ctx = withContext
     ? {
         page: app.page,
         rules: app.rules,
         locale,
         formatDate: (d) => formatDate(d, locale),
+        plural: (base, n, params) => plural(base, n, params, locale),
       }
     : undefined;
   const redraw = () => renderGarden(box, app.state.getState(), tr, ctx);
@@ -80,7 +81,7 @@ test("AC1 (lt): species names and bed meta follow the visitor's language", async
 test("AC2: selecting a plant shows its upcoming tasks and its variety group", async () => {
   const { box, redraw } = await draw();
   const chip = chipOf(box, "plant-tomato");
-  assert.equal(chip.getAttribute("aria-pressed"), "false");
+  assert.equal(chip.getAttribute("aria-expanded"), "false");
   assert.equal(byClass(box, "garden-detail").length, 0);
   chip.dispatch("click");
   const detail = byClass(box, "garden-detail");
@@ -91,7 +92,7 @@ test("AC2: selecting a plant shows its upcoming tasks and its variety group", as
   assert.match(body, /Watering/);
   assert.match(body, /Overdue/); // seeded 3 days before the pinned today
   assert.ok(!body.includes("Feed the raspberries"), "only this plant's tasks");
-  assert.equal(chipOf(box, "plant-tomato").getAttribute("aria-pressed"), "true");
+  assert.equal(chipOf(box, "plant-tomato").getAttribute("aria-expanded"), "true");
   // The group row is present with a real label, not an id or the unavailable text.
   const group = byClass(detail[0], "garden-fact").find((f) => text(f).includes("Variety group"));
   assert.ok(group);
@@ -99,7 +100,7 @@ test("AC2: selecting a plant shows its upcoming tasks and its variety group", as
   // The choice survives a redraw (state changes redraw the whole region).
   redraw();
   assert.equal(byClass(box, "garden-detail").length, 1);
-  assert.equal(chipOf(box, "plant-tomato").getAttribute("aria-pressed"), "true");
+  assert.equal(chipOf(box, "plant-tomato").getAttribute("aria-expanded"), "true");
 });
 
 test("AC2: a mapped variety shows its group label and the other plants of that group", async () => {
@@ -237,4 +238,68 @@ test("every garden- class the region emits is styled, in 16 px+ text, with 44 px
   assert.match(flat, /\.garden-chip \{[^}]*max-width: 100%/);
   assert.match(flat, /\.garden-chip \{[^}]*overflow-wrap: anywhere/);
   assert.match(flat, /\.garden-detail \{[^}]*min-width: 0/);
+});
+
+test("D2: the summary uses the right plural form for 0, 1 and many, in both languages", async () => {
+  const { app } = await draw();
+  const view = app.state.getState();
+  const bed = view.garden.beds[0];
+  const plant = (id) => ({ ...view.garden.plants[0], id, bedId: bed.id, quantity: 1 });
+  const summary = (garden, locale) => {
+    const box = new StubElement("div");
+    renderGarden(box, { ...view, garden }, (k, p, l) => t(k, p, l ?? locale), {
+      locale,
+      plural: (b, n, p) => plural(b, n, p, locale),
+    });
+    return text(byClass(box, "region-summary")[0]).trim();
+  };
+  const g = (plants, beds) => ({ ...view.garden, plants, beds });
+  assert.equal(summary(g([plant("a")], [bed]), "en"), "1 plant in 1 bed");
+  assert.equal(summary(g([], [bed]), "en"), "0 plants in 1 bed");
+  assert.equal(summary(g([plant("a"), plant("b")], []), "en"), "2 plants in 0 beds");
+  assert.equal(summary(g([plant("a")], [bed]), "lt"), "1 augalas, 1 lysvė");
+  assert.equal(summary(g([plant("a"), plant("b")], [bed, bed, bed]), "lt"), "2 augalai, 3 lysvės");
+  assert.equal(summary(g([], []), "lt"), "0 augalų, 0 lysvių");
+});
+
+test("D1: seed bed names follow the language; a bed with its own name does not", async () => {
+  const { app, box } = await draw({ locale: "en" });
+  const view = app.state.getState();
+  const heads = (locale, v) => {
+    const out = new StubElement("div");
+    renderGarden(out, v, (k, p, l) => t(k, p, l ?? locale), { locale });
+    return byClass(out, "garden-bed-name").map((n) => text(n).trim());
+  };
+  assert.ok(text(box).includes("Orchard row"));
+  assert.ok(heads("lt", view).includes("Sodo eilė"));
+  assert.ok(heads("en", view).includes("Orchard row"));
+  const renamed = {
+    ...view,
+    garden: {
+      ...view.garden,
+      beds: view.garden.beds.map((b) => (b.id === "bed-orchard" ? { ...b, name: "My apples" } : b)),
+    },
+  };
+  assert.ok(heads("lt", renamed).includes("My apples"));
+  // The "Bed" fact in the detail block uses the same name.
+  const lt = new StubElement("div");
+  clearGardenSelection();
+  const trLt = (k, p, l) => t(k, p, l ?? "lt");
+  renderGarden(lt, view, trLt, { locale: "lt", page: app.page, rules: app.rules });
+  chipOf(lt, "plant-apple-melba").dispatch("click");
+  const fact = byClass(lt, "garden-fact").find((f) => text(f).includes("Lysvė"));
+  assert.match(text(fact), /Sodo eilė/);
+});
+
+test("D3: a chip says whether its detail is open and points at it", async () => {
+  const { box } = await draw();
+  const chip = () => chipOf(box, "plant-tomato");
+  assert.equal(chip().getAttribute("aria-expanded"), "false");
+  assert.equal(chip().getAttribute("aria-controls"), null);
+  chip().dispatch("click");
+  assert.equal(chip().getAttribute("aria-expanded"), "true");
+  const target = chip().getAttribute("aria-controls");
+  assert.ok(target);
+  assert.ok(byClass(box, "garden-detail").some((n) => n.id === target));
+  assert.equal(chip().getAttribute("aria-pressed"), null);
 });

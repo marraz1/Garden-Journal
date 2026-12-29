@@ -69,8 +69,34 @@ const el = (tag, className, text) => {
   return node;
 };
 
-const reasonText = (result, t) =>
-  t(`tasks.error.${KNOWN_REASONS.includes(result.reason) ? result.reason : "internal"}`);
+const reasonKey = (result) =>
+  `tasks.error.${KNOWN_REASONS.includes(result.reason) ? result.reason : "internal"}`;
+
+/** The status line in the current language; `date` params are ISO and formatted here. */
+function statusText(status, t, deps) {
+  if (!status) return "";
+  const params = { ...status.params };
+  if (params.date) params.date = deps.formatDate(params.date);
+  const head = t(status.key, params);
+  return status.reasonKey ? `${head} ${t(status.reasonKey)}` : head;
+}
+
+/**
+ * The one live region. It lives in the shell (index.html) and is only ever updated, because a
+ * region created with its text already in place is not announced by some screen readers. A shell
+ * without it gets one created once, next to the task region.
+ */
+function statusElement(container) {
+  let status = document.getElementById("tasks-status");
+  if (!status) {
+    status = el("p", "tasks-status");
+    status.id = "tasks-status";
+    status.setAttribute("role", "status");
+    status.tabIndex = -1;
+    container.before(status);
+  }
+  return status;
+}
 
 function redraw(focus) {
   if (!last) return;
@@ -91,38 +117,41 @@ function redrawFresh(focus) {
 
 /** Complete a task through the page; shows what happened, including the next occurrence. */
 function complete(task) {
-  const { page, formatDate } = last.deps;
-  const { t } = last;
+  const { page } = last.deps;
   const result = page.completeTask({ taskId: task.id });
   ui.rescheduleId = null;
   ui.formError = null;
+  // Keys and values, not text: the message is translated again on every draw, so it follows a
+  // language switch. Dates stay ISO until then.
   if (!result.ok) {
     ui.status = {
-      text: `${t("tasks.completeFailed", { title: task.title })} ${reasonText(result, t)}`,
+      key: "tasks.completeFailed",
+      params: { title: task.title },
+      reasonKey: reasonKey(result),
     };
   } else if (result.next) {
     ui.status = {
-      text: t("tasks.completedNext", { title: task.title, date: formatDate(result.next.dueDate) }),
+      key: "tasks.completedNext",
+      params: { title: task.title, date: result.next.dueDate },
     };
   } else {
-    ui.status = { text: t("tasks.completed", { title: task.title }) };
+    ui.status = { key: "tasks.completed", params: { title: task.title } };
   }
   redrawFresh("#tasks-status");
 }
 
 /** Reschedule a task through the page; keeps the form open with the reason when it fails. */
 function reschedule(task, date) {
-  const { page, formatDate } = last.deps;
-  const { t } = last;
+  const { page } = last.deps;
   const result = page.rescheduleTask({ taskId: task.id, date });
   if (!result.ok) {
-    ui.formError = { taskId: task.id, text: reasonText(result, t) };
+    ui.formError = { taskId: task.id, key: reasonKey(result) };
     redrawFresh(`[data-task-date="${task.id}"]`);
     return;
   }
   ui.rescheduleId = null;
   ui.formError = null;
-  ui.status = { text: t("tasks.rescheduled", { title: task.title, date: formatDate(date) }) };
+  ui.status = { key: "tasks.rescheduled", params: { title: task.title, date } };
   redrawFresh("#tasks-status");
 }
 
@@ -156,7 +185,7 @@ function buildForm(task, t) {
   cancel.addEventListener("click", () => closeForm(task));
   form.append(label, input, save, cancel);
   if (ui.formError?.taskId === task.id) {
-    const error = el("p", "tasks-error", ui.formError.text);
+    const error = el("p", "tasks-error", t(ui.formError.key));
     error.setAttribute("role", "alert");
     form.append(error);
   }
@@ -258,20 +287,19 @@ export function renderTasks(container, view, t, deps) {
   const open = BUCKETS.reduce((sum, key) => sum + groups[key].length, 0);
 
   const summary = el("p", "region-summary", t("tasks.summary", { open }));
-  // A live region so a screen reader hears the outcome of complete / reschedule.
-  const status = el("p", "tasks-status", ui.status?.text ?? "");
-  status.id = "tasks-status";
-  status.setAttribute("role", "status");
-  status.tabIndex = -1;
+  // Screen readers hear the outcome of complete / reschedule when this text changes.
+  const status = statusElement(container);
+  const message = statusText(ui.status, t, deps);
+  if (status.textContent !== message) status.textContent = message;
 
-  const nodes = [summary, status];
+  const nodes = [summary];
   for (const key of BUCKETS) nodes.push(buildBucket(key, groups[key], t, deps));
   const done = buildDone(groups.done, t, deps);
   if (done) nodes.push(done);
   container.replaceChildren(...nodes);
 
   if (ui.focus) {
-    container.querySelector(ui.focus)?.focus();
+    (ui.focus === "#tasks-status" ? status : container.querySelector(ui.focus))?.focus();
     ui.focus = null;
   }
 }
