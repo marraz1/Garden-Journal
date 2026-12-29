@@ -25,3 +25,12 @@ Added `apple.json` (11 rules), `pear.json` (9), `plum.json` (7), `cherry.json` (
 - `apple.harvest.summer` narrowed to 08-21..08-31; `plum.prune.summer` to 07-15..07-31.
 - `apple.prune.formative` timing is stated as inferred from pome-fruit guidance.
 - Lithuanian wording fixes: `vilkūgliai`, `sidabraligė`, `reikalauja laistymo`.
+
+### 2026-12-29 - AW-16: dataset lint fixes
+
+Found by the new lint (`src/lib/care/dataset-lint.test.ts`):
+
+- `apple.json`, `pear.json`, `plum.json`, `cherry.json`: `catalogName` set to the existing
+  plant-catalog names (Obelis, Kriaušė, Slyva, Vyšnia); it was `null` although the catalog has these entries.
+- `raspberry.fertilize.nitrogen-spring` (`reason.lt`): "didesnės normos" (a dose word) reworded to
+  "daugiau trąšų". Meaning unchanged; the English text already avoided the word.
