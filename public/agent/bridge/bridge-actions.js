@@ -8702,6 +8702,9 @@ function createGardenPage(options) {
     source: { title: rule.source.title, url: rule.source.url, retrieved: rule.source.retrieved },
     safetyNotice: rule.taskType === "spraying" ? SPRAYING_LABEL_NOTICE[lang] : null
   });
+  const reasonByRuleId = new Map(
+    rules.flatMap((f) => f.rules.map((r) => [r.id, r.reason]))
+  );
   const proposalView = (p, lang) => ({
     proposalId: p.proposalId,
     ruleId: p.ruleId,
@@ -9043,7 +9046,11 @@ function createGardenPage(options) {
           ok: true,
           count: r.pending.length,
           alreadyApplied: r.chosen.length - r.pending.length,
-          tasks: r.pending.map((p) => proposalView(p, lang))
+          // The reason is only here (not in previews) so the dialog can show why each task is added.
+          tasks: r.pending.map((p) => ({
+            ...proposalView(p, lang),
+            reason: reasonByRuleId.get(p.ruleId)?.[lang] ?? ""
+          }))
         };
       });
     },
@@ -9644,6 +9651,20 @@ function createDemoState(options) {
         notice = storage ? null : "storage-unavailable";
         const today = todayNow();
         commit(materialiseSeed(options.seed, today, locale));
+        return { ok: true };
+      } catch (error2) {
+        return fail("internal", error2 instanceof Error ? error2.message : "unexpected error");
+      }
+    },
+    /**
+     * Switches the language of text produced from now on (plans, previews). Existing tasks
+     * and bed names keep the language they were written in.
+     */
+    setLocale(locale) {
+      try {
+        refresh();
+        if (locale !== "en" && locale !== "lt") return fail("invalid-input", "unknown locale");
+        if (garden.locale !== locale) commit({ ...garden, locale });
         return { ok: true };
       } catch (error2) {
         return fail("internal", error2 instanceof Error ? error2.message : "unexpected error");

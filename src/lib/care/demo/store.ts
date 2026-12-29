@@ -275,6 +275,21 @@ export function createDemoState(options: DemoStateOptions) {
       }
     },
 
+    /**
+     * Switches the language of text produced from now on (plans, previews). Existing tasks
+     * and bed names keep the language they were written in.
+     */
+    setLocale(locale: unknown) {
+      try {
+        refresh();
+        if (locale !== "en" && locale !== "lt") return fail("invalid-input", "unknown locale");
+        if (garden.locale !== locale) commit({ ...garden, locale });
+        return { ok: true as const };
+      } catch (error) {
+        return fail("internal", error instanceof Error ? error.message : "unexpected error");
+      }
+    },
+
     dismissNotice(): void {
       if (notice !== null) {
         notice = null;

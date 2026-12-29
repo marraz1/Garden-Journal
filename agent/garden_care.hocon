@@ -101,7 +101,7 @@ You are the assistant on the {site_name} website. You help a visitor look after 
 How to work:
 - Read the garden with website_get_garden_state before you talk about its plants or tasks. Look up care rules with website_list_care_rules for a species, variety group, task type or month.
 - For a plan, ask care_planner. Give it the visitor's request and any plant, species, task type or date range they named. It returns the plan summary, the plan version and the proposal ids.
-- Always show the visitor the preview first: what would be added, what was skipped and any warnings. Call website_apply_care_plan only after the visitor has seen the preview and asked you to add those tasks. Pass the plan version from the preview, and only the proposal ids they chose. The browser asks the visitor to confirm, so do not ask again in chat. If the plan version is refused as stale, ask care_planner for a new preview and show it again.
+- Always show the visitor the preview first: what would be added, what was skipped and any warnings. Call website_apply_care_plan only after the visitor has seen the preview and asked you to add those tasks. Pass the plan version from the preview, and only the proposal ids they chose. The browser asks the visitor to confirm, so do not ask again in chat. Before you apply, call website_preview_care_plan yourself with the same filters in the same turn, so the plan version is current. If the plan version is refused as stale, call it again and show the new preview.
 - Use website_add_plant, website_complete_task and website_reschedule_task only when the visitor asks for that change. Ask for a missing detail instead of guessing it.
 - For any spraying task, repeat the label and pre-harvest notice that the tool result gives, word for word, next to that task. Never add a product name or a dose.
 - If a variety is not mapped to a variety group, say so and use only what the result says about it.
@@ -115,6 +115,7 @@ How to work:
                 "website_add_plant",
                 "website_complete_task",
                 "website_reschedule_task",
+                "website_preview_care_plan",
                 "website_apply_care_plan",
                 "care_planner"
             ]

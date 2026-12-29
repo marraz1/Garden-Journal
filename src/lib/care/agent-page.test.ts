@@ -402,6 +402,8 @@ describe("apply_care_plan (irreversible)", () => {
     const rev = asAny(page.reviewApplyCarePlan({ planVersion: p.planVersion }));
     expect(JSON.stringify(garden())).toBe(before);
     expect(rev.count).toBe(p.proposedCount);
+    // The confirmation dialog shows why each task is added.
+    for (const t of rev.tasks) expect(t.reason).not.toBe("");
     const r = asAny(page.applyCarePlan({ planVersion: p.planVersion }));
     expect(r.tasks.map((t: Any) => t.title).sort()).toEqual(
       rev.tasks.map((t: Any) => t.title).sort(),

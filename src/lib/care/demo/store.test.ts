@@ -60,6 +60,16 @@ describe("state API", () => {
     expect(state.getState().garden).toEqual(materialiseSeed(seedJson, TODAY, "en"));
   });
 
+  it("setLocale changes the language of later plans, keeps existing tasks, and rejects unknown codes", () => {
+    const { state } = makeState();
+    const before = state.getState().garden.tasks.map((t) => t.title);
+    expect(state.setLocale("lt")).toEqual({ ok: true });
+    expect(state.getState().garden.locale).toBe("lt");
+    expect(state.getState().garden.tasks.map((t) => t.title)).toEqual(before);
+    expect(state.setLocale("de")).toMatchObject({ ok: false, reason: "invalid-input" });
+    expect(state.getState().garden.locale).toBe("lt");
+  });
+
   it("reset re-bases dates on the current today and can switch locale", () => {
     const { state, now } = makeState();
     now.value = "2027-03-02";
