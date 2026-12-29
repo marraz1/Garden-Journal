@@ -619,18 +619,6 @@ body > dialog h2 {
 .garden-beds,
 .garden-chips,
 .garden-task-list {
-/* ---- Assistant: sample questions and model guidance (AW-32) ---- */
-.assistant-chips {
-  margin-top: var(--space);
-}
-.assistant-chips p {
-  margin-bottom: 0.5rem;
-  color: var(--muted-foreground);
-}
-.assistant-chip-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -681,8 +669,6 @@ body > dialog h2 {
   gap: 0.25rem 0.5rem;
   max-width: 100%;
   padding: 0.5rem 0.875rem;
-.assistant-chip {
-  max-width: 100%;
   border-radius: 999px;
   text-align: left;
   overflow-wrap: anywhere;
@@ -774,6 +760,30 @@ body > dialog h2 {
     grid-template-columns: 11rem minmax(0, 1fr);
     gap: 0.5rem;
   }
+}
+
+/* ---- Assistant: sample questions and model guidance (AW-32) ---- */
+.assistant-chips {
+  margin-top: var(--space);
+}
+.assistant-chips p {
+  margin-bottom: 0.5rem;
+  color: var(--muted-foreground);
+}
+.assistant-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.assistant-chip {
+  max-width: 100%;
+  border-radius: 999px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
 .assistant-models {
   margin-top: var(--space);
   padding: 0.25rem var(--space);
