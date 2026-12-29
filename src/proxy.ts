@@ -45,6 +45,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip API routes, Next internals and anything with a file extension.
-  matcher: ["/((?!api|_next|_vercel|.*\\..*).*)"],
+  // Skip API routes, Next internals, the public static agent site (/agent and
+  // /agent/*, but not e.g. /agents-x) and anything with a file extension.
+  matcher: ["/((?!api|_next|_vercel|agent(?:/|$)|.*\\..*).*)"],
 };

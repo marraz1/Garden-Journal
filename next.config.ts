@@ -1,9 +1,15 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { agentHeaders, agentRewrites, trailingSlashRedirects } from "./src/lib/agent-hosting";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
+  // See trailingSlashRedirects(): lets /agent/ return 200 instead of 308.
+  skipTrailingSlashRedirect: true,
+  async redirects() {
+    return trailingSlashRedirects();
+  },
   images: {
     remotePatterns: [
       // Vercel Blob store for progress photos.
@@ -11,6 +17,9 @@ const nextConfig: NextConfig = {
       // Google account avatars.
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
     ],
+  },
+  async rewrites() {
+    return agentRewrites();
   },
   async headers() {
     return [
@@ -24,6 +33,7 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "private, no-cache" },
         ],
       },
+      ...agentHeaders(),
     ];
   },
 };
