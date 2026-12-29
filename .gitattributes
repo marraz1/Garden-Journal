@@ -1,3 +1,7 @@
 * text=auto eol=lf
 *.png binary
 *.ico binary
+
+# Vendored third-party code: keep bytes identical to upstream (no EOL normalisation).
+public/agent/runtime/** -text
+agent/vendor/** -text

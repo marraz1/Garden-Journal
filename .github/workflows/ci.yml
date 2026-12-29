@@ -38,3 +38,6 @@ jobs:
 
       - name: Formatting
         run: npm run format:check
+
+      - name: Agent output and vendored code
+        run: npm run agent:check

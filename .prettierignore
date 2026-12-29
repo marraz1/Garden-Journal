@@ -5,3 +5,7 @@ public
 *.md
 coverage
 design
+
+# Vendored third-party code (byte-identical to upstream) and generated agent output
+agent/vendor
+public/agent
