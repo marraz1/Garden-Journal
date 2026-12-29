@@ -41,6 +41,7 @@ describe("garden_care network (AW-25)", () => {
         "website_complete_task",
         "website_get_garden_state",
         "website_list_care_rules",
+        "website_preview_care_plan",
         "website_reschedule_task",
       ].sort(),
     );

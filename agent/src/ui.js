@@ -1,0 +1,88 @@
+// The page shell: header (name, demo badge, today, language, reset), the garden and task
+// regions, notices and the static copy. The assistant itself is mounted by site.js.
+// Regions are separate modules (regions/*.js) so the garden view and the task list can grow
+// without touching the shell. Everything shown goes through the dictionaries (i18n.js) and
+// is built with DOM methods, never innerHTML.
+import { App } from "./page.js";
+import { LOCALES, getLocale, setLocale, formatDate, t } from "./i18n.js";
+import { renderGarden } from "./regions/garden.js";
+import { renderTasks } from "./regions/tasks.js";
+
+const $ = (selector) => document.querySelector(selector);
+
+/** Translate every element marked data-i18n, and set the document language. */
+export function applyStaticCopy() {
+  document.documentElement.lang = getLocale();
+  for (const el of document.querySelectorAll("[data-i18n]")) {
+    el.textContent = t(el.dataset.i18n);
+  }
+  for (const el of document.querySelectorAll("[data-i18n-label]")) {
+    el.setAttribute("aria-label", t(el.dataset.i18nLabel));
+  }
+  document.title = t("app.title");
+}
+
+/** Mark the active language button for assistive technology. */
+function renderLanguageSwitch() {
+  for (const code of LOCALES) {
+    const button = $(`#lang-${code}`);
+    if (button) button.setAttribute("aria-pressed", String(getLocale() === code));
+  }
+}
+
+/** Show the state module's one-off notice (storage trouble, bad clock), if there is one. */
+function renderNotice(view) {
+  const box = $("#notice");
+  const text = $("#notice-text");
+  if (!view.notice) {
+    box.hidden = true;
+    return;
+  }
+  text.textContent = t(`notice.${view.notice}`);
+  box.hidden = false;
+}
+
+/** Redraw everything that depends on the garden or the language. */
+export function render() {
+  applyStaticCopy();
+  renderLanguageSwitch();
+  const loading = $("#load-status");
+  if (!App.state) {
+    loading.textContent = t("app.loadFailed");
+    loading.hidden = false;
+    return;
+  }
+  loading.hidden = true;
+  const view = App.state.getState();
+  const today = $("#today-date");
+  today.textContent = formatDate(view.today);
+  today.setAttribute("datetime", view.today);
+  renderNotice(view);
+  renderGarden($("#garden-region"), view, t);
+  renderTasks($("#tasks-region"), view, t);
+}
+
+function wire() {
+  for (const code of LOCALES) {
+    $(`#lang-${code}`).addEventListener("click", () => {
+      setLocale(code);
+      render();
+    });
+  }
+  $("#reset-demo").addEventListener("click", () => {
+    if (!window.confirm(t("app.resetConfirm"))) return;
+    App.reset();
+    render();
+  });
+  $("#notice-dismiss").addEventListener("click", () => {
+    App.state?.dismissNotice();
+    render();
+  });
+  // Buttons and the agent change the same state; both end up here.
+  App.state?.subscribe(render);
+}
+
+if (typeof window !== "undefined") {
+  wire();
+  render();
+}

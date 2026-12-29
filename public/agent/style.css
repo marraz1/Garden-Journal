@@ -1,0 +1,427 @@
+/* Garden Care Assistant: one stylesheet for the static page.
+   The custom properties are copied from src/app/globals.css (sage primary, terracotta
+   "harvest" accent, warm off-white base); agent/tests/style.test.mjs fails if they drift.
+   Mobile first: the base rules are the phone layout, media queries add the wider ones. */
+
+:root {
+  color-scheme: light;
+  --background: oklch(0.977 0.008 92);
+  --foreground: oklch(0.26 0.018 110);
+  --card: oklch(0.995 0.004 92);
+  --card-foreground: oklch(0.26 0.018 110);
+  --primary: oklch(0.49 0.078 148);
+  --primary-foreground: oklch(0.985 0.005 92);
+  --secondary: oklch(0.945 0.014 92);
+  --muted: oklch(0.945 0.012 92);
+  --muted-foreground: oklch(0.455 0.018 110);
+  --destructive: oklch(0.55 0.19 27);
+  --border: oklch(0.895 0.012 92);
+  --ring: oklch(0.49 0.078 148);
+  --harvest: oklch(0.56 0.115 42);
+  --harvest-foreground: oklch(0.985 0.005 92);
+  --harvest-muted: oklch(0.93 0.03 60);
+  --radius: 0.875rem;
+  --space: 1rem;
+  --target: 2.75rem; /* 44 px minimum touch target */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: oklch(0.195 0.012 110);
+    --foreground: oklch(0.955 0.008 92);
+    --card: oklch(0.238 0.014 110);
+    --card-foreground: oklch(0.955 0.008 92);
+    --primary: oklch(0.73 0.09 148);
+    --primary-foreground: oklch(0.19 0.015 110);
+    --secondary: oklch(0.292 0.014 110);
+    --muted: oklch(0.292 0.014 110);
+    --muted-foreground: oklch(0.735 0.012 92);
+    --destructive: oklch(0.68 0.17 25);
+    --border: oklch(1 0 0 / 12%);
+    --ring: oklch(0.65 0.08 148);
+    --harvest: oklch(0.73 0.11 46);
+    --harvest-foreground: oklch(0.19 0.015 110);
+    --harvest-muted: oklch(0.32 0.04 50);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* An author display rule must not un-hide an element marked hidden. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  /* Body text is 16 px or larger everywhere. */
+  font:
+    1rem/1.55 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2 {
+  line-height: 1.25;
+  margin: 0;
+}
+h1 {
+  font-size: 1.25rem;
+}
+h2 {
+  font-size: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+p {
+  margin: 0 0 0.75rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 30;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+/* ---- Buttons: every control is at least 44 x 44 px ---- */
+button {
+  font: inherit;
+  min-height: var(--target);
+  min-width: var(--target);
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  cursor: pointer;
+}
+button:hover {
+  background: var(--secondary);
+}
+.button-quiet {
+  background: transparent;
+}
+[aria-pressed="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+[aria-pressed="true"]:hover {
+  background: var(--primary);
+}
+
+/* ---- Top bar: a floating layer, so it may use glass ---- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem var(--space);
+  padding: 0.5rem var(--space);
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .topbar {
+    background: color-mix(in oklch, var(--card) 78%, transparent);
+    backdrop-filter: blur(14px) saturate(1.2);
+  }
+}
+.brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--harvest-muted);
+  color: var(--foreground);
+  font-size: 1rem;
+}
+.topbar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem var(--space);
+}
+.today {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+.lang-switch {
+  display: flex;
+}
+.lang-switch button:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+.lang-switch button:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+  border-left-width: 0;
+}
+
+/* ---- Content ---- */
+main {
+  display: grid;
+  gap: var(--space);
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--space);
+}
+.panel {
+  padding: var(--space);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  min-width: 0;
+}
+.region-summary {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+.load-status,
+.notice {
+  margin: 0;
+  padding: 0.75rem var(--space);
+  border-radius: var(--radius);
+  background: var(--harvest-muted);
+}
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.assistant-note {
+  color: var(--muted-foreground);
+}
+.site-footer {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 var(--space) 2rem;
+  color: var(--muted-foreground);
+}
+
+@media (min-width: 56rem) {
+  main {
+    grid-template-columns: 1fr 1fr;
+    padding: 1.5rem;
+  }
+  .assistant,
+  .load-status,
+  .notice {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- The runtime's chat, settings and agent panels (skill template assistant.css) ----
+   White text sits on --ns-primary and --ns-accent, so both stay the dark sage of light mode
+   (about 6:1 with white) in dark mode too. */
+#agent-app {
+  --ns-font: system-ui, sans-serif;
+  --ns-bg: var(--card);
+  --ns-fg: var(--card-foreground);
+  --ns-primary: oklch(0.49 0.078 148);
+  --ns-accent: oklch(0.49 0.078 148);
+  --ns-border: var(--border);
+  --ns-panelbg: var(--card);
+  --ns-msgbg: var(--secondary);
+  --ns-muted: var(--muted-foreground);
+}
+.assistant-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: var(--space);
+  margin-top: var(--space);
+}
+#agent-app.ns-composed-app [data-ns-slot="chat"] {
+  height: 45rem;
+}
+#agent-app .ns-chat {
+  background: var(--ns-bg);
+}
+#agent-app input[type="checkbox"],
+#agent-app input[type="radio"] {
+  width: auto;
+}
+#agent-app .ns-header {
+  flex-wrap: wrap;
+}
+#agent-app .ns-settings-body label {
+  margin: 4px 0;
+  font-weight: 400;
+}
+#agent-app .ns-w-label {
+  font-family: inherit;
+}
+#agent-app .ns-widget label {
+  margin: 0;
+}
+#agent-app .ns-w-radio label,
+#agent-app .ns-w-multi label,
+#agent-app .ns-w-toggle {
+  font-weight: 400;
+}
+#agent-app .ns-w-toggle {
+  font-size: 13px;
+}
+#agent-app button {
+  margin: 0;
+}
+#agent-app .ns-w-choice {
+  color: var(--ns-fg);
+}
+#agent-app .ns-devtoggle:not(.on):hover,
+#agent-app .ns-modal-close:hover {
+  background: transparent;
+}
+#agent-app .ns-w-choice:disabled:hover {
+  background: #fafbfc;
+}
+#agent-app .ns-consent {
+  background: #fffbeb;
+  color: #1f2328;
+}
+#agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status {
+  display: none;
+}
+#agent-app .ns-msg {
+  overflow-wrap: break-word;
+}
+#agent-app .ns-consent-actions {
+  flex-wrap: wrap;
+}
+#agent-app .ns-consent-actions button {
+  white-space: nowrap;
+}
+@media (max-width: 47.5rem) {
+  .assistant-panels {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- Confirmation dialog: a sheet, so it is solid, never glass ---- */
+body > dialog h2 {
+  margin: 0 0 0.75rem;
+}
+.assistant-review {
+  width: min(40rem, calc(100% - 2rem));
+  max-height: 90vh;
+  max-height: 90dvh;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+/* Heading and buttons stay in view; only the task list (and an opened technical block)
+   scrolls, so Add and Don't add are never pushed below the fold on a phone. */
+.assistant-review[open] {
+  display: flex;
+  flex-direction: column;
+}
+.assistant-review::backdrop {
+  background: oklch(0.15 0.01 110 / 55%);
+}
+.assistant-review h2:focus {
+  outline: none;
+}
+.review-tasks {
+  flex: 1 1 auto;
+  min-height: 7rem;
+  overflow: auto;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.review-task {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+.review-task:last-child {
+  border-bottom: 0;
+}
+.review-task p {
+  margin: 0;
+}
+.review-task-what {
+  font-weight: 600;
+}
+.review-task-reason {
+  color: var(--muted-foreground);
+}
+.assistant-review details {
+  flex: none;
+  margin: 0 0 0.75rem;
+}
+.assistant-review summary {
+  min-height: var(--target);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.assistant-review pre {
+  max-height: 30dvh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.review-actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.assistant-confirm {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+.assistant-confirm:hover {
+  background: var(--primary);
+  filter: brightness(1.08);
+}
+.assistant-decline {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -4,10 +4,18 @@
 // It also publishes the network: agent/garden_care.hocon and agent/agent-manifest.json go through the
 // vendored skill script build_network.mjs, which writes the .network.json, discovery files and bridge/.
 import { build } from "esbuild";
-import { readFileSync, existsSync, copyFileSync, mkdirSync } from "node:fs";
+import {
+  readFileSync,
+  existsSync,
+  copyFileSync,
+  mkdirSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { shippedBuildOptions } from "./agent-entries.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const major = Number(process.versions.node.split(".")[0]);
@@ -17,27 +25,46 @@ if (major < 22) {
 }
 
 const check = process.argv.includes("--check");
-const entries = { hello: "agent/src/hello.js" };
 
-const result = await build({
-  absWorkingDir: root,
-  entryPoints: Object.fromEntries(Object.entries(entries).map(([k, v]) => [k, path.join(root, v)])),
-  outdir: "public/agent",
-  bundle: true,
-  format: "esm",
-  target: "es2022",
-  platform: "browser",
-  sourcemap: false,
-  legalComments: "none",
-  write: !check,
-  logLevel: "warning",
-});
+/** Static files copied as they are from agent/src to public/agent. */
+const STATIC_FILES = ["index.html", "style.css"];
+
+/**
+ * The data the page fetches (public/agent/data/): the care rules of every species as one array,
+ * the variety map and the demo garden. Same file selection as src/lib/care/rule-files.test.ts.
+ */
+export function dataOutputs() {
+  const read = (...p) => JSON.parse(readFileSync(path.join(root, ...p), "utf8"));
+  const rules = readdirSync(path.join(root, "data/care-rules"))
+    .filter((f) => f.endsWith(".json") && !f.startsWith("_") && f !== "rules.schema.json")
+    .sort()
+    .map((f) => read("data/care-rules", f));
+  const files = {
+    "care-rules.json": rules,
+    "varieties.json": read("data/varieties.json"),
+    "demo-garden.json": read("data/demo-garden.json"),
+  };
+  return Object.entries(files).map(([name, value]) => ({
+    path: path.join(root, "public/agent/data", name),
+    contents: Buffer.from(`${JSON.stringify(value)}\n`),
+  }));
+}
+
+const result = await build(shippedBuildOptions(root));
+
+const outputs = [
+  ...result.outputFiles.map((f) => ({ path: f.path, contents: Buffer.from(f.contents) })),
+  ...STATIC_FILES.map((name) => ({
+    path: path.join(root, "public/agent", name),
+    contents: readFileSync(path.join(root, "agent/src", name)),
+  })),
+  ...dataOutputs(),
+];
 
 if (check) {
-  const stale = result.outputFiles.filter((f) => {
-    if (!existsSync(f.path)) return true;
-    return !Buffer.from(f.contents).equals(readFileSync(f.path));
-  });
+  const stale = outputs.filter(
+    (f) => !existsSync(f.path) || !readFileSync(f.path).equals(f.contents),
+  );
   if (stale.length) {
     console.error(
       `Stale generated agent output (run \`npm run agent:build\`):\n  ${stale.map((f) => path.relative(root, f.path)).join("\n  ")}`,
@@ -46,6 +73,10 @@ if (check) {
   }
   console.log("Agent output is up to date.");
 } else {
+  for (const f of outputs) {
+    mkdirSync(path.dirname(f.path), { recursive: true });
+    writeFileSync(f.path, f.contents);
+  }
   console.log("Built agent bundles into public/agent/.");
 }
 

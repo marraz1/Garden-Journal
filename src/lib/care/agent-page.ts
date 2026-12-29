@@ -194,6 +194,10 @@ export function createGardenPage(options: GardenPageOptions) {
     safetyNotice: rule.taskType === "spraying" ? SPRAYING_LABEL_NOTICE[lang] : null,
   });
 
+  const reasonByRuleId = new Map(
+    rules.flatMap((f) => f.rules.map((r) => [r.id, r.reason] as const)),
+  );
+
   const proposalView = (p: ProposedTask, lang: DemoLocale) => ({
     proposalId: p.proposalId,
     ruleId: p.ruleId,
@@ -565,7 +569,11 @@ export function createGardenPage(options: GardenPageOptions) {
           ok: true,
           count: r.pending.length,
           alreadyApplied: r.chosen.length - r.pending.length,
-          tasks: r.pending.map((p) => proposalView(p, lang)),
+          // The reason is only here (not in previews) so the dialog can show why each task is added.
+          tasks: r.pending.map((p) => ({
+            ...proposalView(p, lang),
+            reason: reasonByRuleId.get(p.ruleId)?.[lang] ?? "",
+          })),
         };
       });
     },
