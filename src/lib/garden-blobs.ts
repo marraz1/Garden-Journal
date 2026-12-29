@@ -2,10 +2,35 @@ import { del } from "@vercel/blob";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { progressLogs, progressPhotos } from "@/db/schema";
+import { isPathUnder } from "@/lib/blob-upload";
+import { normalizeBackgroundUrl } from "@/lib/image-plan";
 
 /** Blob pathname prefix the photo uploader and upload route use for a garden. */
 export function gardenBlobPrefix(gardenId: string): string {
   return `gardens/${gardenId}/`;
+}
+
+/**
+ * True only for a file this garden's own upload route could have produced:
+ * `gardens/<gardenId>/<file>` by the safe-path rules, a bare https URL on a
+ * Blob store host (the configured store when `storeHost` is known), and a URL
+ * path (decoded) equal to `pathname`. The url is what `del()` later receives,
+ * so all three must agree; checking the pathname alone would let a row point
+ * its url at another garden's blob.
+ */
+export function isOwnGardenPhoto(
+  input: { url: string; pathname: string },
+  gardenId: string,
+  storeHost: string | null,
+): boolean {
+  if (!gardenId || gardenId.includes("/")) return false;
+  const prefix = gardenBlobPrefix(gardenId);
+  if (!isPathUnder(input.pathname, prefix)) return false;
+  const url = normalizeBackgroundUrl(input.url, prefix);
+  if (!url) return false;
+  const parsed = new URL(url);
+  if (storeHost && parsed.hostname !== storeHost) return false;
+  return decodeURIComponent(parsed.pathname) === `/${input.pathname}`;
 }
 
 /**

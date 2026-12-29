@@ -60,7 +60,7 @@ export function backgroundPathPrefix(userId: string): string {
 const BAD_PATH_CHARS = /[\u0000-\u001f\u007f-\u009f\\%]/;
 
 /** `<prefix><file>` with no traversal, empty/dot segments, control chars, backslashes or `%`. */
-function isPathUnder(pathname: string, prefix: string): boolean {
+export function isPathUnder(pathname: string, prefix: string): boolean {
   if (!pathname.startsWith(prefix) || BAD_PATH_CHARS.test(pathname)) return false;
   const rest = pathname.slice(prefix.length).split("/");
   return rest.every((s) => s !== "" && s !== "." && s !== "..");

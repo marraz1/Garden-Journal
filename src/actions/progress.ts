@@ -7,6 +7,8 @@ import { z } from "zod";
 import { db } from "@/db";
 import { progressLogs, progressPhotos } from "@/db/schema";
 import { requireGardenAccess } from "@/lib/guards";
+import { isOwnGardenPhoto } from "@/lib/garden-blobs";
+import { expectedBlobHost } from "@/lib/garden-image";
 import { objectInGarden, taskLinksInGarden } from "@/lib/object-link";
 import { progressLogSchema } from "@/lib/validation";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
@@ -34,6 +36,13 @@ export async function createProgressLog(
       return fail("required", fieldErrors);
     }
     const data = parsed.data;
+
+    // Photos are later passed to del() with the store-wide token: only files this
+    // garden's own upload route could have produced may be registered.
+    const storeHost = expectedBlobHost(process.env.BLOB_READ_WRITE_TOKEN);
+    if (!data.photos.every((photo) => isOwnGardenPhoto(photo, gardenId, storeHost))) {
+      return fail("photoInvalid");
+    }
 
     if (data.objectId && !(await objectInGarden(data.objectId, gardenId))) return fail("notFound");
     if (!(await taskLinksInGarden(gardenId, data))) return fail("notFound");
@@ -88,15 +97,21 @@ export async function deleteProgressLog(logId: string): Promise<ActionResult> {
     await requireGardenAccess(log.gardenId, "editContent");
 
     const photos = await db
-      .select({ url: progressPhotos.url })
+      .select({ url: progressPhotos.url, pathname: progressPhotos.pathname })
       .from(progressPhotos)
       .where(eq(progressPhotos.logId, logId));
 
     // Photo rows cascade with the log; the blobs need an explicit delete.
     // A failure there must not leave the entry undeletable.
-    if (photos.length > 0 && process.env.BLOB_READ_WRITE_TOKEN) {
+    // Rows older than the create-time validation may hold any URL: skip (never
+    // throw on) anything that is not provably this garden's own file.
+    const storeHost = expectedBlobHost(process.env.BLOB_READ_WRITE_TOKEN);
+    const urls = photos
+      .filter((photo) => isOwnGardenPhoto(photo, log.gardenId, storeHost))
+      .map((photo) => photo.url);
+    if (urls.length > 0 && process.env.BLOB_READ_WRITE_TOKEN) {
       try {
-        await del(photos.map((photo) => photo.url));
+        await del(urls);
       } catch (error) {
         console.error("[progress] blob cleanup failed", error);
       }
