@@ -1,0 +1,339 @@
+{
+  "$schema": "./rules.schema.json",
+  "schemaVersion": 1,
+  "species": "raspberry",
+  "names": {
+    "en": "Raspberry",
+    "lt": "Avietė"
+  },
+  "latin": "Rubus idaeus",
+  "catalogName": "Avietės",
+  "varietyGroups": [
+    {
+      "id": "summer",
+      "label": {
+        "en": "Summer-fruiting (fruit on two-year canes)",
+        "lt": "Vasarinės (dera ant dvimečių stiebų)"
+      }
+    },
+    {
+      "id": "autumn",
+      "label": {
+        "en": "Autumn-fruiting (remontant, fruit on first-year canes)",
+        "lt": "Remontantinės (dera ant vienmečių stiebų)"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "raspberry.prune.summer.fruited-canes",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["summer"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "07-25",
+        "to": "08-31"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Cut fruited canes to the ground",
+        "lt": "Išderėjusių stiebų nupjovimas iki žemės"
+      },
+      "reason": {
+        "en": "LAMMC IKOK guide: on varieties fruiting on two-year canes, the canes that have fruited are cut to the ground right after harvest; at the same time any surplus of first-year shoots is removed, dropping the weakest. The guide gives no dates; the window starts in late July and is an approximate, conservative Vilnius estimate.",
+        "lt": "LAMMC IKOK gairės: veislėse, derančiose ant dvimečių stiebų, išderėję stiebai nukerpami iki žemės tuoj po derliaus nuėmimo; tuo pat metu pašalinamas vienmečių ūglių perteklius, atsisakant silpniausių. Gairėse datų nėra; langas prasideda liepos pabaigoje ir yra apytikslis atsargus Vilniaus įvertis."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC: Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės. Avietės (Valiuškaitė, Lanauskas)",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/03/ikok_gaires_avietes.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "raspberry.prune.summer.spring-tidy",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["summer"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-25",
+        "to": "04-20"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Spring: set the cane count and trim the tops",
+        "lt": "Pavasaris: sureguliuokite stiebų skaičių ir patrumpinkite viršūnes"
+      },
+      "reason": {
+        "en": "LAMMC IKOK guide: the next spring the final number of fruiting canes is set by removing those killed by frost, damaged mechanically, or affected by disease or pests, and the tops of long canes are shortened. The guide gives no dates; the window is an approximate, conservative Vilnius estimate.",
+        "lt": "LAMMC IKOK gairės: kitą pavasarį galutinai sureguliuojamas derančių stiebų skaičius pašalinant iššalusius, mechaniškai pažeistus, ligų ar kenkėjų paveiktus, o ilgų stiebų viršūnės patrumpinamos. Gairėse datų nėra; langas yra apytikslis atsargus Vilniaus įvertis."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės. Avietės (Valiuškaitė, Lanauskas)",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/03/ikok_gaires_avietes.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "raspberry.prune.autumn.cut-all",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["autumn"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-15",
+        "to": "04-05"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Cut all remontant canes to the ground",
+        "lt": "Visų remontantinių aviečių stiebų nupjovimas iki žemės"
+      },
+      "reason": {
+        "en": "LAMMC IKOK guide: remontant raspberries are usually grown so that after harvest all canes are removed, in late autumn or early spring, and fruit forms only on new canes; this avoids canes freezing in winter. This rule schedules the early-spring option; the guide gives no dates, so the mid-March start is an approximate, conservative Vilnius estimate.",
+        "lt": "LAMMC IKOK gairės: remontantinės avietės dažniausiai auginamos taip, kad po derliaus nuėmimo vėlyvą rudenį ar ankstyvą pavasarį pašalinami visi stiebai, o uogos užauga tik ant naujų stiebų; taip išvengiama stiebų iššalimo žiemą. Taisyklė planuoja ankstyvo pavasario variantą; gairėse datų nėra, todėl kovo vidurys yra apytikslis atsargus Vilniaus įvertis."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės. Avietės (Valiuškaitė, Lanauskas)",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/03/ikok_gaires_avietes.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "raspberry.prune.autumn.thin-new",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["autumn"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "05-15",
+        "to": "06-20"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Thin the new shoots, keep the strongest",
+        "lt": "Praretinkite naujus ūglius, palikite stipriausius"
+      },
+      "reason": {
+        "en": "LAMMC IKOK guide: the next spring, once the new shoots have grown, the excess is removed, dropping the weakest first and keeping the density needed. The guide gives no dates; the window is an approximate, conservative Vilnius estimate.",
+        "lt": "LAMMC IKOK gairės: kitą pavasarį, kai naujieji ūgliai paaugs, perteklius pašalinamas, pirmiausia atsisakant silpniausių ir išlaikant reikiamą tankį. Gairėse datų nėra; langas yra apytikslis atsargus Vilniaus įvertis."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės. Avietės (Valiuškaitė, Lanauskas)",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/03/ikok_gaires_avietes.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "raspberry.fertilize.nitrogen-spring",
+      "taskType": "fertilizing",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-25",
+        "to": "04-25"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Spring nitrogen feed (check soil first)",
+        "lt": "Pavasario azoto trąša (pirmiausia patikrinkite dirvožemį)"
+      },
+      "reason": {
+        "en": "LAMMC IKOK guide: nitrogen fertiliser is applied in early spring; where a larger amount is needed, most is given early and the rest from the end of May to early June. The decision rests on soil and leaf analysis, and chlorine-free fertilisers are used. Only the early-spring step is scheduled; the window is an approximate Vilnius estimate.",
+        "lt": "LAMMC IKOK gairės: azoto trąšomis tręšiama anksti pavasarį; jei reikia didesnės normos, didžioji dalis beriama anksti, likusi nuo gegužės pabaigos iki birželio pradžios. Sprendimas grindžiamas dirvožemio ir lapų analize, naudojamos chloro neturinčios trąšos. Planuojamas tik ankstyvo pavasario žingsnis; langas yra apytikslis Vilniaus įvertis."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės. Avietės (Valiuškaitė, Lanauskas)",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/03/ikok_gaires_avietes.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "raspberry.mulch.spring",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-25",
+        "to": "04-25"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Mulch the rows, keep mulch off the canes",
+        "lt": "Pamulčiuokite eiles, mulčio nedėkite prie stiebų"
+      },
+      "reason": {
+        "en": "RHS (UK): apply a layer of 5 to 7.5 cm of mulch in late winter or early spring and keep it clear of the stems. The window starts in late March as a conservative choice for Vilnius.",
+        "lt": "RHS (JK): vėlyvą žiemą ar ankstyvą pavasarį paskleiskite 5-7,5 cm mulčio sluoksnį ir nedėkite jo prie stiebų. Langas prasideda kovo pabaigoje, atsargus Vilniaus pasirinkimas."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow raspberries",
+        "url": "https://www.rhs.org.uk/fruit/raspberries",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "raspberry.water.fruit-development",
+      "taskType": "watering",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "06-01",
+        "to": "08-31"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Water in dry spells while fruit develops",
+        "lt": "Sausros metu laistykite, kol vystosi uogos"
+      },
+      "reason": {
+        "en": "LAMMC IKOK guide: raspberries are sensitive to lack of moisture; on light sandy soils they are usually watered, and on heavier soils when it has not rained for a long time. Drip irrigation is preferred because it keeps foliage dry and limits disease. The guide gives no dates; the summer window is an approximate, conservative estimate.",
+        "lt": "LAMMC IKOK gairės: avietės jautrios drėgmės trūkumui; lengvuose smėlinguose dirvožemiuose paprastai laistomos, o sunkesniuose, kai ilgai nelyja. Pažangiausias būdas yra lašelinis, nes lapai lieka sausi ir mažiau plinta ligos. Gairėse datų nėra; vasaros langas yra apytikslis atsargus įvertis."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC: Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės. Avietės (Valiuškaitė, Lanauskas)",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/03/ikok_gaires_avietes.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "raspberry.spray.bud-moth",
+      "taskType": "spraying",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "04-10",
+        "to": "05-05"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Raspberry bud moth: early-spring treatment timing",
+        "lt": "Avietinė pumpurinė kandis: ankstyvo pavasario purškimo laikas"
+      },
+      "reason": {
+        "en": "Purpose: protect buds from raspberry bud moth larvae, which in early spring, as buds swell, gnaw the main buds from the inside. LAMMC IKOK guide: treatment is applied as the leaves unfold. The window is approximate, converted from that stage to a Vilnius date, and shifts with spring timing.",
+        "lt": "Paskirtis: apsaugoti pumpurus nuo aviečių pumpurinės kandies vikšrų, kurie anksti pavasarį, pumpurams brinkstant, graužia pagrindinius pumpurus iš vidaus. LAMMC IKOK gairės: purškiama lapams skleidžiantis. Langas apytikslis, perskaičiuotas iš šio tarpsnio į Vilniaus datą ir keičiasi pagal pavasario laiką."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės. Avietės (Valiuškaitė, Lanauskas)",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/03/ikok_gaires_avietes.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": "label-notice"
+    },
+    {
+      "id": "raspberry.harvest.summer",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["summer"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "07-01",
+        "to": "08-05"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Pick summer-fruiting raspberries",
+        "lt": "Vasarinių aviečių derliaus nuėmimas"
+      },
+      "reason": {
+        "en": "RHS (UK): early summer-fruiting varieties crop from June and later ones can run into September. The window is narrower than that and is a conservative Vilnius estimate; late varieties may fruit after it. The plant catalog shows only the main July-September season.",
+        "lt": "RHS (JK): ankstyvos vasarinės veislės dera nuo birželio, o vėlesnės gali tęstis iki rugsėjo. Langas siauresnis ir yra atsargus Vilniaus įvertis; vėlyvos veislės gali derėti ir po jo. Augalų kataloge nurodytas tik pagrindinis liepos-rugsėjo sezonas."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow raspberries",
+        "url": "https://www.rhs.org.uk/fruit/raspberries",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "raspberry.harvest.autumn",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["autumn"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "08-20",
+        "to": "10-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Pick autumn-fruiting raspberries",
+        "lt": "Remontantinių aviečių derliaus nuėmimas"
+      },
+      "reason": {
+        "en": "RHS (UK): autumn-fruiting raspberries usually start in August and often continue into October. The window is narrower than that and is a conservative Vilnius estimate; the plant catalog shows only the main July-September raspberry season.",
+        "lt": "RHS (JK): remontantinės avietės dažniausiai pradeda derėti rugpjūtį ir dažnai tęsia iki spalio. Langas siauresnis ir yra atsargus Vilniaus įvertis; augalų kataloge nurodytas tik pagrindinis aviečių liepos-rugsėjo sezonas."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow raspberries",
+        "url": "https://www.rhs.org.uk/fruit/raspberries",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    }
+  ]
+}

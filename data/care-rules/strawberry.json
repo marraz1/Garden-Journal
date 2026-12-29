@@ -1,0 +1,283 @@
+{
+  "$schema": "./rules.schema.json",
+  "schemaVersion": 1,
+  "species": "strawberry",
+  "names": {
+    "en": "Strawberry",
+    "lt": "Braškė"
+  },
+  "latin": "Fragaria x ananassa",
+  "catalogName": "Braškės",
+  "varietyGroups": [
+    {
+      "id": "june-bearing",
+      "label": {
+        "en": "June-bearing (one main crop)",
+        "lt": "Vasarinės (vienas pagrindinis derėjimas)"
+      }
+    },
+    {
+      "id": "everbearing",
+      "label": {
+        "en": "Everbearing (remontant)",
+        "lt": "Remontantinės (dera pakartotinai)"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "strawberry.renovate.post-harvest",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["june-bearing"],
+        "ageYears": {
+          "min": 1
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "07-20",
+        "to": "08-05"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Optional: cut old leaves after harvest",
+        "lt": "Neprivaloma: po derliaus nupjaukite senus lapus"
+      },
+      "reason": {
+        "en": "Optional, mixed evidence. Luke (Finland, a conference slide, cooler climate): new leaves should grow before flower-bud development starts, before mid-August, and mowing always reduced grey mould. Old trials: removing leaves right after harvest had no yield effect in 1961, but mowing in late August cut yield by a third, and in 1969-71 post-harvest mowing reduced yield and berry size at two sites.",
+        "lt": "Neprivaloma, nevienareikšmiai duomenys. Luke (Suomija, konferencijos skaidrė, vėsesnis klimatas): nauji lapai turi išaugti iki žiedpumpurių vystymosi pradžios, iki rugpjūčio vidurio, o nupjovimas visada mažino pilkąjį puvinį. Senuose bandymuose lapų šalinimas iškart po derliaus 1961 m. derliui įtakos neturėjo, bet nupjovimas rugpjūčio pabaigoje jį sumažino trečdaliu, o 1969-71 m. po derliaus nupjovimas dviejose vietose sumažino derlių ir uogų dydį."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "Rantanen M. (Luke, Finland): Mansikan syyshoito (SataVarMa), 2017",
+        "url": "https://proagria.fi/uploads/m._rantanen_mansikan_syyshoito_2022-06-13-124323_jrow.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "strawberry.fertilize.autumn-nitrogen",
+      "taskType": "fertilizing",
+      "appliesTo": {
+        "varietyGroups": ["june-bearing"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "08-20",
+        "to": "09-05"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Late-summer nitrogen feed (timing matters)",
+        "lt": "Vėlyvos vasaros azoto trąša (svarbus laikas)"
+      },
+      "reason": {
+        "en": "Preliminary, still under trial in the source (Luke, Finland, a conference slide). It cites a Norwegian study: autumn nitrogen raised flower numbers, best about a week after flower induction, which is variety-specific; Finnish samples show induction from mid-August. The window is deliberately narrow and a conservative Vilnius estimate from a cooler climate; check local advice.",
+        "lt": "Preliminarus, šaltinyje dar bandomas patarimas (Luke, Suomija, konferencijos skaidrė). Cituojamas Norvegijos tyrimas: rudens azotas didino žiedų skaičių, geriausia maždaug savaitę po žiedų indukcijos, kuri priklauso nuo veislės; Suomijos mėginiuose indukcija prasideda nuo rugpjūčio vidurio. Langas sąmoningai siauras, atsargus Vilniaus įvertis iš vėsesnio klimato; patikrinkite vietinius patarimus."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "Rantanen M. (Luke, Finland): Mansikan syyshoito (SataVarMa), 2017",
+        "url": "https://proagria.fi/uploads/m._rantanen_mansikan_syyshoito_2022-06-13-124323_jrow.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "strawberry.mulch.straw",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "05-15",
+        "to": "06-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Lay dry straw under the fruit",
+        "lt": "Po uogomis paklokite sausų šiaudų"
+      },
+      "reason": {
+        "en": "RHS (UK): apply dry straw once fruit starts to develop, to keep berries clean and dry, and remove it in autumn because damp straw can harbour fungal disease, slugs and snails. The RHS gives no dates; the window is an approximate, conservative Vilnius estimate.",
+        "lt": "RHS (JK): kai pradeda vystytis uogos, paklokite sausų šiaudų, kad uogos liktų švarios ir sausos, o rudenį juos pašalinkite, nes drėgni šiaudai gali kaupti grybines ligas, sraiges ir šliužus. RHS datų nenurodo; langas yra apytikslis atsargus Vilniaus įvertis."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow strawberries",
+        "url": "https://www.rhs.org.uk/fruit/strawberries",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "strawberry.water.dry-spells",
+      "taskType": "watering",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "05-20",
+        "to": "07-20"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Water in dry spells, keep crown and fruit dry",
+        "lt": "Sausros metu laistykite, nedrėkinkite šaknų kaklelio ir uogų"
+      },
+      "reason": {
+        "en": "RHS (UK): water during prolonged dry spells in the growing season, in the morning, avoiding wetting the crown and fruit. The RHS gives no stage-specific dates; the window spans flowering to harvest and is a conservative Vilnius estimate.",
+        "lt": "RHS (JK): ilgų sausrų metu auginimo sezonu laistykite ryte, nedrėkindami šaknų kaklelio ir uogų. RHS konkrečių tarpsnių datų nenurodo; langas apima laikotarpį nuo žydėjimo iki derliaus ir yra atsargus Vilniaus įvertis."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow strawberries",
+        "url": "https://www.rhs.org.uk/fruit/strawberries",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "strawberry.harvest.june-bearing",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["june-bearing"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "06-10",
+        "to": "07-20"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Pick June-bearing strawberries",
+        "lt": "Vasarinių braškių derliaus nuėmimas"
+      },
+      "reason": {
+        "en": "RHS (UK): summer-fruiting strawberries crop from roughly early June to early August with a two to three week peak; early, mid and late varieties extend it. The window is a narrower, conservative estimate for Vilnius.",
+        "lt": "RHS (JK): vasarinės braškės dera maždaug nuo birželio pradžios iki rugpjūčio pradžios su dviejų trijų savaičių viršūne; ankstyvos, vidutinės ir vėlyvos veislės ją pratęsia. Langas siauresnis, atsargus Vilniaus įvertis."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow strawberries",
+        "url": "https://www.rhs.org.uk/fruit/strawberries",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "strawberry.harvest.everbearing",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["everbearing"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "07-01",
+        "to": "09-30"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Pick everbearing strawberries",
+        "lt": "Remontantinių braškių derliaus nuėmimas"
+      },
+      "reason": {
+        "en": "RHS (UK): perpetual strawberries give small flushes from early summer until early autumn, possibly until the first autumn frosts. The window runs July to September as a conservative Vilnius estimate; the plant catalog shows only the main June-July season.",
+        "lt": "RHS (JK): remontantinės braškės duoda nedideles derliaus bangas nuo ankstyvos vasaros iki ankstyvo rudens, galbūt iki pirmųjų rudens šalnų. Langas apima liepą-rugsėjį, atsargus Vilniaus įvertis; augalų kataloge nurodytas tik pagrindinis birželio-liepos sezonas."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow strawberries",
+        "url": "https://www.rhs.org.uk/fruit/strawberries",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "strawberry.cleanup.everbearing",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["everbearing"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "09-20",
+        "to": "10-20"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Tidy everbearing plants, do not cut back",
+        "lt": "Sutvarkykite remontantines braškes, nekirpkite lapų"
+      },
+      "reason": {
+        "en": "RHS (UK): do not cut back perpetual strawberries; just remove dead, damaged or diseased leaves in the end-of-season clear-up, and take off straw in autumn. The RHS gives no dates; the window is an approximate, conservative Vilnius estimate.",
+        "lt": "RHS (JK): remontantinių braškių nekirpkite; per sezono pabaigos tvarkymą pašalinkite tik negyvus, pažeistus ar ligotus lapus, o rudenį nuimkite šiaudus. RHS datų nenurodo; langas yra apytikslis atsargus Vilniaus įvertis."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow strawberries",
+        "url": "https://www.rhs.org.uk/fruit/strawberries",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "strawberry.renew.bed",
+      "taskType": "planting",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "min": 3
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "08-01",
+        "to": "09-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Plant a new bed with fresh plants",
+        "lt": "Įrenkite naują lysvę iš naujų daigų"
+      },
+      "reason": {
+        "en": "RHS (UK): a bed usually stays healthy for up to four years, so replant every three or four years in a new location to avoid disease build-up, using runners (late summer is the ideal time to propagate) or new plants; plant in August or September. This rule uses three years, the narrower option.",
+        "lt": "RHS (JK): lysvė paprastai išlieka sveika iki ketverių metų, todėl sodinkite iš naujo kas treji ar ketveri metai naujoje vietoje, kad nesikauptų ligos, naudodami ūsus (geriausias dauginimo laikas vėlyva vasara) arba naujus daigus; sodinkite rugpjūtį ar rugsėjį. Taisyklė naudoja trejus metus, siauresnį variantą."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow strawberries",
+        "url": "https://www.rhs.org.uk/fruit/strawberries",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    }
+  ]
+}

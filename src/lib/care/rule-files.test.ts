@@ -42,7 +42,9 @@ describe("care rule data files", () => {
   const sets = load();
 
   it("finds the four fruit-tree files", () => {
-    expect(dataFiles).toEqual(["apple.json", "cherry.json", "pear.json", "plum.json"]);
+    for (const f of ["apple.json", "cherry.json", "pear.json", "plum.json"]) {
+      expect(dataFiles).toContain(f);
+    }
   });
 
   it("validates all files together with the guarded schema", () => {
