@@ -1,0 +1,243 @@
+{
+  "$schema": "./rules.schema.json",
+  "schemaVersion": 1,
+  "species": "plum",
+  "names": {
+    "en": "Plum",
+    "lt": "Slyva"
+  },
+  "latin": "Prunus domestica",
+  "catalogName": null,
+  "varietyGroups": [],
+  "rules": [
+    {
+      "id": "plum.prune.young",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "max": 3
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "04-10",
+        "to": "04-30"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Light pruning of young plum tree",
+        "lt": "Lengvas jaunos slyvos genėjimas"
+      },
+      "reason": {
+        "en": "LAMMC: young trees are pruned lightly, main pruning from late winter to the start of growth. RHS (UK) advises against dormant-season pruning (silver leaf, canker) and prunes young trees in early spring after buds open. The later, narrower window is used.",
+        "lt": "LAMMC: jaunos slyvos genimos minimaliai, pagrindinis genėjimas nuo žiemos pabaigos iki vegetacijos pradžios. RHS (JK) nepataria genėti ramybės metu (sidabraligė, vėžys) ir jaunus medelius siūlo genėti ankstyvą pavasarį atsivėrus pumpurams. Taikomas vėlesnis, siauresnis langas."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Slyvos. Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės",
+        "url": "https://www.lammc.lt/data/public/uploads/2023/02/ikok_gaires_slyvos_sp.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "plum.prune.summer",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "min": 4
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "07-15",
+        "to": "07-31"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Summer pruning of established plum tree",
+        "lt": "Suaugusios slyvos vasaros genėjimas"
+      },
+      "reason": {
+        "en": "LAMMC: vigorous plums can be pruned in the second half of summer, which reduces growth. RHS (UK) places summer pruning of established plums in July; the overlap is used, and summer timing also avoids silver leaf risk in the dormant season.",
+        "lt": "LAMMC: stipriai augančias slyvas galima genėti antroje vasaros pusėje, tai sumažina augimą. RHS (JK) suaugusių slyvų vasaros genėjimą nurodo liepą; taikomas sutampantis langas, be to, vasaros genėjimas padeda išvengti sidabraligės rizikos ramybės metu."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC: Slyvos. Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės",
+        "url": "https://www.lammc.lt/data/public/uploads/2023/02/ikok_gaires_slyvos_sp.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "plum.fertilize.spring",
+      "taskType": "fertilizing",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "min": 3
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-15",
+        "to": "04-30"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Spring mulch and feed for plum tree if needed",
+        "lt": "Slyvos mulčiavimas ir tręšimas pavasarį, jei reikia"
+      },
+      "reason": {
+        "en": "RHS (UK): mulch with well-rotted organic matter in late winter or spring; extra fertilizer in early spring is only for poor harvests or visible deficiency.",
+        "lt": "RHS (JK): vėlyvą žiemą ar pavasarį pamulčiuokite gerai supuvusia organine medžiaga; papildomas tręšimas ankstyvą pavasarį reikalingas tik esant prastam derliui ar matomam trūkumui."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS: How to grow plums",
+        "url": "https://www.rhs.org.uk/fruit/plums/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "plum.spray.pre-bud-swell",
+      "taskType": "spraying",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-25",
+        "to": "04-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Preventive spray before bud swell",
+        "lt": "Prevencinis purškimas prieš pumpurų brinkimą"
+      },
+      "reason": {
+        "en": "Before buds swell, a preventive treatment targets overwintering mites. Calendar dates are approximate for central Lithuania; the stage decides. Timing and purpose only; the engine adds the label notice.",
+        "lt": "Prieš pumpurų brinkimą atliekamas prevencinis apdorojimas nuo peržiemojančių erkių. Datos apytikslės vidurio Lietuvai; lemia tarpsnis. Tik laikas ir paskirtis; etiketės pastabą prideda sistema."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Slyvos. Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės",
+        "url": "https://www.lammc.lt/data/public/uploads/2023/02/ikok_gaires_slyvos_sp.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": "label-notice"
+    },
+    {
+      "id": "plum.spray.post-bloom",
+      "taskType": "spraying",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "05-12",
+        "to": "05-31"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Post-bloom protection against brown rot",
+        "lt": "Apsauga po žydėjimo nuo moniliozės"
+      },
+      "reason": {
+        "en": "After petal fall the guidelines list protection against stone-fruit moniliosis (brown rot) and related leaf diseases. Calendar dates are approximate; later end chosen for caution. Timing and purpose only; the engine adds the label notice.",
+        "lt": "Krintant vainiklapiams gairėse nurodyta apsauga nuo kaulavaisių moniliozės ir kitų lapų ligų. Datos apytikslės; saugumo dėlei pasirinkta vėlesnė pabaiga. Tik laikas ir paskirtis; etiketės pastabą prideda sistema."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Slyvos. Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės",
+        "url": "https://www.lammc.lt/data/public/uploads/2023/02/ikok_gaires_slyvos_sp.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": "label-notice"
+    },
+    {
+      "id": "plum.water.young",
+      "taskType": "watering",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "max": 1
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "05-15",
+        "to": "09-01"
+      },
+      "recurrence": {
+        "freq": "weekly",
+        "interval": 1
+      },
+      "title": {
+        "en": "Water young plum trees in dry weather",
+        "lt": "Laistyti jaunus medelius sausros metu (slyva)"
+      },
+      "reason": {
+        "en": "RHS (UK): newly planted trees need watering during dry spells in their first years; once established they rarely do. Water only when the weather is dry.",
+        "lt": "RHS (JK): naujai pasodintus medelius reikia laistyti sausros metu pirmaisiais metais; įsitvirtinę jie retai reikalauja laistymo. Laistykite tik sausu oru."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS: How to grow plums",
+        "url": "https://www.rhs.org.uk/fruit/plums/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "plum.harvest.main",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "08-10",
+        "to": "09-25"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Harvest plums",
+        "lt": "Skinti slyvas"
+      },
+      "reason": {
+        "en": "LAMMC: in Lithuania plums ripen from late July to early October depending on cultivar; the narrower middle window is used.",
+        "lt": "LAMMC: Lietuvoje slyvos noksta nuo liepos pabaigos iki spalio pradžios, priklausomai nuo veislės; taikomas siauresnis vidurinis langas."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC: Slyvos. Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės",
+        "url": "https://www.lammc.lt/data/public/uploads/2023/02/ikok_gaires_slyvos_sp.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    }
+  ]
+}

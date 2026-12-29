@@ -1,0 +1,240 @@
+{
+  "$schema": "./rules.schema.json",
+  "schemaVersion": 1,
+  "species": "cherry",
+  "names": {
+    "en": "Cherry",
+    "lt": "Vyšnia"
+  },
+  "latin": "Prunus cerasus",
+  "catalogName": null,
+  "varietyGroups": [],
+  "rules": [
+    {
+      "id": "cherry.prune.young",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "max": 3
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "04-10",
+        "to": "04-30"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Light formative pruning of young cherry",
+        "lt": "Lengvas jaunos vyšnios formavimas"
+      },
+      "reason": {
+        "en": "RHS (UK): light formative pruning of young cherry trees in early spring. Established trees are pruned after harvest instead, to lower silver leaf and canker risk.",
+        "lt": "RHS (JK): jaunas vyšnias lengvai formuoti ankstyvą pavasarį. Suaugusias genėkite po derliaus, kad sumažėtų sidabraligės ir vėžio rizika."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS: How to grow cherries",
+        "url": "https://www.rhs.org.uk/fruit/cherries/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "cherry.prune.post-harvest",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "min": 4
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "07-25",
+        "to": "08-31"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Prune cherry tree after harvest",
+        "lt": "Genėti vyšnią po derliaus"
+      },
+      "reason": {
+        "en": "RHS (UK): prune once a year as soon as harvest ends (usually late July or August), when silver leaf and bacterial canker risk is lower. No Baltic-climate source was found; the window is set to the Lithuanian harvest period.",
+        "lt": "RHS (JK): genėkite kartą per metus, kai tik baigiasi derlius (paprastai liepos pabaigoje ar rugpjūtį), kai sidabraligės ir bakterinio vėžio rizika mažesnė. Baltijos regiono šaltinio nerasta; langas pritaikytas Lietuvos derliaus laikui."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS: How to grow cherries",
+        "url": "https://www.rhs.org.uk/fruit/cherries/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "cherry.fertilize.spring",
+      "taskType": "fertilizing",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-20",
+        "to": "04-30"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Early spring nitrogen feed for cherry",
+        "lt": "Ankstyvo pavasario tręšimas azotu vyšnioms"
+      },
+      "reason": {
+        "en": "Nitrogen fertilizer is mostly applied in early spring; phosphorus and potassium in autumn if needed. Soil and leaf tests decide the need.",
+        "lt": "Azoto trąšomis dažniausiai tręšiama ankstyvą pavasarį; fosforo ir kalio trąšos, jei reikia, naudojamos rudenį. Poreikį lemia dirvožemio ir lapų analizė."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Vyšnios. Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės",
+        "url": "https://lammc.lt/data/public/uploads/2023/02/ikok_gaires_vysnios_sp.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "cherry.spray.pre-bud-swell",
+      "taskType": "spraying",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-25",
+        "to": "04-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Preventive spray before bud swell",
+        "lt": "Prevencinis purškimas prieš pumpurų brinkimą"
+      },
+      "reason": {
+        "en": "Before buds swell, a preventive treatment targets overwintering mites. Calendar dates are approximate for central Lithuania; the stage decides. Timing and purpose only; the engine adds the label notice.",
+        "lt": "Prieš pumpurų brinkimą atliekamas prevencinis apdorojimas nuo peržiemojančių erkių. Datos apytikslės vidurio Lietuvai; lemia tarpsnis. Tik laikas ir paskirtis; etiketės pastabą prideda sistema."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Vyšnios. Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės",
+        "url": "https://lammc.lt/data/public/uploads/2023/02/ikok_gaires_vysnios_sp.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": "label-notice"
+    },
+    {
+      "id": "cherry.spray.post-bloom",
+      "taskType": "spraying",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "05-10",
+        "to": "05-25"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Post-bloom protection against moniliosis and leaf spot",
+        "lt": "Apsauga po žydėjimo nuo moniliozės ir kokomikozės"
+      },
+      "reason": {
+        "en": "After petal fall the guidelines list protection against moniliosis and cherry leaf spot (coccomycosis). Calendar dates are approximate; cold wet weather during bloom raises the risk. Timing and purpose only; the engine adds the label notice.",
+        "lt": "Krintant vainiklapiams gairėse nurodyta apsauga nuo moniliozės ir vyšnių kokomikozės. Datos apytikslės; šaltas drėgnas oras žydėjimo metu didina riziką. Tik laikas ir paskirtis; etiketės pastabą prideda sistema."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC: Vyšnios. Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės",
+        "url": "https://lammc.lt/data/public/uploads/2023/02/ikok_gaires_vysnios_sp.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": "label-notice"
+    },
+    {
+      "id": "cherry.water.young",
+      "taskType": "watering",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "max": 1
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "05-15",
+        "to": "09-01"
+      },
+      "recurrence": {
+        "freq": "weekly",
+        "interval": 1
+      },
+      "title": {
+        "en": "Water young cherry trees in dry weather",
+        "lt": "Laistyti jaunus medelius sausros metu (vyšnia)"
+      },
+      "reason": {
+        "en": "RHS (UK): newly planted trees need watering during dry spells in their first years; once established they rarely do. Water only when the weather is dry.",
+        "lt": "RHS (JK): naujai pasodintus medelius reikia laistyti sausros metu pirmaisiais metais; įsitvirtinę jie retai reikalauja laistymo. Laistykite tik sausu oru."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS: How to grow cherries",
+        "url": "https://www.rhs.org.uk/fruit/cherries/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "cherry.harvest.main",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "07-05",
+        "to": "08-05"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Harvest cherries",
+        "lt": "Skinti vyšnias"
+      },
+      "reason": {
+        "en": "Institute cultivar sheets (LAMMC) give ripening from the first decade of July (Verknė) to late July or early August (Agera).",
+        "lt": "Instituto (LAMMC) veislių lapuose nurodoma, kad uogos noksta nuo liepos pirmojo dešimtadienio (Verknė) iki liepos pabaigos ar rugpjūčio pradžios (Agera)."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC Sodininkystės ir daržininkystės institutas: Sodo augalų veislės 2024",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/04/2024_sdi_veisles.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    }
+  ]
+}
