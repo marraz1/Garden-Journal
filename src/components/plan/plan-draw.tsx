@@ -272,9 +272,15 @@ export function PlanDraw({
             {problem}
           </p>
         ) : (
+          // Short portrait (#249): the hint would leave the draft a ~26 px band at 320 x 568, so it
+          // is sr-only there (rect: the handles and fields explain themselves). Point-placing
+          // kinds need the "tap the map" words, so their copy moves into the sheet body instead.
           <p
             data-testid="draw-hint"
-            className="pointer-events-none absolute top-[8.5rem] right-16 left-3 rounded-2xl border border-border/70 glass px-3 py-2 text-base landscape-short:hidden"
+            className={cn(
+              "pointer-events-none absolute top-[8.5rem] right-16 left-3 rounded-2xl border border-border/70 glass px-3 py-2 text-base landscape-short:hidden",
+              isRect ? "portrait-short:sr-only" : "portrait-short:hidden",
+            )}
           >
             {hint}
           </p>
@@ -297,6 +303,7 @@ export function PlanDraw({
                 className={cn(
                   "hidden text-base text-muted-foreground landscape-short:[@media(max-height:20rem)]:hidden",
                   more && "landscape-short:block",
+                  !isRect && "portrait-short:block",
                 )}
               >
                 {hint}

@@ -7,6 +7,8 @@
 @custom-variant short (@media (max-height: 44rem));
 /* Phones turned sideways: map and panel sit side by side. */
 @custom-variant landscape-short (@media (orientation: landscape) and (max-height: 32rem));
+/* Portrait phones short enough that the draw hint and sheet leave the draft no workable band (#249). */
+@custom-variant portrait-short (@media (orientation: portrait) and (max-height: 44rem));
 
 @theme inline {
   --color-background: var(--background);
