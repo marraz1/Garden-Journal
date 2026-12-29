@@ -104,7 +104,7 @@
   "assistant.status.needsKey": "The assistant needs your AI provider key. Add it in AI model settings below.",
   "assistant.status.failed.page": "The assistant is offline: the garden data did not load, so it has nothing to work on. Reload the page to try again.",
   "assistant.status.failed.runtime": "The assistant is offline: its program could not start in this browser. The garden and the calendar still work.",
-  "assistant.keyNote": "Your key stays in this browser and is sent only to the AI provider you choose, never to this site. To clear it, delete the setup in AI model settings; the key is then forgotten here.",
+  "assistant.keyNote": "Your key stays in this browser and is sent only to the AI provider you choose, never to this site. To clear it, delete the setup in AI model settings; the key is then forgotten here. On localhost and 127.0.0.1 development hosts only, a cookie also carries it to the local server; this does not happen on the published https site.",
   "assistant.network": "Agent network “{name}”: {agents}, read from {file}.",
   "assistant.agents.one": "{count} agent",
   "assistant.agents.few": "{count} agents",
@@ -213,5 +213,10 @@
   "plan.countPlants.other": "{count} plants",
   "plan.noTasks": "No tasks fall in this period. Most care windows are closed for the year; ask again in the new year.",
   "plan.tooBig": "This plan has {tasks}, but at most {max} can be added at once. Ask the assistant to narrow it, for example to one species or a range of months.",
-  "dialog.source": "Source"
+  "dialog.source": "Source",
+  "assistant.status.failed.timeout": "The assistant did not start: the saved AI provider did not answer within 10 seconds. Clear the saved setup below, then choose a provider again. The garden and the calendar still work.",
+  "assistant.clearSetup": "Clear the saved setup",
+  "assistant.status.working": "Working on your request…",
+  "assistant.status.error.empty": "The AI provider sent an empty reply. Try again, or choose another model in AI model settings.",
+  "assistant.status.error.dropped": "The connection to the AI provider was lost in the middle of the reply. Try again."
 }

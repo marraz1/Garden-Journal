@@ -23,7 +23,16 @@ const RUNTIME_TEXT = {
 };
 
 /** Error kinds with their own status text (assistant.status.error.<kind>). */
-export const ERROR_KINDS = ["auth", "rate", "network", "timeout", "cancelled", "other"];
+export const ERROR_KINDS = [
+  "auth",
+  "rate",
+  "network",
+  "timeout",
+  "cancelled",
+  "empty",
+  "dropped",
+  "other",
+];
 
 /** Everything the module tracks for the one chat on the page. */
 const state = {
@@ -31,6 +40,7 @@ const state = {
   needsKey: false,
   setStatus: () => {},
   turnActive: false,
+  current: "",
   stop: null,
   cancelled: false,
   before: null,
@@ -76,6 +86,9 @@ export class LlmSettings {
     if (error.status === 401 || error.status === 403) return "auth";
     if (error.status === 429) return "rate";
     if (error.code === "LLM_NETWORK_ERROR") return "network";
+    // The runtime wraps a failed connection in ProviderError (code above). A bare TypeError
+    // out of chat() is the browser's own "network error" from a reply already under way.
+    if (error.name === "TypeError") return "dropped";
     return "other";
   }
 
@@ -194,6 +207,17 @@ export class LlmSettings {
   static turn(active) {
     state.turnActive = active;
     state.stop = active ? new AbortController() : null;
+    // The status line must not keep the last error while a new turn runs (QA D4), nor stay on
+    // "working" when the turn ends without a model call reporting.
+    if (active) LlmSettings.report("assistant.status.working");
+    else if (state.current === "assistant.status.working")
+      LlmSettings.report("assistant.status.ready");
+  }
+
+  /** Show a status key and remember it. */
+  static report(key) {
+    state.current = key;
+    state.setStatus(key);
   }
 
   /** Stop the running turn: its model calls are aborted and the chat shows a short message. */
@@ -236,12 +260,18 @@ export class LlmSettings {
       const signal = joined ? joined.signal : (stop?.signal ?? args?.signal);
       try {
         const result = await chat({ ...args, signal });
-        state.setStatus("assistant.status.ready");
+        // A 200 reply with no text and no tool call ends the turn silently in the runtime.
+        const empty = !String(result?.content ?? "").trim() && !result?.toolCalls?.length;
+        if (empty) LlmSettings.report("assistant.status.error.empty");
+        else
+          LlmSettings.report(
+            state.turnActive ? "assistant.status.working" : "assistant.status.ready",
+          );
         return result;
       } catch (error) {
         // A stop wins over whatever error the client gave for the aborted request.
         if (stop?.signal.aborted && stop.signal.reason?.name === "StoppedError") {
-          state.setStatus("assistant.status.error.cancelled");
+          LlmSettings.report("assistant.status.error.cancelled");
           // The runtime marks a stopped call "LLM ERROR"; a stop the visitor asked for is not
           // a provider error, so the badge goes back to what it said before the call.
           if (badge && badgeBefore) {
@@ -253,7 +283,7 @@ export class LlmSettings {
         }
         // Steering replaces the call on purpose; that is not an error.
         const steered = args?.signal?.aborted && args.signal.reason?.name === "AbortError";
-        if (!steered) state.setStatus(`assistant.status.error.${LlmSettings.classify(error)}`);
+        if (!steered) LlmSettings.report(`assistant.status.error.${LlmSettings.classify(error)}`);
         throw error;
       } finally {
         joined?.release();
@@ -302,6 +332,10 @@ export class LlmSettings {
     if (!engine?.byokKey || engine.byokKey !== before.key) return false;
     // Only the tab setup that holds this very key; another tab setup is not ours to clear.
     if (byok.loadTabByokSetup(null).key === before.key) byok.saveTabByokSetup(null);
+    // The runtime moves the selection to the next saved setup, so after the reload the chat
+    // would quietly use another key (QA D5). Clear the selection instead: the other setups stay
+    // saved and the visitor picks one on purpose.
+    byok.selectByokProfile?.("");
     page.reload();
     return true;
   }
@@ -359,10 +393,42 @@ export class LlmSettings {
     line.lang = getLocale();
   }
 
+  /**
+   * Forget every saved setup and this tab's copy, then reload. The escape from a saved provider
+   * that stops the runtime from starting, when its Delete setup button cannot be reached. Uses
+   * the runtime's own functions, never a storage key of its own.
+   *
+   * :param byok: The runtime's byok.js functions.
+   */
+  static clearSavedSetup(byok) {
+    for (const profile of byok.loadByokStore().profiles) byok.deleteByokProfile(profile.id);
+    byok.saveTabByokSetup(null);
+    byok.selectByokProfile?.("");
+    page.reload();
+  }
+
+  /**
+   * Show the "Clear the saved setup" button and wire it (used when the runtime did not start).
+   *
+   * :param loadByok: Returns the runtime's byok.js module (a dynamic import in the page).
+   * :return: True when the button was shown.
+   */
+  static offerRecovery(loadByok) {
+    const box = document.querySelector("#assistant-recovery");
+    const button = document.querySelector("#assistant-clear-setup");
+    if (!box || !button) return false;
+    if (!button.dataset.wired) {
+      button.dataset.wired = "true";
+      button.addEventListener("click", async () => LlmSettings.clearSavedSetup(await loadByok()));
+    }
+    box.hidden = false;
+    return true;
+  }
+
   /** Drop every observer (page teardown and tests). */
   static reset() {
     for (const observer of state.observers) observer.disconnect();
     state.observers = [];
-    Object.assign(state, { turnActive: false, stop: null, before: null, root: null });
+    Object.assign(state, { turnActive: false, current: "", stop: null, before: null, root: null });
   }
 }

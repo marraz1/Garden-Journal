@@ -84,10 +84,16 @@
           Connecting the assistant... If this message stays, the assistant could not load. You can
           still use the page directly.
         </p>
+        <div id="assistant-recovery" class="assistant-recovery" hidden>
+          <button type="button" id="assistant-clear-setup" data-i18n="assistant.clearSetup">
+            Clear the saved setup
+          </button>
+        </div>
         <p id="assistant-key-note" class="assistant-note" data-i18n="assistant.keyNote">
           Your key stays in this browser and is sent only to the AI provider you choose, never to
           this site. To clear it, delete the setup in AI model settings; the key is then forgotten
-          here.
+          here. On localhost and 127.0.0.1 development hosts only, a cookie also carries it to the
+          local server; this does not happen on the published https site.
         </p>
         <div
           id="assistant-chips"

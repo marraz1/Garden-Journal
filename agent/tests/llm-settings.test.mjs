@@ -94,7 +94,7 @@ const { dictionaries, setLocale, t } = await import("../src/i18n.js");
 function attach(options = {}) {
   const chat = makeChat();
   statuses.length = 0;
-  const calls = { cleared: 0, reloaded: 0 };
+  const calls = { cleared: 0, reloaded: 0, selected: [] };
   const store = { profiles: [{ id: "p1", key: FAKE_KEY }] };
   let tabKey = FAKE_KEY;
   const byok = {
@@ -105,6 +105,7 @@ function attach(options = {}) {
       calls.cleared += 1;
       tabKey = "";
     },
+    selectByokProfile: (id) => calls.selected.push(id),
     ...options.byok,
   };
   const llm = options.llm ?? { chat: async () => ({ content: "ok" }) };
@@ -134,6 +135,8 @@ test("errors are sorted by the properties the runtime sets, not by its wording",
     [{ code: "LLM_NETWORK_ERROR" }, "network"],
     [{ name: "TimeoutError" }, "timeout"],
     [{ name: "StoppedError" }, "cancelled"],
+    [new TypeError("network error"), "dropped"],
+    [Object.assign(new TypeError("Failed to fetch"), { code: "LLM_NETWORK_ERROR" }), "network"],
     [new Error("the word 401 and 429 and timeout in the text"), "other"],
     [null, "other"],
   ];
@@ -233,6 +236,63 @@ test("model calls: 401, 429, network and timeout each set their own status and a
   }
 });
 
+test("model calls: a 200 reply with no text and no tool call is reported, not 'ready' (QA D3)", async () => {
+  for (const [result, kind] of [
+    [{ content: "", toolCalls: [] }, "empty"],
+    [{ content: "   ", toolCalls: [] }, "empty"],
+    [{ content: "", toolCalls: [{ id: "1" }] }, null],
+    [{ content: "Hello", toolCalls: [] }, null],
+  ]) {
+    const c = attach({ llm: { chat: async () => result } });
+    await c.engine.top.llm.chat({ model: "m" });
+    assert.deepEqual(statuses, [
+      kind ? `assistant.status.error.${kind}` : "assistant.status.ready",
+    ]);
+  }
+});
+
+test("model calls: a stream that drops mid-reply says so (QA D7)", async () => {
+  const c = attach({
+    llm: {
+      chat: async () => {
+        throw new TypeError("network error");
+      },
+    },
+  });
+  await assert.rejects(c.engine.top.llm.chat({ model: "m" }), TypeError);
+  assert.deepEqual(statuses, ["assistant.status.error.dropped"]);
+});
+
+test("status line: a new turn clears the last error, and the turn's end leaves no stale 'working' (QA D4)", async () => {
+  let fail = true;
+  const c = attach({
+    llm: {
+      chat: async () => {
+        if (fail) throw Object.assign(new Error("x"), { status: 401 });
+        return { content: "ok" };
+      },
+    },
+  });
+  LlmSettings.turn(true);
+  await assert.rejects(c.engine.top.llm.chat({ model: "m" }));
+  LlmSettings.turn(false);
+  assert.equal(statuses.at(-1), "assistant.status.error.auth", "an error stays after the turn");
+  fail = false;
+  LlmSettings.turn(true);
+  assert.equal(statuses.at(-1), "assistant.status.working", "the error is gone while it runs");
+  await c.engine.top.llm.chat({ model: "m" });
+  assert.equal(statuses.at(-1), "assistant.status.working", "still running after one call");
+  LlmSettings.turn(false);
+  assert.equal(statuses.at(-1), "assistant.status.ready");
+  // A turn that ends without any model call must not stay on "working".
+  LlmSettings.turn(true);
+  LlmSettings.turn(false);
+  assert.equal(statuses.at(-1), "assistant.status.ready");
+  assert.ok(
+    dictionaries.en["assistant.status.working"] && dictionaries.lt["assistant.status.working"],
+  );
+});
+
 test("model calls: a call replaced by steering is not reported as an error", async () => {
   const steering = new AbortController();
   steering.abort(new DOMException("superseded", "AbortError"));
@@ -273,7 +333,7 @@ test("Cancel: only while a turn runs; stops the call, says so, restores the badg
     call,
     (e) => e.name === "StoppedError" && e.message === t("assistant.stopped"),
   );
-  assert.deepEqual(statuses, ["assistant.status.error.cancelled"]);
+  assert.deepEqual(statuses, ["assistant.status.working", "assistant.status.error.cancelled"]);
   assert.equal(c.badge.className, "ns-llmbadge pending");
   assert.equal(c.badge.textContent, "LLM configured — awaiting verification");
   // The same turn cannot start another call after the stop.
@@ -309,6 +369,7 @@ test("Delete setup: the deleted key in use is forgotten by the tab and the page 
   assert.equal(LlmSettings.afterDelete(), true);
   assert.equal(c.calls.cleared, 1);
   assert.equal(c.calls.reloaded, 1);
+  assert.deepEqual(c.calls.selected, [""], "the selection is cleared, not moved to another setup");
 });
 
 test("Delete setup: wired on the runtime's button, before and after its own handler", () => {
@@ -381,6 +442,12 @@ test("Delete setup, against the runtime's real byok.js: the tab's key is gone af
   byok.saveTabByokSetup(profile);
   assert.equal(byok.loadTabByokSetup().key, FAKE_KEY);
 
+  // A second saved setup: the runtime's delete would select it, and the chat would use its key.
+  byok.upsertByokProfile(
+    { name: "Other", key: "other-fake-key", router: "", model: "" },
+    { select: false },
+  );
+  byok.selectByokProfile(profile.id);
   const c = attach({ byok });
   c.select.value = profile.id;
   c.engine.byokKey = FAKE_KEY;
@@ -392,7 +459,9 @@ test("Delete setup, against the runtime's real byok.js: the tab's key is gone af
   assert.equal(c.calls.reloaded, 1);
   // After a reload the runtime boots from storage: no key, from any source.
   assert.equal(byok.loadTabByokSetup().key, "");
-  assert.equal(byok.loadByokStore().profiles.length, 0);
+  assert.equal(byok.loadByokStore().profiles.length, 1, "the other setup stays saved");
+  assert.equal(byok.loadByokStore().selectedId, "", "but is not selected, so the chat has no key");
+  assert.equal(byok.getSelectedByokProfile(), null);
   assert.equal(local.getItem("nsweb-byok-profiles-v1").includes(FAKE_KEY), false);
   assert.deepEqual(session.keys(), [], "no tab key item is left in sessionStorage");
   delete globalThis.localStorage;
@@ -489,4 +558,87 @@ test("style: Cancel is a quiet button inside the assistant container only", () =
   const css = read("agent/src/style.css");
   assert.match(css, /#agent-app \.assistant-cancel\s*\{/);
   assert.doesNotMatch(css, /(^|\n)\.assistant-cancel/);
+});
+
+test("recovery: 'Clear the saved setup' forgets every setup and the tab copy, with the runtime's own functions (QA D2)", async () => {
+  const memory = () => {
+    const m = new Map();
+    return {
+      getItem: (k) => m.get(k) ?? null,
+      setItem: (k, v) => void m.set(k, String(v)),
+      removeItem: (k) => void m.delete(k),
+      keys: () => [...m.keys()],
+    };
+  };
+  const local = memory();
+  const session = memory();
+  Object.assign(globalThis, {
+    localStorage: local,
+    sessionStorage: session,
+    location: { hostname: "example.test", protocol: "https:" },
+  });
+  const byok = await import("../../public/agent/runtime/byok.js");
+  const { profile } = byok.upsertByokProfile({
+    name: "Hung",
+    key: FAKE_KEY,
+    router: "http://127.0.0.1:1/v1",
+  });
+  byok.upsertByokProfile({ name: "Second", key: "other-fake-key" });
+  byok.saveTabByokSetup(profile);
+  let reloads = 0;
+  page.reload = () => (reloads += 1);
+  // The button the page shows when boot times out.
+  const box = new El("assistant-recovery");
+  box.hidden = true;
+  const button = new El("assistant-clear-setup");
+  document.querySelector = (selector) =>
+    ({ "#assistant-recovery": box, "#assistant-clear-setup": button })[selector] ?? null;
+  assert.equal(
+    LlmSettings.offerRecovery(async () => byok),
+    true,
+  );
+  assert.equal(
+    LlmSettings.offerRecovery(async () => byok),
+    true,
+  );
+  assert.equal(box.hidden, false);
+  assert.equal(button.listeners.length, 1, "wired once");
+  button.listeners[0].fn();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(reloads, 1);
+  assert.equal(byok.loadByokStore().profiles.length, 0);
+  assert.equal(byok.loadTabByokSetup().key, "");
+  assert.deepEqual(session.keys(), []);
+  assert.equal(
+    JSON.stringify([...local.keys()].map((k) => local.getItem(k))).includes(FAKE_KEY),
+    false,
+  );
+  document.querySelector = () => null;
+  delete globalThis.localStorage;
+  delete globalThis.sessionStorage;
+  delete globalThis.location;
+});
+
+test("boot deadline: a runtime that never starts is given up on with a named error (QA D2)", async () => {
+  const { AssistantMount } = await import("../src/site.js");
+  assert.equal(AssistantMount.bootTimeoutMs, 10_000);
+  await assert.rejects(
+    AssistantMount.withTimeout(new Promise(() => {}), 20),
+    (e) => e.name === "BootTimeout",
+  );
+  assert.equal(await AssistantMount.withTimeout(Promise.resolve("booted"), 20), "booted");
+  await assert.rejects(AssistantMount.withTimeout(Promise.reject(new Error("boom")), 20), /boom/);
+  for (const key of ["assistant.status.failed.timeout", "assistant.clearSetup"])
+    assert.ok(dictionaries.en[key] && dictionaries.lt[key], key);
+  assert.match(dictionaries.en["assistant.status.failed.timeout"], /10 seconds/);
+  assert.match(read("agent/src/index.html"), /id="assistant-clear-setup"/);
+  assert.match(read("agent/src/site.js"), /withTimeout\(\s*boot\(/);
+});
+
+test("key note: says the loopback cookie reaches the local server, and only there (QA D8)", () => {
+  for (const [lang, words] of [
+    ["en", [/localhost and 127\.0\.0\.1/, /cookie/, /does not happen on the published https site/]],
+    ["lt", [/localhost ir 127\.0\.0\.1/, /slapukas/, /paskelbtoje https svetainėje taip nėra/]],
+  ])
+    for (const word of words) assert.match(dictionaries[lang]["assistant.keyNote"], word);
 });

@@ -145,3 +145,15 @@ test("a chip never overwrites what the visitor typed, but replaces an empty box 
   assert.equal(chatInput.value, "my own question");
   assert.equal(chatInput.focused, true);
 });
+
+test("offline: a runtime that did not start in time names the saved provider and offers to clear the setup", () => {
+  AssistantMount.showOffline("timeout");
+  const status = document.querySelector("#assistant-status");
+  assert.equal(status.dataset.i18n, "assistant.status.failed.timeout");
+  assert.match(status.textContent, /did not answer within 10 seconds/);
+  assert.equal(document.querySelector("#assistant-recovery").hidden, false);
+  assert.equal(document.querySelector("#agent-app").hidden, true);
+  setLocale("lt");
+  AssistantMount.setStatus("assistant.status.failed.timeout");
+  assert.match(status.textContent, /neatsakė per 10 sekundžių/);
+});

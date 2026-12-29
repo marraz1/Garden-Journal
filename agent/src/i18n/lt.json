@@ -104,7 +104,7 @@
   "assistant.status.needsKey": "Padėjėjui reikia jūsų DI tiekėjo rakto. Įveskite jį toliau esančiuose DI modelio nustatymuose.",
   "assistant.status.failed.page": "Asistentas neprisijungęs: sodo duomenys neįsikėlė, todėl jam nėra su kuo dirbti. Perkraukite puslapį ir bandykite dar kartą.",
   "assistant.status.failed.runtime": "Asistentas neprisijungęs: jo programa nepasileido šioje naršyklėje. Sodas ir kalendorius veikia.",
-  "assistant.keyNote": "Jūsų raktas lieka šioje naršyklėje ir siunčiamas tik jūsų pasirinktam dirbtinio intelekto tiekėjui, niekada šiai svetainei. Norėdami jį pašalinti, ištrinkite sąranką AI modelio nustatymuose; tada raktas čia pamirštamas.",
+  "assistant.keyNote": "Jūsų raktas lieka šioje naršyklėje ir siunčiamas tik jūsų pasirinktam dirbtinio intelekto tiekėjui, niekada šiai svetainei. Norėdami jį pašalinti, ištrinkite sąranką AI modelio nustatymuose; tada raktas čia pamirštamas. Tik vietiniuose kūrimo serveriuose (localhost ir 127.0.0.1) raktą į vietinį serverį perduoda ir slapukas; paskelbtoje https svetainėje taip nėra.",
   "assistant.network": "Agentų tinklas „{name}“: {agents}, nuskaityta iš {file}.",
   "assistant.agents.one": "{count} agentas",
   "assistant.agents.few": "{count} agentai",
@@ -213,5 +213,10 @@
   "plan.countPlants.other": "{count} augalų",
   "plan.noTasks": "Šiuo laikotarpiu užduočių nėra. Dauguma priežiūros langų šiais metais jau uždaryti; paklauskite vėl naujaisiais metais.",
   "plan.tooBig": "Šiame plane yra {tasks}, o vienu kartu galima įtraukti daugiausia {max}. Paprašykite padėjėjo susiaurinti planą, pavyzdžiui, iki vienos rūšies ar mėnesių intervalo.",
-  "dialog.source": "Šaltinis"
+  "dialog.source": "Šaltinis",
+  "assistant.status.failed.timeout": "Asistentas nepasileido: išsaugotas DI tiekėjas neatsakė per 10 sekundžių. Žemiau išvalykite išsaugotą sąranką ir iš naujo pasirinkite tiekėją. Sodas ir kalendorius veikia.",
+  "assistant.clearSetup": "Išvalyti išsaugotą sąranką",
+  "assistant.status.working": "Dirbama prie jūsų užklausos…",
+  "assistant.status.error.empty": "DI tiekėjas atsiuntė tuščią atsakymą. Bandykite dar kartą arba AI modelio nustatymuose pasirinkite kitą modelį.",
+  "assistant.status.error.dropped": "Ryšys su DI tiekėju nutrūko atsakymo viduryje. Bandykite dar kartą."
 }

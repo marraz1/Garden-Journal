@@ -293,6 +293,29 @@ main {
   --ns-panelbg: var(--card);
   --ns-msgbg: var(--secondary);
   --ns-muted: var(--muted-foreground);
+  --ns-focus: var(--ns-primary);
+}
+
+/* Dark mode (AW-56 QA D1): the runtime colours links and the focus ring with --ns-primary, which
+   stays the dark sage so white text on filled buttons keeps its contrast. On the dark panel that
+   sage is about 2.6:1, so links, the warning hint and the focus ring take the lighter theme
+   tokens instead (measured by agent/tests/contrast.test.mjs and in a browser). */
+@media (prefers-color-scheme: dark) {
+  #agent-app {
+    --ns-focus: var(--primary);
+  }
+
+  #agent-app :is(.ns-key-help > a, .ns-key-providers a, .ns-openrouter-key a, .ns-otari-key a) {
+    color: var(--primary);
+  }
+
+  #agent-app .ns-key-providers a {
+    border-color: var(--primary);
+  }
+
+  #agent-app .ns-hint.warn {
+    color: var(--harvest);
+  }
 }
 
 .assistant-panels {
@@ -956,7 +979,7 @@ body > dialog h2 {
 }
 
 #agent-app :is(button, input, summary, select, a):focus-visible {
-  outline: 2px solid var(--ns-primary);
+  outline: 2px solid var(--ns-focus);
   outline-offset: 2px;
 }
 
