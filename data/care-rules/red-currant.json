@@ -1,0 +1,178 @@
+{
+  "$schema": "./rules.schema.json",
+  "schemaVersion": 1,
+  "species": "red-currant",
+  "names": {
+    "en": "Red currant",
+    "lt": "Raudonieji serbentai"
+  },
+  "latin": "Ribes rubrum",
+  "catalogName": null,
+  "varietyGroups": [],
+  "rules": [
+    {
+      "id": "red-currant.prune.formative",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "max": 1
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-15",
+        "to": "04-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Shape young red currant bushes",
+        "lt": "Jaunų raudonųjų serbentų krūmų formavimas"
+      },
+      "reason": {
+        "en": "RHS (UK): in year one keep up to five strong, well-spaced shoots, cut them back and remove shoots from the short main stem; in late winter of year two halve last year's growth and choose more outward shoots, aiming for an open bush of eight to ten main branches. Window is an approximate, conservative Vilnius estimate for the dormant period.",
+        "lt": "RHS (JK): pirmais metais palikite iki penkių stiprių, tolygiai išsidėsčiusių ūglių, juos patrumpinkite ir pašalinkite ūglius nuo trumpo kamieno; antrų metų žiemos pabaigoje perpus patrumpinkite praėjusių metų prieaugį ir pasirinkite daugiau į išorę augančių ūglių, siekdami atviro krūmo su aštuoniomis dešimčia pagrindinių šakų. Langas yra apytikslis atsargus ramybės laikotarpio Vilniaus įvertis."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): Pruning redcurrants and whitecurrants",
+        "url": "https://www.rhs.org.uk/fruit/redcurrants/redcurrant-pruning-and-training",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "red-currant.prune.renewal",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "min": 3
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-15",
+        "to": "04-05"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Prune red currant, replace older branches",
+        "lt": "Raudonųjų serbentų genėjimas, senesnių šakų keitimas"
+      },
+      "reason": {
+        "en": "RHS (UK): prune every year in late winter to early spring while dormant, before growth shows, and each year or every other year remove one or two older, less fruitful branches so strong replacements grow. Timing guidance differs between regions, so this uses the narrower dormant window, an approximate Vilnius estimate.",
+        "lt": "RHS (JK): genėkite kasmet žiemos pabaigoje ar ankstyvą pavasarį ramybės metu, prieš pasirodant augimui, o kasmet ar kas antrus metus pašalinkite vieną ar dvi senesnes, mažiau derančias šakas, kad augtų stiprūs pakaitiniai ūgliai. Patarimai dėl laiko įvairiuose regionuose skiriasi, todėl naudojamas siauresnis ramybės langas, apytikslis Vilniaus įvertis."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): Pruning redcurrants and whitecurrants",
+        "url": "https://www.rhs.org.uk/fruit/redcurrants/redcurrant-pruning-and-training",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "red-currant.fertilize.early-spring",
+      "taskType": "fertilizing",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-25",
+        "to": "04-25"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Spring mulch, and feed only if crops are poor",
+        "lt": "Pavasarį mulčiuokite, tręškite tik jei derlius prastas"
+      },
+      "reason": {
+        "en": "RHS (UK): spread at least 5 cm of organic mulch on in-ground bushes; regularly mulched bushes need no routine feeding, and if harvests are poor an organic granular fertiliser is applied in early spring. The RHS (UK) gives mulching as November to February and no date for feeding; late March is a conservative Vilnius start after the thaw.",
+        "lt": "RHS (JK): ant gruntinių krūmų paskleiskite bent 5 cm organinio mulčio; reguliariai mulčiuojamų krūmų įprastai tręšti nereikia, o jei derlius prastas, ankstyvą pavasarį naudojamos organinės granuliuotos trąšos. RHS (JK) mulčiavimą nurodo lapkričio-vasario mėnesiais, o tręšimo datos nenurodo; kovo pabaiga yra atsargi Vilniaus pradžia po atlydžio."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow redcurrants",
+        "url": "https://www.rhs.org.uk/fruit/redcurrants/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "red-currant.water.young-bushes",
+      "taskType": "watering",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "max": 1
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "05-01",
+        "to": "08-31"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Water young bushes in dry spells",
+        "lt": "Sausros metu laistykite jaunus krūmus"
+      },
+      "reason": {
+        "en": "RHS (UK): water newly planted bushes regularly in dry spells during the first couple of years; established in-ground bushes need no routine watering. The RHS gives no months; the summer window is a conservative estimate.",
+        "lt": "RHS (JK): naujai pasodintus krūmus pirmus porą metų sausros metu laistykite reguliariai; įsitvirtinusių gruntinių krūmų įprastai laistyti nereikia. RHS mėnesių nenurodo; vasaros langas yra atsargus įvertis."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow redcurrants",
+        "url": "https://www.rhs.org.uk/fruit/redcurrants/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "red-currant.harvest.main",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "07-10",
+        "to": "08-15"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Pick red currants",
+        "lt": "Raudonųjų serbentų derliaus nuėmimas"
+      },
+      "reason": {
+        "en": "RHS (UK): fruit is usually ready from July, with early, mid-season and late varieties ripening in succession through to late August; net bushes as soon as fruit starts to change colour. The window is narrower than the RHS range and is a conservative estimate for Vilnius.",
+        "lt": "RHS (JK): uogos paprastai sunoksta nuo liepos, ankstyvos, vidutinės ir vėlyvos veislės noksta paeiliui iki rugpjūčio pabaigos; krūmus uždenkite tinklu, kai tik uogos pradeda keisti spalvą. Langas siauresnis nei RHS nurodytas intervalas ir yra atsargus Vilniaus įvertis."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow redcurrants",
+        "url": "https://www.rhs.org.uk/fruit/redcurrants/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    }
+  ]
+}

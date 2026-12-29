@@ -1,0 +1,237 @@
+{
+  "$schema": "./rules.schema.json",
+  "schemaVersion": 1,
+  "species": "gooseberry",
+  "names": {
+    "en": "Gooseberry",
+    "lt": "Agrastas"
+  },
+  "latin": "Ribes uva-crispa",
+  "catalogName": "Agrastai",
+  "varietyGroups": [],
+  "rules": [
+    {
+      "id": "gooseberry.prune.winter",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "min": 2
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-15",
+        "to": "04-05"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Prune gooseberry, replace older branches",
+        "lt": "Agrastų genėjimas, senesnių šakų keitimas"
+      },
+      "reason": {
+        "en": "RHS (UK): prune bushes in late winter to early spring while dormant, before growth appears: first remove dead or damaged shoots, then each year or every other year one to three older, less productive branches; keep the centre open. The window is the narrower dormant period, an approximate Vilnius estimate.",
+        "lt": "RHS (JK): genėkite krūmus žiemos pabaigoje ar ankstyvą pavasarį ramybės metu, prieš pasirodant augimui: pirmiausia pašalinkite negyvus ar pažeistus ūglius, tada kasmet ar kas antrus metus vieną ar tris senesnes, mažiau derančias šakas; palikite atvirą krūmo vidurį. Langas yra siauresnis ramybės laikotarpis, apytikslis Vilniaus įvertis."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): Pruning and training gooseberries",
+        "url": "https://www.rhs.org.uk/fruit/gooseberries/gooseberry-pruning-and-training",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "gooseberry.prune.formative",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "ageYears": {
+          "max": 1
+        },
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-15",
+        "to": "04-05"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Shape young gooseberry bushes",
+        "lt": "Jaunų agrastų krūmų formavimas"
+      },
+      "reason": {
+        "en": "RHS (UK): in year one keep up to five strong, well-spaced shoots and cut them back by half to three-quarters; in late winter of year two choose eight to ten outward main branches and shorten them by up to a quarter. Window is an approximate, conservative Vilnius estimate for the dormant period.",
+        "lt": "RHS (JK): pirmais metais palikite iki penkių stiprių, tolygiai išsidėsčiusių ūglių ir juos patrumpinkite perpus ar trimis ketvirtadaliais; antrų metų žiemos pabaigoje pasirinkite aštuonias dešimt į išorę augančių pagrindinių šakų ir patrumpinkite iki ketvirtadalio. Langas yra apytikslis atsargus ramybės laikotarpio Vilniaus įvertis."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): Pruning and training gooseberries",
+        "url": "https://www.rhs.org.uk/fruit/gooseberries/gooseberry-pruning-and-training",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "gooseberry.fertilize.early-spring",
+      "taskType": "fertilizing",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "03-25",
+        "to": "04-25"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Spring mulch, feed only if soil is poor",
+        "lt": "Pavasarį mulčiuokite, tręškite tik esant skurdžiam dirvožemiui"
+      },
+      "reason": {
+        "en": "RHS (UK): mulch at least 5 cm thick, leaving a clear ring around the stems; feed in-ground bushes with a granular fertiliser in early spring only if the soil is poor or a deficiency shows, and avoid excess nitrogen, which encourages mildew-prone growth. Window is an approximate, conservative Vilnius estimate.",
+        "lt": "RHS (JK): mulčiuokite bent 5 cm sluoksniu, palikdami laisvą žiedą aplink stiebus; gruntinius krūmus ankstyvą pavasarį tręškite granuliuotomis trąšomis tik jei dirvožemis skurdus ar matyti trūkumų, o azoto pertekliaus venkite, nes jis skatina miltligei imlų augimą. Langas yra apytikslis atsargus Vilniaus įvertis."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow gooseberries",
+        "url": "https://www.rhs.org.uk/fruit/gooseberries",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "gooseberry.water.fruit-swell",
+      "taskType": "watering",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "05-15",
+        "to": "06-30"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Water in dry spells at flowering and fruit swell",
+        "lt": "Sausros metu laistykite žydėjimo ir uogų augimo metu"
+      },
+      "reason": {
+        "en": "RHS (UK): established in-ground gooseberries rarely need watering, but watering matters most during flowering and fruit swelling; water new plants regularly in dry spells for the first couple of years. The RHS gives no dates; the window is a conservative Vilnius estimate.",
+        "lt": "RHS (JK): įsitvirtinę gruntiniai agrastai retai reikalauja laistymo, tačiau laistymas svarbiausias žydėjimo ir uogų augimo metu; naujus augalus pirmus porą metų sausros metu laistykite reguliariai. RHS datų nenurodo; langas yra atsargus Vilniaus įvertis."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow gooseberries",
+        "url": "https://www.rhs.org.uk/fruit/gooseberries",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "gooseberry.inspect.sawfly",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "05-01",
+        "to": "06-15"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Check for sawfly larvae and hand-pick them",
+        "lt": "Patikrinkite, ar nėra pjūklelių lervų, ir jas surinkite rankomis"
+      },
+      "reason": {
+        "en": "RHS (UK): larvae are active from late April to June in the first generation and again later in summer; check plants regularly from April and remove larvae by hand where practical. The window is approximate, covers the first generation only, and shifts with spring timing.",
+        "lt": "RHS (JK): pirmosios kartos lervos aktyvios nuo balandžio pabaigos iki birželio ir vėliau vėl vasarą; augalus tikrinkite reguliariai nuo balandžio ir lervas rinkite rankomis, kur įmanoma. Langas apytikslis, apima tik pirmąją kartą ir keičiasi pagal pavasario laiką."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): Gooseberry sawfly",
+        "url": "https://www.rhs.org.uk/biodiversity/gooseberry-sawfly",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "gooseberry.harvest.thin-green",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "06-15",
+        "to": "06-30"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Pick every other berry green for cooking",
+        "lt": "Skinkite kas antrą uogą žalią virimui"
+      },
+      "reason": {
+        "en": "RHS (UK): in June pick every other fruit while still green and underripe for cooking, so the rest grow larger. The window is the second half of June, a conservative Vilnius estimate; the plant catalog shows only the main July-August season.",
+        "lt": "RHS (JK): birželį skinkite kas antrą uogą, kol ji žalia ir nesunokusi, virimui, kad likusios užaugtų didesnės. Langas yra antra birželio pusė, atsargus Vilniaus įvertis; augalų kataloge nurodytas tik pagrindinis liepos-rugpjūčio sezonas."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow gooseberries",
+        "url": "https://www.rhs.org.uk/fruit/gooseberries",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "gooseberry.harvest.ripe",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["*"],
+        "regions": ["LT-central"]
+      },
+      "window": {
+        "from": "07-10",
+        "to": "08-05"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Pick ripe gooseberries",
+        "lt": "Sunokusių agrastų derliaus nuėmimas"
+      },
+      "reason": {
+        "en": "RHS (UK): harvest the remaining fruit once ripe for dessert use in July and August; varieties ripen from late June to early August. The window is a narrower, conservative estimate for Vilnius.",
+        "lt": "RHS (JK): likusias uogas skinkite sunokusias, valgymui, liepos ir rugpjūčio mėnesiais; veislės noksta nuo birželio pabaigos iki rugpjūčio pradžios. Langas yra siauresnis, atsargus Vilniaus įvertis."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow gooseberries",
+        "url": "https://www.rhs.org.uk/fruit/gooseberries",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    }
+  ]
+}
