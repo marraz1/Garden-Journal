@@ -253,6 +253,17 @@ test("replies the assistant adds to the chat are copied into the persistent log,
 
 // ---------------------------------------------------------------- page and stylesheet rules
 
+test("when the runtime's own list is already a log, replies are not copied (no double announcement)", async () => {
+  setBody('<div id="ns-msgs" role="log"></div><div id="assistant-live" role="log"></div>');
+  AssistantMount.announceReplies();
+  const node = document.createElement("div");
+  node.className = "ns-msg bot";
+  node.textContent = "Hello";
+  document.querySelector("#ns-msgs").append(node);
+  await tick();
+  assert.equal(document.querySelectorAll("#assistant-live p").length, 0);
+});
+
 test("the page has one status region per area, a reply log and an alert for notices", () => {
   assert.match(html, /<p id="tasks-status"[^>]*role="status"/);
   assert.doesNotMatch(

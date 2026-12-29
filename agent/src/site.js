@@ -8,6 +8,7 @@
 import { ABOUT_MODELS } from "./about-models.js";
 import { safeHref } from "./regions/plan.js";
 import { dictionaries, formatDate, getLocale, plural, t } from "./i18n.js";
+import { LlmSettings } from "./llm-settings.js";
 
 /** Where the plan check finds the page. Set by start(); tests set it directly. */
 const refs = { page: null };
@@ -74,6 +75,29 @@ export class AssistantMount {
     status.textContent = t(key);
   }
 
+  /** How long the runtime gets to start before the page gives up on it. */
+  static bootTimeoutMs = 10_000;
+
+  /**
+   * Wait for a promise, but not longer than a deadline.
+   *
+   * :param promise: What to wait for.
+   * :param ms: The deadline in milliseconds.
+   * :return: The promise's value.
+   * :raises Error: A "BootTimeout" error when the deadline passes first.
+   */
+  static withTimeout(promise, ms) {
+    let timer;
+    const late = new Promise((resolve, reject) => {
+      timer = setTimeout(() => {
+        const error = new Error(`The assistant did not start within ${ms} ms`);
+        error.name = "BootTimeout";
+        reject(error);
+      }, ms);
+    });
+    return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+  }
+
   /**
    * Boot the runtime and report the result in the status line.
    *
@@ -89,16 +113,35 @@ export class AssistantMount {
       AssistantMount.page = App.page;
       stage = "runtime";
       const { boot } = await import("./runtime/index.js");
-      const booted = await boot("#agent-app", {
-        originUrl: siteBase,
-        sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
-      });
+      // A saved provider that accepts the connection and never answers stops boot() before the
+      // panel exists (the runtime asks it for its manifest with no timeout), so the visitor
+      // could not even delete the setup. Give boot a deadline and offer a way out.
+      const booted = await AssistantMount.withTimeout(
+        boot("#agent-app", {
+          originUrl: siteBase,
+          sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
+        }),
+        AssistantMount.bootTimeoutMs,
+      );
       AssistantMount.engine = booted.engine;
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       const needsKey = AssistantMount.needsKey(booted.engine);
+      // AW-56: chat form wording, status line, Cancel and Delete setup, from outside the runtime.
+      // These are additions: if one fails the assistant itself still works.
+      try {
+        LlmSettings.attach(booted.engine, {
+          root: document.querySelector("#agent-app"),
+          needsKey,
+          setStatus: AssistantMount.setStatus,
+          byok: await import("./runtime/byok.js"),
+        });
+      } catch (error) {
+        console.error("Could not add the chat form extras", error);
+      }
+      await LlmSettings.showNetwork(siteBase);
       AssistantMount.setStatus(needsKey ? "assistant.status.needsKey" : "assistant.status.ready");
       if (!needsKey) AssistantMount.greet();
       AssistantMount.renderChips();
@@ -108,7 +151,7 @@ export class AssistantMount {
       return booted.engine;
     } catch (error) {
       // The page keeps working without the assistant: say why, and hide the empty panel.
-      AssistantMount.showOffline(stage);
+      AssistantMount.showOffline(error?.name === "BootTimeout" ? "timeout" : stage);
       console.error("Assistant startup failed", error);
       return null;
     }
@@ -117,12 +160,16 @@ export class AssistantMount {
   /**
    * Explain that the assistant is offline and hide what cannot work without it.
    *
-   * :param stage: "page" when the garden data was missing, "runtime" when the runtime failed.
+   * :param stage: "page" when the garden data was missing, "runtime" when the runtime failed,
+   *   "timeout" when it did not start in time (then the saved setup can be cleared).
    */
   static showOffline(stage) {
-    AssistantMount.setStatus(
-      stage === "page" ? "assistant.status.failed.page" : "assistant.status.failed.runtime",
-    );
+    const keys = {
+      page: "assistant.status.failed.page",
+      timeout: "assistant.status.failed.timeout",
+    };
+    AssistantMount.setStatus(keys[stage] ?? "assistant.status.failed.runtime");
+    if (stage === "timeout") LlmSettings.offerRecovery(() => import("./runtime/byok.js"));
     // The settings panel is hidden too, so the notes about choosing a provider and key would mislead.
     for (const id of [
       "#agent-app",
@@ -130,6 +177,7 @@ export class AssistantMount {
       "#assistant-models",
       "#assistant-note",
       "#assistant-key-note",
+      "#assistant-network",
     ]) {
       const el = document.querySelector(id);
       if (el) el.hidden = true;
@@ -205,6 +253,7 @@ export class AssistantMount {
       if (getLocale() === shown) return;
       shown = getLocale();
       AssistantMount.renderModelGuide();
+      LlmSettings.refresh();
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   }
 
@@ -219,6 +268,9 @@ export class AssistantMount {
     const log = document.querySelector("#assistant-live");
     if (!messages || !log || typeof MutationObserver === "undefined") return;
     new MutationObserver((records) => {
+      // The settings code (llm-settings.js) may make the runtime's own list a log; then the
+      // replies are announced there and a copy would be read twice.
+      if (messages.getAttribute("role") === "log") return;
       for (const record of records) {
         for (const node of record.addedNodes) {
           if (!(node instanceof HTMLElement) || !node.matches(".ns-msg.bot")) continue;
