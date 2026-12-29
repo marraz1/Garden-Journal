@@ -75,13 +75,16 @@ h2 {
   line-height: 1.25;
   margin: 0;
 }
+
 h1 {
   font-size: 1.25rem;
 }
+
 h2 {
   font-size: 1.25rem;
   margin-bottom: 0.5rem;
 }
+
 p {
   margin: 0 0 0.75rem;
 }
@@ -101,6 +104,7 @@ p {
   background: var(--primary);
   color: var(--primary-foreground);
 }
+
 .skip-link:focus {
   top: 0.5rem;
 }
@@ -117,18 +121,22 @@ button {
   color: var(--card-foreground);
   cursor: pointer;
 }
+
 button:hover {
   background: var(--secondary);
 }
+
 .button-quiet {
   background: transparent;
 }
+
 [aria-pressed="true"],
 .garden-chip[aria-expanded="true"] {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--primary-foreground);
 }
+
 [aria-pressed="true"]:hover,
 .garden-chip[aria-expanded="true"]:hover {
   background: var(--primary);
@@ -148,18 +156,21 @@ button:hover {
   background: var(--card);
   border-bottom: 1px solid var(--border);
 }
+
 @supports (backdrop-filter: blur(1px)) {
   .topbar {
     background: color-mix(in oklch, var(--card) 78%, transparent);
     backdrop-filter: blur(14px) saturate(1.2);
   }
 }
+
 .brand {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
+
 .badge {
   padding: 0.25rem 0.75rem;
   border-radius: 999px;
@@ -167,22 +178,27 @@ button:hover {
   color: var(--foreground);
   font-size: 1rem;
 }
+
 .topbar-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem var(--space);
 }
+
 .today {
   margin: 0;
   color: var(--muted-foreground);
 }
+
 .lang-switch {
   display: flex;
 }
+
 .lang-switch button:first-child {
   border-radius: var(--radius) 0 0 var(--radius);
 }
+
 .lang-switch button:last-child {
   border-radius: 0 var(--radius) var(--radius) 0;
   border-left-width: 0;
@@ -196,6 +212,7 @@ main {
   margin: 0 auto;
   padding: var(--space);
 }
+
 .panel {
   padding: var(--space);
   border: 1px solid var(--border);
@@ -204,10 +221,12 @@ main {
   color: var(--card-foreground);
   min-width: 0;
 }
+
 .region-summary {
   margin: 0;
   color: var(--muted-foreground);
 }
+
 .load-status,
 .notice {
   margin: 0;
@@ -215,6 +234,7 @@ main {
   border-radius: var(--radius);
   background: var(--harvest-muted);
 }
+
 .notice {
   display: flex;
   flex-wrap: wrap;
@@ -222,6 +242,7 @@ main {
   justify-content: space-between;
   gap: 0.5rem;
 }
+
 .assistant-note {
   color: var(--muted-foreground);
 }
@@ -239,6 +260,7 @@ main {
 .app-link:hover {
   color: var(--foreground);
 }
+
 .site-footer {
   max-width: 72rem;
   margin: 0 auto;
@@ -272,72 +294,92 @@ main {
   --ns-msgbg: var(--secondary);
   --ns-muted: var(--muted-foreground);
 }
+
 .assistant-panels {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 15rem;
   gap: var(--space);
   margin-top: var(--space);
 }
+
 #agent-app.ns-composed-app [data-ns-slot="chat"] {
   height: 45rem;
 }
+
 #agent-app .ns-chat {
   background: var(--ns-bg);
 }
+
 #agent-app input[type="checkbox"],
 #agent-app input[type="radio"] {
   width: auto;
 }
+
 #agent-app .ns-header {
   flex-wrap: wrap;
 }
+
 #agent-app .ns-settings-body label {
   margin: 4px 0;
   font-weight: 400;
 }
+
 #agent-app .ns-w-label {
   font-family: inherit;
 }
+
 #agent-app .ns-widget label {
   margin: 0;
 }
+
 #agent-app .ns-w-radio label,
 #agent-app .ns-w-multi label,
 #agent-app .ns-w-toggle {
   font-weight: 400;
 }
+
 #agent-app .ns-w-toggle {
   font-size: 13px;
 }
+
 #agent-app button {
   margin: 0;
 }
+
 #agent-app .ns-w-choice {
   color: var(--ns-fg);
 }
+
 #agent-app .ns-devtoggle:not(.on):hover,
 #agent-app .ns-modal-close:hover {
   background: transparent;
 }
+
 #agent-app .ns-w-choice:disabled:hover {
   background: #fafbfc;
 }
+
 #agent-app .ns-consent {
   background: #fffbeb;
   color: #1f2328;
 }
+
 #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status {
   display: none;
 }
+
 #agent-app .ns-msg {
   overflow-wrap: break-word;
 }
+
 #agent-app .ns-consent-actions {
   flex-wrap: wrap;
 }
+
 #agent-app .ns-consent-actions button {
   white-space: nowrap;
 }
+
 /* The vendored runtime panel sets 11-13 px text and 26-34 px controls (AW-29: 16 px text,
    44 px targets). Its files cannot change, so these rules, scoped to the assistant container,
    raise them. max(1rem, 1em) never shrinks text that is already larger than its parent. */
@@ -364,10 +406,12 @@ main {
   ) {
   font-size: max(1rem, 1em);
 }
+
 /* The runtime sets this one button's size inline, which only !important can beat. */
 #agent-app #ns-export {
   font-size: 1rem !important;
 }
+
 #agent-app
   :is(
     button,
@@ -378,10 +422,12 @@ main {
   ) {
   min-height: var(--target);
 }
+
 #agent-app summary {
   display: flex;
   align-items: center;
 }
+
 #agent-app a[href] {
   display: inline-flex;
   align-items: center;
@@ -398,6 +444,7 @@ main {
 body > dialog h2 {
   margin: 0 0 0.75rem;
 }
+
 .assistant-review {
   width: min(40rem, calc(100% - 2rem));
   max-height: 90vh;
@@ -408,22 +455,27 @@ body > dialog h2 {
   background: var(--card);
   color: var(--card-foreground);
 }
+
 /* Heading and buttons stay in view; only the task list (and an opened technical block)
    scrolls, so Add and Don't add are never pushed below the fold on a phone. */
 .assistant-review[open] {
   display: flex;
   flex-direction: column;
 }
+
 .assistant-review::backdrop {
   background: oklch(0.15 0.01 110 / 55%);
 }
+
 .assistant-review h2,
 .assistant-review p {
   overflow-wrap: anywhere;
 }
+
 .assistant-review h2:focus {
   outline: none;
 }
+
 .review-tasks {
   flex: 1 1 auto;
   min-height: 7rem;
@@ -434,56 +486,68 @@ body > dialog h2 {
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+
 .review-task {
   min-width: 0;
   overflow-wrap: anywhere;
   padding: 0.75rem;
   border-bottom: 1px solid var(--border);
 }
+
 .review-task:last-child {
   border-bottom: 0;
 }
+
 .review-task p {
   margin: 0;
 }
+
 .review-task-what {
   font-weight: 600;
 }
+
 .review-task-reason {
   color: var(--muted-foreground);
 }
+
 .assistant-review details {
   flex: none;
   margin: 0 0 0.75rem;
 }
+
 .assistant-review summary {
   min-height: var(--target);
   display: flex;
   align-items: center;
   cursor: pointer;
 }
+
 .assistant-review pre {
   max-height: 30dvh;
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
 .review-actions {
   flex: none;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
 .assistant-confirm {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--primary-foreground);
   font-weight: 600;
 }
+
 .assistant-confirm:hover {
   background: var(--primary);
   filter: brightness(1.08);
 }
+
 .assistant-decline {
   background: transparent;
 }
@@ -495,12 +559,15 @@ body > dialog h2 {
   color: var(--primary);
   font-weight: 600;
 }
+
 .tasks-status:focus {
   outline: none;
 }
+
 .tasks-bucket {
   margin-top: var(--space);
 }
+
 .tasks-bucket-title {
   display: flex;
   align-items: center;
@@ -508,6 +575,7 @@ body > dialog h2 {
   margin: 0 0 0.5rem;
   font-size: 1.125rem;
 }
+
 .tasks-count {
   padding: 0 0.625rem;
   border-radius: 999px;
@@ -516,6 +584,7 @@ body > dialog h2 {
   font-size: 1rem;
   font-weight: 500;
 }
+
 .tasks-list {
   display: grid;
   gap: 0.5rem;
@@ -523,6 +592,7 @@ body > dialog h2 {
   padding: 0;
   list-style: none;
 }
+
 .tasks-item {
   display: grid;
   gap: 0.5rem;
@@ -531,16 +601,20 @@ body > dialog h2 {
   border-radius: var(--radius);
   background: var(--card);
 }
+
 .tasks-item-overdue {
   border-color: var(--destructive);
 }
+
 .tasks-item-done {
   color: var(--muted-foreground);
 }
+
 .tasks-title {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
 .tasks-meta {
   display: flex;
   flex-wrap: wrap;
@@ -549,9 +623,11 @@ body > dialog h2 {
   margin: 0;
   color: var(--muted-foreground);
 }
+
 .tasks-badge {
   color: var(--foreground);
 }
+
 .tasks-empty {
   margin: 0;
   padding: 0.75rem;
@@ -559,6 +635,7 @@ body > dialog h2 {
   border-radius: var(--radius);
   color: var(--muted-foreground);
 }
+
 .tasks-notice {
   margin: 0;
   padding: 0.5rem 0.75rem;
@@ -566,11 +643,13 @@ body > dialog h2 {
   background: var(--harvest-muted);
   color: var(--foreground);
 }
+
 .tasks-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
 .tasks-complete,
 .tasks-save {
   background: var(--primary);
@@ -578,20 +657,24 @@ body > dialog h2 {
   color: var(--primary-foreground);
   font-weight: 600;
 }
+
 .tasks-complete:hover,
 .tasks-save:hover {
   background: var(--primary);
   filter: brightness(1.08);
 }
+
 .tasks-form {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
+
 .tasks-form-label {
   font-weight: 600;
 }
+
 .tasks-date {
   min-height: var(--target);
   padding: 0.5rem 0.75rem;
@@ -601,15 +684,18 @@ body > dialog h2 {
   color: var(--card-foreground);
   font: inherit;
 }
+
 .tasks-error {
   flex-basis: 100%;
   margin: 0;
   color: var(--destructive);
   font-weight: 600;
 }
+
 .tasks-done {
   margin-top: var(--space);
 }
+
 .tasks-done-summary {
   display: flex;
   align-items: center;
@@ -617,6 +703,7 @@ body > dialog h2 {
   cursor: pointer;
   font-weight: 600;
 }
+
 .tasks-done .tasks-list {
   margin-top: 0.5rem;
 }
@@ -639,11 +726,13 @@ body > dialog h2 {
   padding: 0;
   list-style: none;
 }
+
 .garden-beds {
   display: grid;
   gap: 0.75rem;
   margin-top: 0.75rem;
 }
+
 .garden-bed {
   min-width: 0;
   padding: 0.75rem;
@@ -651,6 +740,7 @@ body > dialog h2 {
   border-radius: var(--radius);
   background: var(--secondary);
 }
+
 .garden-bed-name,
 .garden-detail-title,
 .garden-tasks-title {
@@ -659,25 +749,30 @@ body > dialog h2 {
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
+
 .garden-bed-name {
   font-size: 1.125rem;
 }
+
 .garden-bed-meta,
 .garden-empty,
 .garden-more {
   margin: 0.25rem 0 0;
   color: var(--muted-foreground);
 }
+
 .garden-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
+
 .garden-chip-item {
   min-width: 0;
   max-width: 100%;
 }
+
 .garden-chip {
   display: inline-flex;
   flex-wrap: wrap;
@@ -689,17 +784,21 @@ body > dialog h2 {
   text-align: left;
   overflow-wrap: anywhere;
 }
+
 .garden-chip-species {
   font-weight: 600;
 }
+
 /* Inherit the colour: a muted shade on the pressed (primary) chip would fail contrast. */
 .garden-chip-variety,
 .garden-chip-qty {
   color: inherit;
 }
+
 .garden-chip-qty {
   font-variant-numeric: tabular-nums;
 }
+
 .garden-detail {
   margin-top: 0.75rem;
   padding: 0.75rem;
@@ -708,6 +807,7 @@ body > dialog h2 {
   background: var(--card);
   min-width: 0;
 }
+
 .garden-detail-top {
   display: flex;
   flex-wrap: wrap;
@@ -715,51 +815,62 @@ body > dialog h2 {
   justify-content: space-between;
   gap: 0.5rem;
 }
+
 .garden-facts {
   display: grid;
   gap: 0.5rem;
   margin: 0.5rem 0;
 }
+
 .garden-fact {
   display: grid;
   gap: 0.125rem;
   min-width: 0;
 }
+
 .garden-fact-label {
   color: var(--muted-foreground);
 }
+
 .garden-fact-value {
   margin: 0;
   overflow-wrap: anywhere;
 }
+
 .garden-task-list {
   display: grid;
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
+
 .garden-task {
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   min-width: 0;
 }
+
 .garden-task p {
   margin: 0;
   overflow-wrap: anywhere;
 }
+
 .garden-task-title {
   font-weight: 600;
 }
+
 .garden-task-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
   color: var(--muted-foreground);
 }
+
 .garden-task-type,
 .garden-task-due {
   overflow-wrap: anywhere;
 }
+
 /* Text label plus colour, so overdue is not signalled by colour alone. */
 .garden-overdue {
   padding: 0 0.5rem;
@@ -782,10 +893,12 @@ body > dialog h2 {
 .assistant-chips {
   margin-top: var(--space);
 }
+
 .assistant-chips p {
   margin-bottom: 0.5rem;
   color: var(--muted-foreground);
 }
+
 .assistant-chip-list {
   display: flex;
   flex-wrap: wrap;
@@ -794,24 +907,28 @@ body > dialog h2 {
   padding: 0;
   list-style: none;
 }
+
 .assistant-chip {
   max-width: 100%;
   border-radius: 999px;
   text-align: left;
   overflow-wrap: anywhere;
 }
+
 .assistant-models {
   margin-top: var(--space);
   padding: 0.25rem var(--space);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+
 .assistant-models summary {
   display: flex;
   align-items: center;
   min-height: var(--target);
   cursor: pointer;
 }
+
 .assistant-models p:last-child {
   margin-bottom: 0.5rem;
 }
@@ -830,18 +947,22 @@ body > dialog h2 {
   background: var(--card);
   color: var(--card-foreground);
 }
+
 .how-drawer::backdrop {
   background: oklch(0.15 0.01 110 / 55%);
 }
+
 .how-drawer[open] {
   display: flex;
 }
+
 .how-panel {
   display: flex;
   flex-direction: column;
   width: 100%;
   min-height: 0;
 }
+
 .how-header {
   display: flex;
   align-items: center;
@@ -850,40 +971,49 @@ body > dialog h2 {
   padding: 0.75rem var(--space);
   border-bottom: 1px solid var(--border);
 }
+
 .how-header h2 {
   margin: 0;
   overflow-wrap: anywhere;
 }
+
 .how-body {
   flex: 1 1 auto;
   overflow-y: auto;
   padding: var(--space);
 }
+
 .how-section {
   margin-bottom: 1.5rem;
 }
+
 .how-heading {
   margin: 0 0 0.5rem;
   font-size: 1.125rem;
 }
+
 .how-lead,
 .how-text,
 .how-list,
 .how-links {
   overflow-wrap: anywhere;
 }
+
 .how-list,
 .how-links {
   margin: 0.5rem 0;
   padding-left: 1.25rem;
 }
+
 .how-list li {
   margin-bottom: 0.5rem;
 }
+
 .how-links {
   list-style: none;
   padding-left: 0;
 }
+
 .how-link {
   display: inline-flex;
   align-items: center;
@@ -892,9 +1022,11 @@ body > dialog h2 {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+
 body:has(.how-drawer[open]) {
   overflow: hidden;
 }
+
 .how-sr {
   position: absolute;
   width: 1px;
@@ -904,4 +1036,173 @@ body:has(.how-drawer[open]) {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* ---- Plan table (AW-33): one table per plant ----
+   Phone first: each task is a small card whose cells carry their own column name
+   (data-label), so no key column is clipped or scrolled sideways at 360 px. From 48 rem
+   up it is a real table. */
+.plan[hidden] {
+  display: none;
+}
+
+.plan-status,
+.plan-hint {
+  margin: 0 0 0.75rem;
+}
+
+.plan-hint {
+  color: var(--muted-foreground);
+}
+
+.plan-group {
+  margin-top: var(--space);
+  min-width: 0;
+}
+
+.plan-group h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.plan-group-count {
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.plan-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.plan-table thead {
+  /* Still read by assistive technology; the cells name themselves on a phone. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.plan-table,
+.plan-table tbody,
+.plan-table tr,
+.plan-table td {
+  display: block;
+}
+
+.plan-table tr {
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+
+.plan-table td {
+  min-width: 0;
+  padding: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+
+.plan-table td::before {
+  content: attr(data-label);
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 1rem;
+}
+
+.plan-reason {
+  color: var(--muted-foreground);
+}
+
+.plan-reason::before {
+  color: var(--muted-foreground);
+}
+
+.plan-safety {
+  display: block;
+  margin-top: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: calc(var(--radius) / 2);
+  background: var(--harvest-muted);
+  color: var(--foreground);
+}
+
+.plan-source a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--primary);
+}
+
+.plan-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 56rem) {
+  .plan {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 48rem) {
+  .plan-table {
+    display: table;
+  }
+  .plan-table thead {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    display: table-header-group;
+  }
+  .plan-table tbody {
+    display: table-row-group;
+  }
+  .plan-table tr {
+    display: table-row;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .plan-table td,
+  .plan-table th {
+    display: table-cell;
+    padding: 0.5rem 0.75rem 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+  .plan-table td::before {
+    content: none;
+  }
+  .plan-date {
+    white-space: nowrap;
+  }
+}
+
+/* Dialog task rows: label notice and source (AW-33) */
+.review-task-safety {
+  margin-top: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: calc(var(--radius) / 2);
+  background: var(--harvest-muted);
+  color: var(--foreground);
+}
+
+.review-task-source a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--primary);
 }

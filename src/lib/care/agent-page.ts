@@ -40,7 +40,15 @@ const DONE_TASKS_SHOWN = 20;
 
 export type PageReason = FailReason | "unknown-species" | "unknown-plan" | "unknown-proposal";
 
-export type PageFail = { ok: false; reason: PageReason; field?: string; detail?: string };
+export type PageFail = {
+  ok: false;
+  reason: PageReason;
+  field?: string;
+  detail?: string;
+  /** Only on the plan table's over-the-limit refusal: tasks in the plan and the batch limit. */
+  planSize?: number;
+  limit?: number;
+};
 export type PageResult = ({ ok: true } & Record<string, unknown>) | PageFail;
 
 const refuse = (reason: PageReason, field?: string, detail?: string): PageFail => ({
@@ -140,6 +148,9 @@ export function createGardenPage(options: GardenPageOptions) {
   const { state, rules } = options;
   const resolveVariety: VarietyResolver = createVarietyResolver(options.varieties);
   const plans = new Map<string, RememberedPlan>();
+  /** The plan the page's preview table shows: the newest successful preview. */
+  let latestVersion: string | null = null;
+  const previewListeners = new Set<() => void>();
 
   const varietyGroups = [
     ...new Set(rules.flatMap((f) => f.rules.flatMap((r) => r.appliesTo.varietyGroups))),
@@ -273,6 +284,26 @@ export function createGardenPage(options: GardenPageOptions) {
       }
     }
     return { ...sel, pending };
+  }
+
+  /** What the confirmation dialog lists and the plan table shows: one function, one truth. */
+  function reviewForDialog(raw: unknown): PageResult {
+    return guarded(() => {
+      const r = review(raw);
+      if (isFail(r)) return r;
+      const lang = locale();
+      return {
+        ok: true,
+        count: r.pending.length,
+        alreadyApplied: r.chosen.length - r.pending.length,
+        // The reason is only here (not in previews) so the dialog can show why each task is added.
+        tasks: r.pending.map((p) => ({
+          ...proposalView(p, lang),
+          reason: reasonByRuleId.get(p.ruleId)?.[lang] ?? "",
+          sourceUrl: p.source.url,
+        })),
+      };
+    });
   }
 
   return {
@@ -441,6 +472,7 @@ export function createGardenPage(options: GardenPageOptions) {
         if (!out.ok) return fromState(out);
         const { plan } = out;
         rememberPlan(plan.planVersion, { ctx, proposed: plan.proposed });
+        latestVersion = plan.planVersion;
         const lang = locale();
         const head = { ok: true as const, planVersion: plan.planVersion, scope };
         const skippedByReason: Record<string, number> = {};
@@ -473,8 +505,40 @@ export function createGardenPage(options: GardenPageOptions) {
           if (nS > 0 && (sBytes >= pBytes || nP === 0)) nS = Math.floor(nS * 0.8);
           else nP = Math.floor(nP * 0.8);
         }
-        return build();
+        const result = build();
+        for (const listener of [...previewListeners]) {
+          try {
+            listener();
+          } catch (error) {
+            console.error("Plan preview listener failed", error);
+          }
+        }
+        return result;
       });
+    },
+
+    /**
+     * The newest preview as the plan table shows it: exactly what `reviewApplyCarePlan` returns
+     * for that plan (the same data the confirmation dialog lists), or null before any preview.
+     */
+    latestPlanReview(): PageResult | null {
+      if (latestVersion === null) return null;
+      const review = reviewForDialog({ planVersion: latestVersion });
+      // Over the limit the dialog is refused; the table says how big the plan is.
+      if (!review.ok && review.reason === "limit-exceeded") {
+        return {
+          ...review,
+          planSize: plans.get(latestVersion)?.proposed.length ?? 0,
+          limit: MAX_BATCH,
+        };
+      }
+      return review;
+    },
+
+    /** Calls `listener` after every successful preview. Returns the function that stops it. */
+    onPreview(listener: () => void): () => void {
+      previewListeners.add(listener);
+      return () => previewListeners.delete(listener);
     },
 
     addPlant(raw: unknown): PageResult {
@@ -560,23 +624,7 @@ export function createGardenPage(options: GardenPageOptions) {
      * it before opening (spec §6.4) and `applyCarePlan` runs the same check
      * first. Returns exactly the tasks an apply would create, or the refusal.
      */
-    reviewApplyCarePlan(raw: unknown): PageResult {
-      return guarded(() => {
-        const r = review(raw);
-        if (isFail(r)) return r;
-        const lang = locale();
-        return {
-          ok: true,
-          count: r.pending.length,
-          alreadyApplied: r.chosen.length - r.pending.length,
-          // The reason is only here (not in previews) so the dialog can show why each task is added.
-          tasks: r.pending.map((p) => ({
-            ...proposalView(p, lang),
-            reason: reasonByRuleId.get(p.ruleId)?.[lang] ?? "",
-          })),
-        };
-      });
-    },
+    reviewApplyCarePlan: reviewForDialog,
 
     /** Creates the previewed tasks. All or nothing; idempotent per `planVersion`. */
     applyCarePlan(raw: unknown): PageResult {

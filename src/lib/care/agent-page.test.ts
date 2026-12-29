@@ -534,3 +534,61 @@ describe("partial apply", () => {
     expect(garden().tasks.filter((t) => t.proposalId).length).toBe(p.proposedCount);
   });
 });
+
+describe("plan table feed (AW-33)", () => {
+  const preview = (page: ReturnType<typeof setup>["page"]) => asAny(page.previewCarePlan({}));
+
+  it("has no review before a preview, then mirrors reviewApplyCarePlan with source links", () => {
+    const { page } = setup();
+    expect(page.latestPlanReview()).toBeNull();
+    const p = preview(page);
+    const latest = asAny(page.latestPlanReview());
+    expect(latest).toEqual(page.reviewApplyCarePlan({ planVersion: p.planVersion }));
+    expect(latest.tasks.length).toBe(p.proposedCount);
+    for (const task of latest.tasks) expect(task.sourceUrl).toMatch(/^https?:\/\//);
+  });
+
+  it("notifies listeners only after a successful preview, until stopped", () => {
+    const { page } = setup();
+    let calls = 0;
+    const stop = page.onPreview(() => calls++);
+    preview(page);
+    page.previewCarePlan({ from: "nope" });
+    expect(calls).toBe(1);
+    stop();
+    preview(page);
+    expect(calls).toBe(1);
+  });
+
+  it("a throwing listener does not break the preview", () => {
+    const { page } = setup();
+    page.onPreview(() => {
+      throw new Error("boom");
+    });
+    expect(asAny(page.previewCarePlan({})).ok).toBe(true);
+  });
+});
+
+describe("plan table over the batch limit (AW-33)", () => {
+  it("latestPlanReview reports the plan size and the limit", () => {
+    const made = makeState();
+    const page = createGardenPage({ state: made.state, rules, varieties });
+    for (let i = 0; i < 100; i++) {
+      made.state.addPlant({
+        bedId: "bed-orchard",
+        species: "apple",
+        variety: null,
+        plantedYear: 2020,
+        quantity: 1,
+      });
+    }
+    const p = asAny(page.previewCarePlan({}));
+    expect(p.proposedCount).toBeGreaterThan(200);
+    expect(page.latestPlanReview()).toMatchObject({
+      ok: false,
+      reason: "limit-exceeded",
+      planSize: p.proposedCount,
+      limit: 200,
+    });
+  });
+});

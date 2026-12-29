@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { GoogleIcon } from "@/components/google-icon";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { SignInForm } from "@/components/auth/sign-in-form";
+import { AgentDemoLink } from "@/components/agent-demo-link";
 import { Link } from "@/i18n/navigation";
 import { localizedPath } from "@/i18n/paths";
 
@@ -68,6 +69,8 @@ export default async function SignInPage({
           </form>
         </>
       )}
+
+      <AgentDemoLink />
     </AuthShell>
   );
 }
