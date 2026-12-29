@@ -1,0 +1,7 @@
+{
+  "protocol": "gardencare-agent-mcp/v1",
+  "network": "garden_care",
+  "front_man": "garden_assistant",
+  "available": false,
+  "reason": "This is a static bundle; a public MCP facade requires an application host."
+}
