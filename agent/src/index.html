@@ -55,6 +55,8 @@
 
       <section id="tasks" class="panel" aria-labelledby="tasks-heading">
         <h2 id="tasks-heading" data-i18n="tasks.title">Tasks</h2>
+        <!-- One persistent live region: its text changes, the element is never recreated. -->
+        <p id="tasks-status" class="tasks-status" role="status" tabindex="-1"></p>
         <div id="tasks-region"></div>
       </section>
 
