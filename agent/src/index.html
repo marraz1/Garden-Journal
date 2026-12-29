@@ -31,6 +31,9 @@
           <button type="button" id="lang-en" aria-pressed="true" lang="en">EN</button>
           <button type="button" id="lang-lt" aria-pressed="false" lang="lt">LT</button>
         </div>
+        <button type="button" id="how-open" class="button-quiet" data-i18n="how.open">
+          How it works
+        </button>
         <button type="button" id="reset-demo" class="button-quiet" data-i18n="app.reset">
           Reset demo
         </button>
@@ -102,6 +105,19 @@
         </details>
       </section>
     </main>
+
+    <!-- "How it works" drawer: a native modal dialog shaped as a side sheet (solid, not glass). -->
+    <dialog id="how-drawer" class="how-drawer" aria-labelledby="how-title">
+      <div class="how-panel">
+        <div class="how-header">
+          <h2 id="how-title" data-i18n="how.title">How it works</h2>
+          <button type="button" id="how-close" class="button-quiet" data-i18n="how.close">
+            Close
+          </button>
+        </div>
+        <div id="how-body" class="how-body"></div>
+      </div>
+    </dialog>
 
     <footer class="site-footer">
       <p data-i18n="footer.about">

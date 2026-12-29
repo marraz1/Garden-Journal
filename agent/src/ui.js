@@ -7,6 +7,7 @@ import { App } from "./page.js";
 import { LOCALES, getLocale, formatDate, plural, t } from "./i18n.js";
 import { renderGarden } from "./regions/garden.js";
 import { renderTasks } from "./regions/tasks.js";
+import { renderHow, wireHow } from "./how-it-works.js";
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -71,6 +72,7 @@ export function render() {
     formatDate,
     plural,
   });
+  renderHow();
 }
 
 function wire() {
@@ -89,6 +91,7 @@ function wire() {
     App.state?.dismissNotice();
     render();
   });
+  wireHow();
   // Buttons and the agent change the same state; both end up here.
   App.state?.subscribe(render);
 }
