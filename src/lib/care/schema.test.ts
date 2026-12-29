@@ -296,8 +296,8 @@ describe("engine contracts", () => {
     expect(SPRAYING_LABEL_NOTICE.lt.length).toBeGreaterThan(20);
   });
 
-  it("lists 12 unique species", () => {
-    expect(new Set(CARE_SPECIES).size).toBe(12);
+  it("lists 13 unique species", () => {
+    expect(new Set(CARE_SPECIES).size).toBe(13);
   });
 });
 

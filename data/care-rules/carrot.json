@@ -1,0 +1,194 @@
+{
+  "$schema": "./rules.schema.json",
+  "schemaVersion": 1,
+  "species": "carrot",
+  "names": {
+    "en": "Carrot",
+    "lt": "Morka"
+  },
+  "latin": "Daucus carota subsp. sativus",
+  "catalogName": "Morkos",
+  "varietyGroups": [],
+  "rules": [
+    {
+      "id": "carrot.sow",
+      "taskType": "sowing",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "04-25",
+        "to": "06-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Sow carrots outdoors",
+        "lt": "Morkų sėja į lauką"
+      },
+      "reason": {
+        "en": "RHS (UK) gives April to early July for sowing outdoors; the window here is narrower and ends in early June, matching the plant catalog seed (April-June). UK guidance, adapted for Lithuania.",
+        "lt": "RHS (UK) nurodo sėją lauke nuo balandžio iki liepos pradžios; čia langas siauresnis ir baigiasi birželio pradžioje, kaip augalų kataloge (balandis-birželis). Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow carrots",
+        "url": "https://www.rhs.org.uk/vegetables/carrots/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "carrot.cover.fly",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "04-25",
+        "to": "06-30"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Cover carrots against carrot fly",
+        "lt": "Morkų uždengimas nuo morkinės musės"
+      },
+      "reason": {
+        "en": "Insect-proof mesh over the whole crop is the most effective carrot fly barrier (RHS (UK) research); put it on at sowing for sowings made before mid-May. Carrots sown after mid-May miss the first fly generation. Approximate window while the crop is young. UK guidance, adapted for Lithuania.",
+        "lt": "Vabzdžiams nepralaidus tinklelis virš viso pasėlio yra veiksmingiausia kliūtis nuo morkinės musės (RHS (UK) tyrimai); jį dėkite sėjos metu, jei sėta iki gegužės vidurio. Po gegužės vidurio pasėtos morkos išvengia pirmosios musių kartos. Langas apytikslis, kol pasėlis jaunas. Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow carrots",
+        "url": "https://www.rhs.org.uk/vegetables/carrots/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "carrot.thin",
+      "taskType": "weeding",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "05-25",
+        "to": "07-05"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Thin carrot seedlings",
+        "lt": "Morkų retinimas"
+      },
+      "reason": {
+        "en": "Thin seedlings to at least about 5 cm apart; overcrowding distorts roots (RHS (UK)). Approximate window a few weeks after sowing. UK guidance, adapted for Lithuania.",
+        "lt": "Daigus retinkite bent maždaug 5 cm atstumu; per tankūs augalai deformuoja šakniavaisius (RHS (UK)). Langas apytikslis: kelios savaitės po sėjos. Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow carrots",
+        "url": "https://www.rhs.org.uk/vegetables/carrots/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "carrot.water.dry-spell",
+      "taskType": "watering",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "06-15",
+        "to": "08-31"
+      },
+      "recurrence": {
+        "freq": "weekly",
+        "interval": 2
+      },
+      "title": {
+        "en": "Water carrots in long dry spells",
+        "lt": "Morkų laistymas ilgų sausrų metu"
+      },
+      "reason": {
+        "en": "Carrots in the ground rarely need watering, but a good soak in long dry spells avoids roots splitting when moisture varies a lot (RHS (UK)). Reminder every other week. UK guidance, adapted for Lithuania.",
+        "lt": "Žemėje augančioms morkoms laistymo retai reikia, tačiau gausiai palaistyti ilgų sausrų metu verta, kad šakniavaisiai neskilinėtų dėl didelių drėgmės svyravimų (RHS (UK)). Priminimas kas antrą savaitę. Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow carrots",
+        "url": "https://www.rhs.org.uk/vegetables/carrots/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "carrot.harvest",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "08-01",
+        "to": "10-15"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Harvest carrots",
+        "lt": "Morkų derliaus nuėmimas"
+      },
+      "reason": {
+        "en": "Carrots are ready about 12-16 weeks after sowing; harvest when large enough to use (RHS (UK)). Sown late April to early June, they are ready from late July; the window starts in August and ends before hard frost, narrower than the plant catalog seed (July-October). UK guidance, adapted for Lithuania.",
+        "lt": "Morkos būna paruoštos po maždaug 12-16 savaičių nuo sėjos; skinkite, kai pakankamai didelės (RHS (UK)). Pasėtos balandžio pabaigoje - birželio pradžioje jos būna paruoštos nuo liepos pabaigos; langas prasideda rugpjūtį ir baigiasi iki stiprių šalnų, siauriau nei augalų kataloge (liepa-spalis). Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow carrots",
+        "url": "https://www.rhs.org.uk/vegetables/carrots/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "carrot.store",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "10-20",
+        "to": "11-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Lift and store remaining carrots",
+        "lt": "Likusių morkų iškasimas ir sandėliavimas"
+      },
+      "reason": {
+        "en": "In late autumn carrots can stay in the ground with the tops cut and the bed covered; if the soil becomes waterlogged, lift the rest and store them in a crate or box (RHS (UK)). Approximate window. UK guidance, adapted for Lithuania.",
+        "lt": "Vėlyvą rudenį morkos gali likti žemėje nupjovus lapus ir uždengus lysvę; jei dirva užmirksta, likusias iškaskite ir laikykite dėžėje (RHS (UK)). Langas apytikslis. Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow carrots",
+        "url": "https://www.rhs.org.uk/vegetables/carrots/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    }
+  ]
+}

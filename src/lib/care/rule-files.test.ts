@@ -1,7 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { careRuleSetSchema, speciesRuleFileSchema, type SpeciesRuleFile } from "./schema";
+import {
+  CARE_SPECIES,
+  careRuleSetSchema,
+  speciesRuleFileSchema,
+  type SpeciesRuleFile,
+} from "./schema";
 
 const dir = path.resolve(import.meta.dirname, "../../../data/care-rules");
 
@@ -41,10 +46,13 @@ const DENY: { name: string; re: RegExp }[] = [
 describe("care rule data files", () => {
   const sets = load();
 
-  it("finds the four fruit-tree files", () => {
-    for (const f of ["apple.json", "cherry.json", "pear.json", "plum.json"]) {
-      expect(dataFiles).toContain(f);
-    }
+  it("finds species files, each named after a known species, with no duplicates", () => {
+    expect(dataFiles.length).toBeGreaterThan(0);
+    const names = dataFiles.map((f) => f.replace(/\.json$/, ""));
+    for (const n of names) expect(CARE_SPECIES as readonly string[]).toContain(n);
+    expect(new Set(names).size).toBe(names.length);
+    // apple and pear are required by the spec (variety groups); other species are authored by other stories.
+    expect(names).toEqual(expect.arrayContaining(["apple", "pear"]));
   });
 
   it("validates all files together with the guarded schema", () => {

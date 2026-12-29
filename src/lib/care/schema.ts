@@ -72,6 +72,7 @@ export const CARE_SPECIES = [
   "tomato",
   "cucumber",
   "potato",
+  "carrot",
 ] as const;
 
 export const DEFAULT_REGION = "LT-central";
