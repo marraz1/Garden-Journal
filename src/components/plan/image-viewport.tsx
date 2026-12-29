@@ -30,6 +30,7 @@ import {
   wheelZoomDelta,
   type TapRecord,
 } from "@/lib/plan/image-gestures";
+import { pointerHubFor, registerPointer, touchPointer } from "@/lib/plan/pointer-hub";
 import { cn } from "@/lib/utils";
 import { ImageBackground } from "./image-background";
 import { mapControlButtonClass, PlanMapControls } from "./plan-map-controls";
@@ -73,11 +74,6 @@ export interface ImageViewportProps {
   /** Render the built-in +/-/fit buttons (default true). */
   showControls?: boolean;
   className?: string;
-}
-
-interface Active {
-  pos: Pt;
-  start: Pt;
 }
 
 /**
@@ -183,38 +179,37 @@ export function ImageViewport({
     return () => el.removeEventListener("wheel", onWheel);
   }, [camera, deliverPending]);
 
-  const pointers = useRef(new Map<number, Active>());
-  const gesture = useRef({ moved: false, multi: false });
+  // Shared with the object layer (a sibling): fingers on points count toward the same pinch.
   const local = (e: { clientX: number; clientY: number }): Pt => {
     const r = surface.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
 
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    const hub = pointerHubFor(camera);
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const p = local(e);
-    if (pointers.current.size === 0) gesture.current = { moved: false, multi: false };
-    pointers.current.set(e.pointerId, { pos: p, start: p });
-    if (pointers.current.size > 1) gesture.current.multi = true;
+    registerPointer(hub, e.pointerId, p, e.pointerType);
     capture(e.currentTarget, e.pointerId, true);
   }
 
   function onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
-    const a = pointers.current.get(e.pointerId);
+    const hub = pointerHubFor(camera);
+    const a = touchPointer(hub, e.pointerId);
     if (!a) return;
     const next = local(e);
-    if (pointers.current.size >= 2) {
-      const [first, second] = [...pointers.current.entries()];
+    if (hub.pointers.size >= 2) {
+      const [first, second] = [...hub.pointers.entries()];
       const prev: [Pt, Pt] = [first[1].pos, second[1].pos];
       a.pos = next;
       camera.pinch(prev, [first[1].pos, second[1].pos]);
-      gesture.current.moved = true;
+      hub.gesture.moved = true;
       deliverPending();
       return;
     }
-    if (!gesture.current.moved) {
+    if (!hub.gesture.moved) {
       if (!exceedsSlop(next.x - a.start.x, next.y - a.start.y)) return;
-      gesture.current.moved = true;
+      hub.gesture.moved = true;
       deliverPending();
       a.pos = a.start; // include the slop distance so the first drag step does not jump
     }
@@ -223,14 +218,15 @@ export function ImageViewport({
   }
 
   function endPointer(e: ReactPointerEvent<HTMLDivElement>, cancelled: boolean) {
-    const a = pointers.current.get(e.pointerId);
+    const hub = pointerHubFor(camera);
+    const a = hub.pointers.get(e.pointerId);
     if (!a) return;
-    pointers.current.delete(e.pointerId);
+    hub.pointers.delete(e.pointerId);
     capture(e.currentTarget, e.pointerId, false);
     // A finger left a pinch: the other one must not jump or count as a tap.
-    pointers.current.forEach((o) => (o.pos = o.start = { ...o.pos }));
-    const g = gesture.current;
-    if (cancelled || g.moved || g.multi || pointers.current.size > 0) return;
+    hub.pointers.forEach((o) => (o.pos = o.start = { ...o.pos }));
+    const g = hub.gesture;
+    if (cancelled || g.moved || g.multi || hub.pointers.size > 0) return;
     const at = local(e);
     if (!doubleTapZoom) {
       deliverPending();
