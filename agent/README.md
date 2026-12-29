@@ -32,6 +32,8 @@ node agent/vendor/agentic-web/skills/agentify-website/scripts/serve_site.mjs pub
 node agent/vendor/agentic-web/skills/agentify-website/scripts/check_partner.mjs <partner url> --origin <origin>
 ```
 
+See [CONFORMANCE.md](CONFORMANCE.md) for the Stage 1 check: commands, check-code table, key handling, Windows findings.
+
 (The skill scripts and conformance check are unmodified; their flags are documented in
 `agent/vendor/agentic-web/skills/agentify-website/SKILL.md`. Conformance README says Windows is untested.)
 
