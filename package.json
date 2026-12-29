@@ -22,6 +22,7 @@
     "db:studio": "drizzle-kit studio",
     "db:seed": "node --env-file-if-exists=.env.local --import tsx src/db/seed.ts",
     "blobs:sweep": "node --env-file-if-exists=.env.local --import tsx scripts/sweep-orphan-blobs.ts",
+    "care:schema": "tsx scripts/generate-care-schema.ts",
     "agent:build": "node scripts/build-agent.mjs",
     "agent:check": "node scripts/build-agent.mjs --check && node scripts/agent-vendor-manifest.mjs --check"
   },

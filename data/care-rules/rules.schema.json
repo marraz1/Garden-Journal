@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "number", "const": 1 },
+    "species": {
+      "type": "string",
+      "enum": [
+        "apple",
+        "pear",
+        "plum",
+        "cherry",
+        "red-currant",
+        "black-currant",
+        "gooseberry",
+        "raspberry",
+        "strawberry",
+        "tomato",
+        "cucumber",
+        "potato"
+      ]
+    },
+    "names": {
+      "type": "object",
+      "properties": {
+        "en": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "lt": { "type": "string", "minLength": 1, "maxLength": 60 }
+      },
+      "required": ["en", "lt"],
+      "additionalProperties": false
+    },
+    "latin": { "type": "string", "minLength": 3 },
+    "catalogName": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+    "varietyGroups": {
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+          "label": {
+            "type": "object",
+            "properties": {
+              "en": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "lt": { "type": "string", "minLength": 1, "maxLength": 80 }
+            },
+            "required": ["en", "lt"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["id", "label"],
+        "additionalProperties": false
+      }
+    },
+    "rules": {
+      "minItems": 1,
+      "maxItems": 60,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(?=.{3,80}$)[a-z][a-z0-9]*(-[a-z0-9]+)*(\\.[a-z][a-z0-9]*(-[a-z0-9]+)*)+$"
+          },
+          "taskType": {
+            "type": "string",
+            "enum": [
+              "watering",
+              "fertilizing",
+              "sowing",
+              "planting",
+              "weeding",
+              "pruning",
+              "harvest",
+              "other",
+              "spraying"
+            ]
+          },
+          "appliesTo": {
+            "default": { "varietyGroups": ["*"], "regions": ["LT-central"] },
+            "type": "object",
+            "properties": {
+              "varietyGroups": {
+                "default": ["*"],
+                "minItems": 1,
+                "type": "array",
+                "items": { "type": "string", "pattern": "^(\\*|[a-z][a-z0-9]*(-[a-z0-9]+)*)$" }
+              },
+              "ageYears": {
+                "type": "object",
+                "properties": {
+                  "min": { "type": "integer", "minimum": 0, "maximum": 100 },
+                  "max": { "type": "integer", "minimum": 0, "maximum": 100 }
+                },
+                "additionalProperties": false
+              },
+              "regions": {
+                "default": ["LT-central"],
+                "minItems": 1,
+                "type": "array",
+                "items": { "type": "string", "pattern": "^[A-Z]{2}-[a-z][a-z-]*$" }
+              }
+            },
+            "additionalProperties": false
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "from": { "type": "string", "pattern": "^(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$" },
+              "to": { "type": "string", "pattern": "^(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$" }
+            },
+            "required": ["from", "to"],
+            "additionalProperties": false
+          },
+          "recurrence": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "freq": { "type": "string", "enum": ["daily", "weekly", "monthly"] },
+                  "interval": { "type": "number" },
+                  "weekdays": { "type": "array", "items": { "type": "number" } }
+                },
+                "required": ["freq", "interval"],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          },
+          "title": {
+            "type": "object",
+            "properties": {
+              "en": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "lt": { "type": "string", "minLength": 1, "maxLength": 80 }
+            },
+            "required": ["en", "lt"],
+            "additionalProperties": false
+          },
+          "reason": {
+            "type": "object",
+            "properties": {
+              "en": { "type": "string", "minLength": 1, "maxLength": 600 },
+              "lt": { "type": "string", "minLength": 1, "maxLength": 600 }
+            },
+            "required": ["en", "lt"],
+            "additionalProperties": false
+          },
+          "springShiftable": { "type": "boolean" },
+          "source": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+              "url": { "type": "string", "maxLength": 2048 },
+              "retrieved": {
+                "type": "string",
+                "description": "Date the source was read, yyyy-MM-dd"
+              }
+            },
+            "required": ["title", "url", "retrieved"],
+            "additionalProperties": false
+          },
+          "safety": {
+            "default": null,
+            "anyOf": [{ "type": "string", "const": "label-notice" }, { "type": "null" }]
+          }
+        },
+        "required": [
+          "id",
+          "taskType",
+          "window",
+          "recurrence",
+          "title",
+          "reason",
+          "springShiftable",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "species",
+    "names",
+    "latin",
+    "catalogName",
+    "varietyGroups",
+    "rules"
+  ],
+  "additionalProperties": false,
+  "$id": "https://garden-journal.local/care-rules/rules.schema.json",
+  "title": "Garden Care Agent species rule file"
+}

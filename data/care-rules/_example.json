@@ -1,0 +1,52 @@
+{
+  "$schema": "./rules.schema.json",
+  "schemaVersion": 1,
+  "species": "apple",
+  "names": { "en": "Apple", "lt": "Obelis" },
+  "latin": "Malus domestica",
+  "catalogName": null,
+  "varietyGroups": [
+    { "id": "summer", "label": { "en": "Summer varieties", "lt": "Vasarinės veislės" } },
+    { "id": "winter", "label": { "en": "Winter varieties", "lt": "Žieminės veislės" } }
+  ],
+  "rules": [
+    {
+      "id": "apple.prune.example",
+      "taskType": "pruning",
+      "appliesTo": { "varietyGroups": ["*"], "ageYears": { "max": 4 } },
+      "window": { "from": "03-01", "to": "04-10" },
+      "recurrence": { "freq": "monthly", "interval": 12 },
+      "title": { "en": "Example pruning task", "lt": "Pavyzdinis genėjimo darbas" },
+      "reason": {
+        "en": "Illustrative text only, not agronomic guidance.",
+        "lt": "Tik iliustracinis tekstas, ne agronominis patarimas."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "EXAMPLE ONLY - placeholder source",
+        "url": "https://example.org/placeholder",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "apple.spray.example",
+      "taskType": "spraying",
+      "appliesTo": { "varietyGroups": ["summer", "winter"] },
+      "window": { "from": "03-20", "to": "04-05" },
+      "recurrence": { "freq": "monthly", "interval": 12 },
+      "title": { "en": "Example preventive spray", "lt": "Pavyzdinis prevencinis purškimas" },
+      "reason": {
+        "en": "Timing and purpose only: before bud break, preventive treatment.",
+        "lt": "Tik laikas ir paskirtis: prieš pumpurų skleidimąsi, prevencinis apdorojimas."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "EXAMPLE ONLY - placeholder source",
+        "url": "https://example.org/placeholder",
+        "retrieved": "2026-12-29"
+      },
+      "safety": "label-notice"
+    }
+  ]
+}
