@@ -107,6 +107,22 @@ back to `["*"]` rules and the agent says the variety is not mapped. Use
 `checkVarietyGroups(varieties, ruleSet)` to verify every mapped group exists in
 its species file.
 
+### Sources and caveats for `varieties.json`
+
+Groups come from the LAMMC "Sodo augalų veislės" 2024 list (Poema, Alemanda,
+Bosanova, Lauda) and the Vilnius encyclopedia (vle.lt, "Obelys" and "Kriaušės"
+and per-cultivar articles). The JSON schema is strict, so notes live here.
+
+- **Bosanova** is `autumn` per LAMMC (picking in the first ten days of October,
+  matching the `apple.harvest.autumn` rule). VLE lists it as winter; LAMMC wins.
+- **Mariana** and **Aleksandrinė** (pear) are deliberately left out: their VLE
+  ripening dates fall outside the pear harvest windows, so they stay `unmapped`.
+- **Aliases not verified by a source** (general knowledge): `Antonovka`,
+  `Antonovka obyknovennaja`, `Antaninis` (for `Paprastasis antaninis`, whose
+  autumn group is VLE-verified), `Clapp's Favourite` (for `Kliapo mėgstamoji`)
+  and `Konferencija` (`Konferencinė` is the VLE form of `Conference`).
+- Raspberry, strawberry, tomato and potato groups wait for AW-12/13.
+
 ## Design decisions the next stories rely on
 
 - Entry points: `speciesRuleFileSchema` and `varietiesFileSchema` are guarded (they reject an own `__proto__` key in the raw JSON, which a strict object would silently drop); use these in loaders and lint. `speciesRuleFileCoreSchema` is the unguarded shape the JSON Schema is generated from.

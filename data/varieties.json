@@ -1,0 +1,473 @@
+{
+  "schemaVersion": 1,
+  "varieties": [
+    {
+      "name": "Poema",
+      "species": "apple",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Alemanda",
+      "species": "apple",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Melba",
+      "species": "apple",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Avenarijus",
+      "species": "apple",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Abrikosinis",
+      "species": "apple",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Baltasis alyvinis",
+      "species": "apple",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Close",
+      "species": "apple",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Geltonasis arkadas",
+      "species": "apple",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Konfetnoje",
+      "species": "apple",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Korobovka",
+      "species": "apple",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Persikinis",
+      "species": "apple",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Pilkasis alyvinis",
+      "species": "apple",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Popierinis",
+      "species": "apple",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Suislepp",
+      "species": "apple",
+      "group": "summer",
+      "aliases": ["Avietinis"]
+    },
+    {
+      "name": "Bosanova",
+      "species": "apple",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Auksis",
+      "species": "apple",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Beržininkų ananasas",
+      "species": "apple",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Beržininkų avietinis",
+      "species": "apple",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Delikates",
+      "species": "apple",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Keistutis",
+      "species": "apple",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Milton",
+      "species": "apple",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Orlovskoje polosatoje",
+      "species": "apple",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Paprastasis antaninis",
+      "species": "apple",
+      "group": "autumn",
+      "aliases": ["Antonovka", "Antonovka obyknovennaja", "Antaninis"]
+    },
+    {
+      "name": "Prima",
+      "species": "apple",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Rudeninis dryžuotasis",
+      "species": "apple",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Rudenis",
+      "species": "apple",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Sierinka",
+      "species": "apple",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Zorenka",
+      "species": "apple",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Žemaičių grietininis",
+      "species": "apple",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Žiguliovskoje",
+      "species": "apple",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Lauda",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Aldas",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Antej",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Baltarusijos sinapas",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Bogatyr",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Cortland",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Fameuse",
+      "species": "apple",
+      "group": "winter",
+      "aliases": ["Snieginis"]
+    },
+    {
+      "name": "Kaunis",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Kulikovskoje",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Landsberger Renette",
+      "species": "apple",
+      "group": "winter",
+      "aliases": ["Landsbergo renetas"]
+    },
+    {
+      "name": "Lietuvos pepinas",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Lobo",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "McIntosh",
+      "species": "apple",
+      "group": "winter",
+      "aliases": ["Mekintošas"]
+    },
+    {
+      "name": "Melrose",
+      "species": "apple",
+      "group": "winter",
+      "aliases": ["Melrouz"]
+    },
+    {
+      "name": "Moskovskoje zimneje",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Noris",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Puikis",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Reinette Coulon",
+      "species": "apple",
+      "group": "winter",
+      "aliases": ["Kulono renetas"]
+    },
+    {
+      "name": "Rubin",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Sinap orlovskij",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Skaistis",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Spartan",
+      "species": "apple",
+      "group": "winter",
+      "aliases": ["Sparten"]
+    },
+    {
+      "name": "Šafraninis pepinas",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Štaris",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Transparente de Cronsels",
+      "species": "apple",
+      "group": "winter",
+      "aliases": ["Kronselinis"]
+    },
+    {
+      "name": "Vytenis",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Wealthy",
+      "species": "apple",
+      "group": "winter",
+      "aliases": ["Uelsi"]
+    },
+    {
+      "name": "Zviozdočka",
+      "species": "apple",
+      "group": "winter",
+      "aliases": []
+    },
+    {
+      "name": "Alka",
+      "species": "pear",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Alva",
+      "species": "pear",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Jūratė",
+      "species": "pear",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Kliapo mėgstamoji",
+      "species": "pear",
+      "group": "summer",
+      "aliases": ["Clapp's Favourite"]
+    },
+    {
+      "name": "Krėva",
+      "species": "pear",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Mlijevskaja ranniaja",
+      "species": "pear",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Nova",
+      "species": "pear",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Vandenė",
+      "species": "pear",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Vasarinė sviestinė",
+      "species": "pear",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Lyvų berė",
+      "species": "pear",
+      "group": "summer",
+      "aliases": []
+    },
+    {
+      "name": "Alsa",
+      "species": "pear",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Alnora",
+      "species": "pear",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Aluona",
+      "species": "pear",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Alvita",
+      "species": "pear",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Conference",
+      "species": "pear",
+      "group": "autumn",
+      "aliases": ["Konferencinė", "Konferencija"]
+    },
+    {
+      "name": "Gaisra",
+      "species": "pear",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Liepona",
+      "species": "pear",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Lukna",
+      "species": "pear",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Mramornaja",
+      "species": "pear",
+      "group": "autumn",
+      "aliases": []
+    },
+    {
+      "name": "Patten",
+      "species": "pear",
+      "group": "autumn",
+      "aliases": []
+    }
+  ]
+}
