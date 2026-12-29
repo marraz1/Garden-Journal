@@ -519,3 +519,83 @@ body > dialog h2 {
 .assistant-models p:last-child {
   margin-bottom: 0.5rem;
 }
+
+/* ---- "How it works" drawer (AW-34): a native modal dialog shaped as a side sheet ---- */
+.how-drawer {
+  width: min(32rem, 100%);
+  max-width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+.how-drawer::backdrop {
+  background: oklch(0.15 0.01 110 / 55%);
+}
+.how-drawer[open] {
+  display: flex;
+}
+.how-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+.how-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
+  padding: 0.75rem var(--space);
+  border-bottom: 1px solid var(--border);
+}
+.how-header h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.how-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: var(--space);
+}
+.how-section {
+  margin-bottom: 1.5rem;
+}
+.how-heading {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+.how-lead,
+.how-text,
+.how-list,
+.how-links {
+  overflow-wrap: anywhere;
+}
+.how-list,
+.how-links {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+.how-list li {
+  margin-bottom: 0.5rem;
+}
+.how-links {
+  list-style: none;
+  padding-left: 0;
+}
+.how-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+body:has(.how-drawer[open]) {
+  overflow: hidden;
+}

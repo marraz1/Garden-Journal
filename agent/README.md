@@ -59,6 +59,8 @@ See [CONFORMANCE.md](CONFORMANCE.md) for the Stage 1 check: commands, check-code
 
 - Assistant area (AW-32): `AssistantMount.start()` boots the runtime and then shows the sample-question chips and the model guidance (`about-models.js`, in the visitor's language). A chip only puts its question in the chat box. If boot fails, `showOffline(stage)` names the reason (`page` data or `runtime`), and hides the empty panel; the garden and tasks keep working. The site code never reads, stores, logs or sends the key: the runtime's BYOK mechanism (`public/agent/runtime/byok.js`) owns it, and `assistant.test.mjs` pins that. The key lives in browser storage only (localStorage and sessionStorage; a cookie on local development hosts), never in a URL, and is sent only to the chosen router.
 
+- How it works drawer (AW-34): `how-it-works.js` builds a native modal `<dialog>` (side sheet) from `HOW_SECTIONS` and the `how.*` copy; it is bundled into `ui.js`. Every statement is pinned to the repo by `how-it-works.test.mjs`: change the copy and the test together, and re-verify against runtime behaviour in the final week (AC 3).
+
 - Known runtime behaviour: "Delete setup" clears localStorage and the cookie but leaves the tab's sessionStorage key until the tab closes, so the key note tells visitors to close the tab. The runtime is vendored; any change belongs to AW-56 (#98).
 
 ## Vendored code rules
