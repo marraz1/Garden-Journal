@@ -88,7 +88,7 @@ globalThis.document = {
   createElement: () => new El(),
   querySelector: () => null,
 };
-const { LlmSettings, ERROR_KINDS, page } = await import("../src/llm-settings.js");
+const { LlmSettings, ERROR_KINDS, CHECK_MARKS, page } = await import("../src/llm-settings.js");
 const { dictionaries, setLocale, t } = await import("../src/i18n.js");
 
 function attach(options = {}) {
@@ -641,4 +641,27 @@ test("key note: says the loopback cookie reaches the local server, and only ther
     ["lt", [/localhost ir 127\.0\.0\.1/, /slapukas/, /paskelbtoje https svetainėje taip nėra/]],
   ])
     for (const word of words) assert.match(dictionaries[lang]["assistant.keyNote"], word);
+});
+
+// AW-40 (#82): the page check finds the chat through data-agent-check marks, so they are pinned.
+test("the chat controls carry the page check's data-agent-check marks", () => {
+  const c = attach();
+  const key = new El("ns-key");
+  const save = new El("ns-apply");
+  c.rootEl.map["#ns-key"] = key;
+  c.rootEl.map["#ns-apply"] = save;
+  LlmSettings.refresh();
+  assert.equal(c.input.getAttribute("data-agent-check"), "input");
+  assert.equal(c.send.getAttribute("data-agent-check"), "send");
+  assert.equal(key.getAttribute("data-agent-check"), "key");
+  assert.equal(save.getAttribute("data-agent-check"), "key-save");
+});
+
+test("the mark names are the ones the vendored check reads", () => {
+  const marks = read("agent", "vendor", "agentic-web", "conformance", "driver_scripts.mjs");
+  const ids = read("public", "agent", "runtime", "ui.js");
+  for (const [selector, role] of Object.entries(CHECK_MARKS)) {
+    assert.match(marks, new RegExp(`"${role}"`), `check knows ${role}`);
+    assert.ok(ids.includes(`id="${selector.slice(1)}"`), `runtime still has ${selector}`);
+  }
 });
