@@ -101,6 +101,7 @@ export class AssistantMount {
       AssistantMount.renderChips();
       AssistantMount.renderModelGuide();
       AssistantMount.watchLanguage();
+      AssistantMount.announceReplies();
       return booted.engine;
     } catch (error) {
       // The page keeps working without the assistant: say why, and hide the empty panel.
@@ -202,6 +203,33 @@ export class AssistantMount {
       shown = getLocale();
       AssistantMount.renderModelGuide();
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  }
+
+  /**
+   * Announce the assistant's replies. The runtime's message list is not a live region (only its
+   * short "working" line is), so a screen reader would not hear an answer. Each reply it adds is
+   * copied into the page's own log (#assistant-live, role=log: new lines are read, nothing is
+   * read twice). The "working" line, consent cards and the visitor's own messages are skipped.
+   */
+  static announceReplies() {
+    const messages = document.querySelector("#ns-msgs");
+    const log = document.querySelector("#assistant-live");
+    if (!messages || !log || typeof MutationObserver === "undefined") return;
+    new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (!(node instanceof HTMLElement) || !node.matches(".ns-msg.bot")) continue;
+          if (node.matches(".ns-turn-status, .ns-consent, .ns-linker")) continue;
+          const text = node.textContent.trim();
+          if (!text) continue;
+          const line = document.createElement("p");
+          line.textContent = text;
+          log.append(line);
+        }
+      }
+      // Old lines are of no use to a reader that already heard them.
+      while (log.children.length > 5) log.firstElementChild.remove();
+    }).observe(messages, { childList: true });
   }
 
   /**

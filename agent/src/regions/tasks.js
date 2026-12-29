@@ -59,7 +59,12 @@ const ui = {
   status: null, // {text} for the live region, or null
   formError: null, // {taskId, text}
   focus: null, // selector to focus after the next draw
+  draft: null, // {taskId, value}: what the visitor typed in the open date field
+  doneOpen: false, // the "Done" list is expanded
 };
+
+/** Where focus goes once a task has left its list: not the live region, see renderTasks. */
+const SUMMARY_FOCUS = "[data-tasks-summary]";
 let last = null; // arguments of the latest draw, for redraws we trigger ourselves
 
 const el = (tag, className, text) => {
@@ -92,7 +97,6 @@ function statusElement(container) {
     status = el("p", "tasks-status");
     status.id = "tasks-status";
     status.setAttribute("role", "status");
-    status.tabIndex = -1;
     container.before(status);
   }
   return status;
@@ -137,7 +141,7 @@ function complete(task) {
   } else {
     ui.status = { key: "tasks.completed", params: { title: task.title } };
   }
-  redrawFresh("#tasks-status");
+  redrawFresh(SUMMARY_FOCUS);
 }
 
 /** Reschedule a task through the page; keeps the form open with the reason when it fails. */
@@ -151,19 +155,22 @@ function reschedule(task, date) {
   }
   ui.rescheduleId = null;
   ui.formError = null;
+  ui.draft = null;
   ui.status = { key: "tasks.rescheduled", params: { title: task.title, date } };
-  redrawFresh("#tasks-status");
+  redrawFresh(SUMMARY_FOCUS);
 }
 
 function openForm(task) {
   ui.rescheduleId = task.id;
   ui.formError = null;
+  ui.draft = null;
   redraw(`[data-task-date="${task.id}"]`);
 }
 
 function closeForm(task) {
   ui.rescheduleId = null;
   ui.formError = null;
+  ui.draft = null;
   redraw(`[data-task-reschedule="${task.id}"]`);
 }
 
@@ -176,7 +183,11 @@ function buildForm(task, t) {
   input.type = "date";
   input.id = id;
   input.required = true;
-  input.value = task.dueDate;
+  // A redraw caused by something else (the agent changed the garden) keeps what was typed.
+  input.value = ui.draft?.taskId === task.id ? ui.draft.value : task.dueDate;
+  input.addEventListener("input", () => {
+    ui.draft = { taskId: task.id, value: input.value };
+  });
   input.dataset.taskDate = task.id;
   const save = el("button", "tasks-save", t("tasks.save"));
   save.type = "submit";
@@ -186,7 +197,11 @@ function buildForm(task, t) {
   form.append(label, input, save, cancel);
   if (ui.formError?.taskId === task.id) {
     const error = el("p", "tasks-error", t(ui.formError.key));
+    error.id = `tasks-error-${task.id}`;
     error.setAttribute("role", "alert");
+    // Tie the message to the field: focus returns to it, so the message is read with its name.
+    input.setAttribute("aria-invalid", "true");
+    input.setAttribute("aria-describedby", error.id);
     form.append(error);
   }
   form.addEventListener("submit", (event) => {
@@ -287,19 +302,35 @@ export function renderTasks(container, view, t, deps) {
   const open = BUCKETS.reduce((sum, key) => sum + groups[key].length, 0);
 
   const summary = el("p", "region-summary", t("tasks.summary", { open }));
+  // Focus lands here after a task is completed or moved (its button is gone). It is not the live
+  // region: focusing the live region would read the outcome a second time.
+  summary.tabIndex = -1;
+  summary.dataset.tasksSummary = "";
   // Screen readers hear the outcome of complete / reschedule when this text changes.
   const status = statusElement(container);
   const message = statusText(ui.status, t, deps);
   if (status.textContent !== message) status.textContent = message;
 
+  const wasDoneOpen = container.querySelector(".tasks-done")?.open ?? ui.doneOpen;
   const nodes = [summary];
   for (const key of BUCKETS) nodes.push(buildBucket(key, groups[key], t, deps));
   const done = buildDone(groups.done, t, deps);
-  if (done) nodes.push(done);
+  if (done) {
+    done.open = wasDoneOpen;
+    done.addEventListener("toggle", () => {
+      ui.doneOpen = done.open;
+    });
+    nodes.push(done);
+  }
+  // The summary is rebuilt on every draw; if it holds focus, the new one takes it over.
+  const summaryHadFocus = container.contains(document.activeElement)
+    ? document.activeElement?.matches(SUMMARY_FOCUS)
+    : false;
   container.replaceChildren(...nodes);
+  if (summaryHadFocus && !ui.focus) summary.focus();
 
   if (ui.focus) {
-    (ui.focus === "#tasks-status" ? status : container.querySelector(ui.focus))?.focus();
+    container.querySelector(ui.focus)?.focus();
     ui.focus = null;
   }
 }
@@ -310,5 +341,7 @@ export function resetTasksUi() {
   ui.status = null;
   ui.formError = null;
   ui.focus = null;
+  ui.draft = null;
+  ui.doneOpen = false;
   last = null;
 }
