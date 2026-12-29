@@ -20,6 +20,7 @@ import type {
 import { useTranslations } from "next-intl";
 import { toLocal } from "@/lib/geo";
 import { exceedsSlop } from "@/lib/plan/image-gestures";
+import { pointerHubFor, registerPointer, touchPointer } from "@/lib/plan/pointer-hub";
 import { OBJECT_CATALOG } from "@/lib/garden-objects";
 import {
   cssMatrix,
@@ -564,21 +565,49 @@ export function PlanObjectLayer({
   // The layer is a SIBLING of the viewport, so a press on a point button never reaches the
   // viewport's gesture handlers. Drags and pinches that start on a point are forwarded to the
   // camera here. Edit handles stop their own pointerdown, so they never get this far.
-  const gesture = useRef({ moved: false, multi: false });
-  const touches = useRef(new Map<number, { pos: Pt; start: Pt }>());
+  // The pointer registry is shared with the viewport, so one finger here and one on the empty
+  // map are one pinch, and neither is a tap. Ids this layer put in the hub, to clean up on unmount.
+  const ownIds = useRef(new Map<number, HTMLElement>());
+  useEffect(() => {
+    const ids = ownIds.current;
+    const root = rootRef.current;
+    if (!map) return;
+    const h = pointerHubFor(map);
+    // A point button removed mid-gesture (filter, delete) never sends up/cancel to this layer, and a
+    // removed capture element fires lostpointercapture at the document, so watch the DOM instead.
+    const observer =
+      root && typeof MutationObserver !== "undefined"
+        ? new MutationObserver(() => {
+            ids.forEach((el, id) => {
+              if (el.isConnected) return;
+              h.pointers.delete(id);
+              ids.delete(id);
+            });
+          })
+        : null;
+    if (root) observer?.observe(root, { childList: true, subtree: true });
+    return () => {
+      observer?.disconnect();
+      ids.forEach((_, id) => h.pointers.delete(id));
+      ids.clear();
+    };
+  }, [map]);
   const localPt = (e: ReactPointerEvent): Pt => {
     const r = rootRef.current?.getBoundingClientRect();
     return { x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) };
   };
   const onPointDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!map?.dragBy || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const hub = map ? pointerHubFor(map) : null;
+    if (!hub || !map?.dragBy || (e.pointerType === "mouse" && e.button !== 0)) return;
     const el = (e.target as Element).closest?.<HTMLElement>("[data-gj-object]");
     if (!el || el.tagName.toLowerCase() !== "button") return;
     swallowClick.current = false;
     const p = localPt(e);
-    if (touches.current.size === 0) gesture.current = { moved: false, multi: false };
-    touches.current.set(e.pointerId, { pos: p, start: p });
-    if (touches.current.size > 1) gesture.current.multi = true;
+    registerPointer(hub, e.pointerId, p, e.pointerType);
+    ownIds.current.set(e.pointerId, el);
+    if (hub.pointers.size > 1) {
+      swallowClick.current = true; // a finger of a pinch never activates the point
+    }
     // Capture on the button: moves keep coming, and the click still lands on it.
     try {
       el.setPointerCapture?.(e.pointerId);
@@ -587,21 +616,22 @@ export function PlanObjectLayer({
     }
   };
   const onPointMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const a = touches.current.get(e.pointerId);
-    if (!a || !map?.dragBy) return;
+    const hub = map ? pointerHubFor(map) : null;
+    const a = hub ? touchPointer(hub, e.pointerId) : undefined;
+    if (!hub || !a || !map?.dragBy) return;
     const next = localPt(e);
-    if (touches.current.size >= 2 && map.pinch) {
-      const [first, second] = [...touches.current.values()];
+    if (hub.pointers.size >= 2 && map.pinch) {
+      const [first, second] = [...hub.pointers.values()];
       const prev: [Pt, Pt] = [first.pos, second.pos];
       a.pos = next;
       map.pinch(prev, [first.pos, second.pos]);
-      gesture.current.moved = true;
+      hub.gesture.moved = true;
       swallowClick.current = true;
       return;
     }
-    if (!gesture.current.moved) {
+    if (!hub.gesture.moved) {
       if (!exceedsSlop(next.x - a.start.x, next.y - a.start.y)) return;
-      gesture.current.moved = true;
+      hub.gesture.moved = true;
       swallowClick.current = true;
       a.pos = a.start; // include the slop distance so the first step does not jump
     }
@@ -609,10 +639,13 @@ export function PlanObjectLayer({
     a.pos = next;
   };
   const onPointEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!touches.current.delete(e.pointerId)) return;
+    const hub = map ? pointerHubFor(map) : null;
+    if (!hub || !hub.pointers.delete(e.pointerId)) return;
+    ownIds.current.delete(e.pointerId);
     // A finger left a pinch: the other one must not jump.
-    touches.current.forEach((o) => (o.pos = o.start = { ...o.pos }));
+    hub.pointers.forEach((o) => (o.pos = o.start = { ...o.pos }));
     // The click, if any, follows pointerup at once; after that a keyboard activation is real again.
+    if (hub.gesture.multi) swallowClick.current = true;
     if (swallowClick.current) setTimeout(() => (swallowClick.current = false), 0);
   };
   const onFocusItem = useCallback((id: string) => setFocusId(id), []);
@@ -663,6 +696,7 @@ export function PlanObjectLayer({
       onPointerMove={onPointMove}
       onPointerUp={onPointEnd}
       onPointerCancel={onPointEnd}
+      onLostPointerCapture={onPointEnd}
       onScroll={resetScroll}
       onFocusCapture={resetScroll}
     >
