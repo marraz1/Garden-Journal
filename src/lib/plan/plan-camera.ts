@@ -29,6 +29,16 @@ export interface PlanCamera extends ControllableMap {
     open: boolean,
     free?: { top?: number; bottom?: number; right?: number } | null,
   ): void;
+  /**
+   * Optional. Pans by a screen-pixel delta (content follows the finger). The object layer forwards
+   * drags that start on a point object here, because those never reach the viewport's own handlers.
+   */
+  dragBy?(dx: number, dy: number): void;
+  /** Optional. Two-finger zoom/pan between two pairs of screen points; forwarded like `dragBy`. */
+  pinch?(
+    prev: readonly [{ x: number; y: number }, { x: number; y: number }],
+    next: readonly [{ x: number; y: number }, { x: number; y: number }],
+  ): void;
   /** Calls `cb` whenever centre, zoom, heading or bounds change. Returns an unsubscribe. */
   onMove(cb: () => void): () => void;
   /** Calls `cb` with the tapped position for taps on the background. Returns an unsubscribe. */

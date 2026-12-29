@@ -217,11 +217,7 @@ function Row({ item, sizeText }: { item: ListItem; sizeText: (s: ListSize) => st
           "flex min-h-11 items-center gap-3 px-3 py-2 text-base outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
         )}
       >
-        <Icon
-          className="size-5 shrink-0"
-          style={{ color: OBJECT_CATALOG[item.kind].colorVar }}
-          aria-hidden
-        />
+        <Icon className="size-5 shrink-0" style={{ color: item.colour }} aria-hidden />
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-medium">{item.title}</span>
           {sub && <span className="truncate text-base text-muted-foreground">{sub}</span>}

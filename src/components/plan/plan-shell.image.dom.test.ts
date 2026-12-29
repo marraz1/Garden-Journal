@@ -332,14 +332,30 @@ describe("image plan: taps and gestures (AC2)", () => {
     const badge = container.querySelector<HTMLElement>('button[data-gj-object="tree1"]')!;
     // The badge is not inside the pan surface, so its pointer events never reach it.
     expect(surface().contains(badge)).toBe(false);
+    // A still press (inside the slop) is a tap: it selects and does not move the view.
     fire(badge, "pointerdown", 1, 100, 100, 5000);
-    fire(badge, "pointermove", 1, 140, 100, 5010);
-    fire(badge, "pointerup", 1, 140, 100, 5020);
+    fire(badge, "pointermove", 1, 103, 100, 5010);
+    fire(badge, "pointerup", 1, 103, 100, 5020);
     await clickEl(badge);
     await tapSettled();
     expect(card()).not.toBeNull();
     expect(camera!.getState()).toEqual(before);
     expect(taps).not.toHaveBeenCalled();
+  });
+
+  // #241 owner decision: a drag that starts on a badge pans the plan (it used to be swallowed).
+  it("a drag starting on an object badge pans the image and does not select it", async () => {
+    await render();
+    const before = { ...camera!.getState() };
+    const badge = container.querySelector<HTMLElement>('button[data-gj-object="tree1"]')!;
+    expect(surface().contains(badge)).toBe(false);
+    fire(badge, "pointerdown", 1, 100, 100, 5000);
+    fire(badge, "pointermove", 1, 140, 100, 5010);
+    fire(badge, "pointerup", 1, 140, 100, 5020);
+    await clickEl(badge);
+    await tapSettled();
+    expect(card()).toBeNull();
+    expect(camera!.getState().cx).not.toBe(before.cx);
   });
 
   it("a tap on an area (through the surface) selects it after the double-tap window", async () => {
