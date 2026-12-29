@@ -11,6 +11,7 @@ export const ENTRIES = {
   "site-actions": "agent/src/site-actions.js",
   site: "agent/src/site.js",
   ui: "agent/src/ui.js",
+  "load-guard": "agent/src/load-guard.js",
 };
 export const SHARED_EXTERNAL = ["./page.js", "./i18n.js", "./runtime/*"];
 

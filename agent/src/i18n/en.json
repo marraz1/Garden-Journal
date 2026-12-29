@@ -6,6 +6,7 @@
   "app.language": "Language",
   "app.reset": "Reset demo",
   "app.resetConfirm": "Reset the demo garden? Your changes will be lost.",
+  "app.noscript": "This demo needs JavaScript.",
   "app.loading": "Loading the demo garden...",
   "app.loadFailed": "The demo garden could not load. Reload the page to try again.",
   "app.description": "Ask a garden assistant what your fruit trees, berries and vegetables need, preview a care plan and add the tasks you approve.",
