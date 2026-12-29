@@ -6,7 +6,7 @@
  * plant ages are years, so the demo never goes stale; `materialiseSeed` turns
  * them into a `DemoGarden` for a given Vilnius date.
  */
-import { z } from "zod";
+import * as z from "zod";
 import { addDaysIso } from "@/lib/dates";
 import { isValidRule } from "@/lib/recurrence";
 import {

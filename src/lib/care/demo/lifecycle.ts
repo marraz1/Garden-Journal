@@ -4,7 +4,7 @@
  * failed or half-applied operation can never leak into the stored state.
  * `today` is always a parameter (Vilnius date from the caller).
  */
-import { z } from "zod";
+import * as z from "zod";
 import { isValidRule, nextDueDate } from "@/lib/recurrence";
 import {
   SAFE_ID,
