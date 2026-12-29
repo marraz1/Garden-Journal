@@ -647,6 +647,7 @@
     "boundaryTooLarge": "The plot is too large. Check that the outline matches your plot.",
     "boundaryTooFar": "The new boundary is too far from the original plot location.",
     "backgroundUrlInvalid": "The background image is not valid. Upload it again.",
+    "photoInvalid": "The photo is not valid. Upload it again.",
     "backgroundScaleInvalid": "The image scale is not valid. Check the real size you entered.",
     "backgroundTooSmall": "The new scale would leave part of your plot or objects outside the image.",
     "ringOutsideImage": "The boundary must stay inside the image.",
