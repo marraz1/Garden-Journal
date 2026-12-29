@@ -35,6 +35,9 @@
     "settings": "Nustatymai",
     "profile": "Profilis"
   },
+  "agentDemo": {
+    "link": "Išbandykite DI demo"
+  },
   "auth": {
     "signInTitle": "Prisijunkite prie sodo žurnalo",
     "signInSubtitle": "Planuokite lysves, sekite darbus ir fiksuokite derlių.",
