@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "garden_care"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
