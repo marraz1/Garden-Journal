@@ -651,6 +651,7 @@ export const SKIP_REASONS = [
   "age-unknown",
   "region-mismatch",
   "window-passed",
+  "shift-out-of-year",
   "already-planned",
 ] as const;
 export const skippedItemSchema = z.strictObject({
