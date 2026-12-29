@@ -190,6 +190,12 @@ button:hover {
   color: var(--muted-foreground);
 }
 
+/* AW-37: the date fills in after the data loads; reserve its width so the top bar does not move. */
+#today-date {
+  display: inline-block;
+  min-width: 11ch;
+}
+
 .lang-switch {
   display: flex;
 }
@@ -205,6 +211,9 @@ button:hover {
 
 /* ---- Content ---- */
 main {
+  /* AW-37: the content fills in after the data loads; reserving the viewport keeps the footer still. */
+  min-height: 100svh;
+  align-content: start;
   display: grid;
   gap: var(--space);
   max-width: 72rem;
@@ -224,6 +233,14 @@ main {
 .region-summary {
   margin: 0;
   color: var(--muted-foreground);
+}
+
+/* AW-37: while the garden loads only the loading line shows. Without this, hiding it moved the
+   whole page up (layout shift 0.79 on a phone). A failed load keeps `data-failed` and shows the
+   panels, so the assistant's reason stays readable. */
+.load-status:not([hidden]):not([data-failed]) ~ .panel,
+main:has(> .load-status:not([hidden]):not([data-failed])) ~ .site-footer {
+  display: none;
 }
 
 .load-status,
