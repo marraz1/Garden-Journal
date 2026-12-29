@@ -12,7 +12,7 @@ import { patchForChange } from "@/lib/plan/object-gestures";
 import { draftAsObject, isDrawKind, measuredBand } from "@/lib/plan/draw";
 import { chromeSpan, revealRect, sheetDock, type Span } from "@/lib/plan/draw-reveal";
 import { freeSpotNear, marksAsObjects } from "@/lib/plan/quick-mark";
-import { revealSelection } from "@/lib/plan/select-reveal";
+import { revealSelectionWithSpan } from "@/lib/plan/select-reveal";
 import { screenToLocal, type ObjectTransform, type PlanObject } from "@/lib/plan/object-layer";
 import { CONTROL_MAX_ZOOM, CONTROL_MIN_ZOOM } from "@/lib/maps/controls";
 import type { Geometry } from "@/lib/validation";
@@ -180,6 +180,10 @@ export function PlanObjects({
   // The draw bar, hint and sheet are not in the DOM when a session starts, so the first start
   // uses the estimates; once they are, measure them and re-aim the still untouched rectangle.
   const chromeUp = drawing !== null && draw.draft !== null;
+  const chromeUpRef = useRef(chromeUp);
+  useEffect(() => {
+    chromeUpRef.current = chromeUp;
+  });
   const { refit } = draw;
   // A layout effect: the measured start is settled before the first paint, so no visible jump.
   useLayoutEffect(() => {
@@ -456,7 +460,7 @@ export function PlanObjects({
     const controls = shell
       ?.querySelector('[data-testid="plan-map-controls"]')
       ?.getBoundingClientRect();
-    const target = revealSelection({
+    const reveal = revealSelectionWithSpan({
       viewport: { width: layer.width, height: layer.height },
       centre: toLocal([centre.lng, centre.lat], { lat: originLat, lng: originLng }),
       scale: tr.s,
@@ -478,10 +482,17 @@ export function PlanObjects({
           null,
       },
     });
-    if (!target) return;
+    if (!reveal) return;
+    const { target, span } = reveal;
+    // Relaxed bounds for as long as the object is selected (#249), so a bed at the picture's edge
+    // can leave the card's shadow; closing re-clamps. The draft owns the flag while it is open.
+    map.setDraftOpen?.(true, { top: span.top, bottom: span.bottom, right: span.right });
     if (target.zoom !== zoom) map.setZoom(target.zoom);
     const [lng, lat] = toLngLat([target.cx, target.cy], { lat: originLat, lng: originLng });
     map.panTo({ lat, lng });
+    return () => {
+      if (!chromeUpRef.current) map.setDraftOpen?.(false);
+    };
     // Only the selection changing re-runs this; the geometry is read at that moment, not chased.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedKey]);

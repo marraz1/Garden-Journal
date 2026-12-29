@@ -4,6 +4,7 @@ import {
   DOCK_GUTTER_PX,
   HANDLE_REACH_PX,
   MIN_SIDE_PX,
+  minSpanPx,
   revealRect,
   sheetDock,
   type RevealInput,
@@ -160,15 +161,32 @@ describe("revealRect", () => {
   });
 
   it("leaves the camera alone when the free area is under one handle zone plus a minimum side", () => {
+    // 30 m x 3 px = 90 px high: larger than a minimum shape, so the full 88 px is needed.
+    const rect = { x: 0, y: 0, w: 40, h: 30 };
     expect(
       revealRect({
         ...base,
+        rect,
         span: { top: 300, bottom: 300 + MIN_SIDE_PX + 2 * HANDLE_REACH_PX - 1 },
       }),
     ).toBeNull();
     expect(
-      revealRect({ ...base, span: { top: 300, bottom: 300 + MIN_SIDE_PX + 2 * HANDLE_REACH_PX } }),
+      revealRect({
+        ...base,
+        rect,
+        span: { top: 300, bottom: 300 + MIN_SIDE_PX + 2 * HANDLE_REACH_PX },
+      }),
     ).not.toBeNull();
+  });
+
+  it("a shape already small on screen needs only its own size plus the reach (#249)", () => {
+    // 3 m x 3 px = 9 px high: 9 + 44 = 53 px is enough, 52 is not.
+    const rect = { x: 0, y: 100, w: 3, h: 3 };
+    const span = (px: number) => ({ top: 300, bottom: 300 + px });
+    expect(revealRect({ ...base, rect, span: span(52) })).toBeNull();
+    expect(revealRect({ ...base, rect, span: span(53) })).not.toBeNull();
+    expect(minSpanPx(rect, 3)).toEqual({ v: 53, h: 53 });
+    expect(minSpanPx({ w: 100, h: 100 }, 3)).toEqual({ v: 88, h: 88 });
   });
 
   it("never ends with more of the rectangle covered than it started with", () => {

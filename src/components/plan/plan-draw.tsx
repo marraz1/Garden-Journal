@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, MutableRefObject } from "react";
-import { ChevronDown, ChevronUp, Crosshair, Minus, Plus, Undo2 } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Crosshair, Minus, Plus, Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ObjectKind } from "@/db/schema";
 import { Button } from "@/components/ui/button";
@@ -169,6 +169,7 @@ export function PlanDraw({
   const tErr = useTranslations("errors");
   const kinds = useTranslations("objectKinds");
   const nameId = useId();
+  const saveId = useId();
   // Short landscape only: the hint, the type picker and the name fold away so the size fields fit (#223).
   const [more, setMore] = useState(false);
   const Icon = OBJECT_CATALOG[kind].icon;
@@ -232,11 +233,33 @@ export function PlanDraw({
           >
             <Icon className="size-5" />
           </span>
-          <p className="min-w-0 flex-1 truncate text-base leading-tight font-medium">
+          {/* Shortest landscape: no room beside Cancel and Save, so the title is for assistive tech only (#249); the icon still shows the kind. */}
+          <p className="min-w-0 flex-1 truncate text-base leading-tight font-medium landscape-short:[@media(max-height:20rem)]:sr-only">
             {t(`title.${kind}`)}
           </p>
-          <Button type="button" variant="outline" size="touch" disabled={saving} onClick={onCancel}>
+          <Button
+            type="button"
+            variant="outline"
+            size="touch"
+            className="landscape-short:[@media(max-height:20rem)]:ml-auto"
+            disabled={saving}
+            onClick={onCancel}
+          >
             {t("cancel")}
+          </Button>
+          {/* Shortest landscape only (#249): the column is 128 px tall, bar + fields + action row
+              need 181, so Save moves up beside Cancel (the row's own Save is hidden there). Named
+              after the row's button, so there is one Save for a screen reader and one label to keep. */}
+          <Button
+            type="button"
+            size="icon-touch"
+            data-testid="draw-save-compact"
+            aria-labelledby={saveId}
+            className="hidden landscape-short:[@media(max-height:20rem)]:inline-flex"
+            disabled={saving || issue !== null}
+            onClick={onSave}
+          >
+            <Check aria-hidden />
           </Button>
         </div>
 
@@ -417,7 +440,8 @@ export function PlanDraw({
             <Button
               type="button"
               size="touch"
-              className="ml-auto landscape-short:px-3"
+              id={saveId}
+              className="ml-auto landscape-short:px-3 landscape-short:[@media(max-height:20rem)]:hidden"
               disabled={saving || issue !== null}
               onClick={onSave}
             >

@@ -4,6 +4,7 @@ import {
   freeSpansForCard,
   geometryRect,
   revealSelection,
+  revealSelectionWithSpan,
   type Box,
 } from "./select-reveal";
 
@@ -184,5 +185,81 @@ describe("revealSelection (320x568, bed in the lower half)", () => {
       geometry: { type: "rect", x: 0, y: -10, w: 4, h: 2, rot: 0 },
     });
     expect(t).not.toBeNull();
+  });
+});
+
+describe("revealSelection at the picture's edge (#249)", () => {
+  // Landscape 568x320, 10 px per metre, 20 m wide picture (centre +-10 m). The card is a column on
+  // the right from x=300. A bed on the picture's right edge cannot clear it with the strict clamp.
+  const input = {
+    viewport: { width: 568, height: 320 },
+    centre: [0, 0] as [number, number],
+    scale: 10,
+    zoom: 5,
+    zoomRange: { min: 0, max: 10 },
+    picture: { halfW: 10, halfH: 10 },
+    kind: "bed" as const,
+    geometry: { type: "rect" as const, x: 9, y: 0, w: 2, h: 2, rot: 0 },
+    layer: box(0, 0, 568, 320),
+    card: box(300, 8, 560, 312),
+    controls: null,
+    chrome: NO_CHROME,
+  };
+
+  it("moves the centre past the picture edge so the handles leave the card's shadow", () => {
+    const t = revealSelectionWithSpan(input);
+    expect(t).not.toBeNull();
+    expect(t!.target.cx).toBeGreaterThan(10); // beyond the strict bound
+    const rightHandleX = 284 + 10 * (9 - t!.target.cx) + 10 + 22;
+    expect(rightHandleX).toBeLessThanOrEqual(t!.span.right! + 0.6);
+  });
+
+  it("still leaves the picture 64 px in the free area", () => {
+    const t = revealSelectionWithSpan(input)!;
+    const leftEdgeX = 284 + 10 * (-10 - t.target.cx);
+    expect(leftEdgeX).toBeGreaterThanOrEqual(0); // the whole picture is not pushed off screen
+    expect(t.target.cx).toBeLessThanOrEqual(10 + (284 - 64) / 10 + 1e-9);
+  });
+
+  it("revealSelection returns the same target", () => {
+    expect(revealSelection(input)).toEqual(revealSelectionWithSpan(input)!.target);
+  });
+});
+
+describe("a thin toolbar-bottom span and a small object (#249, 320x568)", () => {
+  const layer = box(0, 0, 320, 568);
+  const card = box(8, 253, 312, 524);
+  const chrome = { header: 64, toolbar: 170 };
+
+  it("rejects the toolbar tier for a big object but takes it for a tiny one", () => {
+    // Span under the toolbar is 170..245 = 75 px: below the 88 px a full-size shape needs.
+    const big = freeSpansForCard(layer, card, null, chrome, { w: 10, h: 10 }, 10);
+    expect(big).toEqual([{ top: 64, bottom: 245 }]);
+    // A 0.9 m bed at 10 px/m is 9 px: 9 + 44 = 53 px fits 75.
+    const tiny = freeSpansForCard(layer, card, null, chrome, { w: 0.9, h: 0.9 }, 10);
+    expect(tiny).toEqual([{ top: 170, bottom: 245 }]);
+  });
+
+  it("keeps the old minimum when the object is not given", () => {
+    expect(freeSpansForCard(layer, card, null, chrome)).toEqual([{ top: 64, bottom: 245 }]);
+  });
+
+  it("reveals a tiny bed on the picture's top edge below the toolbar", () => {
+    const t = revealSelectionWithSpan({
+      viewport: { width: 320, height: 568 },
+      centre: [0, 0],
+      scale: 10,
+      zoom: 5,
+      zoomRange: { min: 0, max: 10 },
+      picture: { halfW: 16, halfH: 28 },
+      kind: "bed",
+      geometry: { type: "rect", x: 0, y: 27, w: 0.9, h: 0.9, rot: 0 },
+      layer,
+      card,
+      controls: null,
+      chrome,
+    });
+    expect(t).not.toBeNull();
+    expect(t!.span.top).toBe(170);
   });
 });

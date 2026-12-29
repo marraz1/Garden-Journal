@@ -122,8 +122,12 @@ export interface CentreBounds {
  *   past the left edge   by at most (right - 64 - W/2) / scale  (edge stays 64 px left of the column)
  *   past the top edge    by at most (bottom - 64 - H/2) / scale (edge stays 64 px above the sheet)
  *   past the bottom edge by at most (H/2 - top - 64) / scale    (edge stays 64 px below the top bar)
- * each floored at 0, so the strict clamp is the minimum. Without chrome the free area is the
- * viewport and all four reduce to half the viewport minus 64 px.
+ * Where the chrome covers the viewport centre, a figure is negative: the centre must then stay
+ * INSIDE the picture by that much, so the picture edge keeps its 64 px in the free area instead of
+ * the viewport centre sitting under the chrome edge (#249). Each side is floored at minus half the
+ * picture, so the centre (0, 0), where Fit puts it, is always allowed and the camera can come
+ * back. Without chrome the free area is the viewport and all four reduce to half the viewport
+ * minus 64 px.
  */
 export function centreBoundsAtScale(
   widthM: number,
@@ -145,10 +149,10 @@ export function centreBoundsAtScale(
     down = (vp.height / 2 - (f.top ?? 0) - keep) / scale;
   }
   return {
-    minX: -widthM / 2 - Math.max(0, left),
-    maxX: widthM / 2 + Math.max(0, right),
-    minY: -heightM / 2 - Math.max(0, down),
-    maxY: heightM / 2 + Math.max(0, up),
+    minX: -widthM / 2 - Math.max(-widthM / 2, left),
+    maxX: widthM / 2 + Math.max(-widthM / 2, right),
+    minY: -heightM / 2 - Math.max(-heightM / 2, down),
+    maxY: heightM / 2 + Math.max(-heightM / 2, up),
   };
 }
 

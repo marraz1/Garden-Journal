@@ -9,8 +9,7 @@ import { rectCorner } from "./object-gestures";
 import {
   revealRect,
   DOCK_GUTTER_PX,
-  HANDLE_REACH_PX,
-  MIN_SIDE_PX,
+  minSpanPx,
   type RevealInput,
   type RevealTarget,
 } from "./draw-reveal";
@@ -79,9 +78,6 @@ export interface FreeSpan {
   right?: number;
 }
 
-/** Smallest span the camera can use: a minimum-size shape plus one handle zone either side. */
-const MIN_SPAN_PX = MIN_SIDE_PX + 2 * HANDLE_REACH_PX;
-
 /**
  * The part of the layer (px from its top-left) the selection may use, best first. Candidates are
  * tried in order and the first with room for a shape and its handles wins, so a crowded phone
@@ -97,6 +93,9 @@ export function freeSpansForCard(
   card: Box,
   controls: Box | null,
   chrome: TopChrome,
+  /** The object (metres) and px per metre: a small one fits a thinner span (#249). */
+  objectPx?: { w: number; h: number },
+  scale = 1,
 ): FreeSpan[] | null {
   const w = layer.right - layer.left;
   const h = layer.bottom - layer.top;
@@ -136,8 +135,9 @@ export function freeSpansForCard(
     right = Math.max(right, DOCK_GUTTER_PX);
     tiers = [[{ top: toolbarBottom, bottom: h, right }], [{ top: headerBottom, bottom: h, right }]];
   }
+  const need = minSpanPx(objectPx ?? { w: Infinity, h: Infinity }, scale);
   const fits = (sp: FreeSpan) =>
-    sp.bottom - sp.top >= MIN_SPAN_PX && (sp.right === undefined || sp.right >= MIN_SPAN_PX);
+    sp.bottom - sp.top >= need.v && (sp.right === undefined || sp.right >= need.h);
   // The first tier with room; none: hand the last, least demanding span on (the camera declines).
   const tier = tiers.map((t) => t.filter(fits)).find((t) => t.length > 0);
   return tier ?? [tiers[tiers.length - 1][0]];
@@ -152,14 +152,32 @@ export type SelectionRevealInput = Omit<RevealInput, "rect" | "span"> & {
   chrome: TopChrome;
 };
 
-/** The camera state that puts the selection in the free span, or null when it already is. */
-export function revealSelection(input: SelectionRevealInput): RevealTarget | null {
+/** A reveal target and the free span it was aimed at (the camera clamps with that same span). */
+export interface SelectionReveal {
+  target: RevealTarget;
+  span: FreeSpan;
+}
+
+/**
+ * The camera state that puts the selection in the free span, or null when it already is. While an
+ * object is selected the camera is relaxed like a draft is (#249): the centre may pass the picture
+ * edge, or must stay inside it, so the picture keeps 64 px in the free area. Without that, a bed
+ * at the picture's edge cannot be brought out from under the card.
+ */
+export function revealSelectionWithSpan(input: SelectionRevealInput): SelectionReveal | null {
   const rect = geometryRect(input.kind, input.geometry);
-  const spans = freeSpansForCard(input.layer, input.card, input.controls, input.chrome);
+  const spans = freeSpansForCard(
+    input.layer,
+    input.card,
+    input.controls,
+    input.chrome,
+    rect ?? undefined,
+    input.scale,
+  );
   if (!rect || !spans) return null;
   // Already inside any usable span (revealRect answers null) means nothing is covered: do not
   // move it just to reach a better one. Otherwise take the first, the best placement.
-  let first: RevealTarget | null = null;
+  let first: SelectionReveal | null = null;
   for (const span of spans) {
     const target = revealRect({
       viewport: input.viewport,
@@ -170,9 +188,15 @@ export function revealSelection(input: SelectionRevealInput): RevealTarget | nul
       picture: input.picture,
       rect,
       span,
+      draftOpen: true,
     });
     if (!target) return null;
-    first ??= target;
+    first ??= { target, span };
   }
   return first;
+}
+
+/** The camera state that puts the selection in the free span, or null when it already is. */
+export function revealSelection(input: SelectionRevealInput): RevealTarget | null {
+  return revealSelectionWithSpan(input)?.target ?? null;
 }

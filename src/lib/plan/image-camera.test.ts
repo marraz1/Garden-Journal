@@ -756,9 +756,37 @@ describe("the keep-visible margin counts the chrome (#223)", () => {
     expect(withChrome.minY).toBeGreaterThan(bare.minY);
   });
 
-  it("never goes below the strict clamp when the chrome leaves almost nothing", () => {
+  it("tightens below the strict clamp where the chrome covers the centre, never past Fit's centre (#249)", () => {
+    // Free area only 10 px wide on the left, none vertically: every side is tightened, and the
+    // floor of minus half the picture keeps (0, 0) allowed so Fit can always come back.
     const r = b({ top: 300, bottom: 20, right: 10 });
-    expect(r).toEqual({ minX: -50, maxX: 50 + (284 - 64) / S, minY: -50, maxY: 50 });
+    expect(r.minX).toBeCloseTo(-50 + (284 + 64 - 10) / S, 9);
+    expect(r.minY).toBeCloseTo(-50 + (300 + 64 - 160) / S, 9);
+    expect(r.maxY).toBeCloseTo(50 - (160 + 64 - 20) / S, 9);
+    expect(r.maxX).toBeCloseTo(50 + (284 - 64) / S, 9);
+    const extreme = b({ top: 4000, bottom: -4000, right: -4000 });
+    expect(extreme.minX).toBe(0);
+    expect(extreme.maxY).toBe(0);
+    expect(extreme.minY).toBe(0);
+  });
+
+  it("landscape 568x320 with the column at x=300: the picture's left edge keeps 64 px free (#249)", () => {
+    const r = b({ top: 64, bottom: 256, right: 300 });
+    // 300 - 64 = 236 < 284: the centre sits under the column, so it must stay inside the picture.
+    expect(r.minX).toBeGreaterThan(-50);
+    const leftEdgeX = VP2.width / 2 + S * (-50 - r.minX);
+    expect(leftEdgeX).toBeCloseTo(300 - DRAFT_KEEP_VISIBLE_PX, 6);
+  });
+
+  it("portrait 320x568 with the top bar at y=300: the picture's top edge keeps 64 px free (#249)", () => {
+    const P = { width: 320, height: 568 };
+    const r = centreBoundsAtScale(100, 100, S, {
+      vp: P,
+      draftOpen: true,
+      free: { top: 300, bottom: 560 },
+    });
+    const bottomEdgeY = P.height / 2 - S * (-50 - r.minY);
+    expect(bottomEdgeY).toBeCloseTo(300 + DRAFT_KEEP_VISIBLE_PX, 6);
   });
 
   it("the camera applies the free area it was given", () => {
