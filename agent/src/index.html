@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Ask a garden assistant what your fruit trees, berries and vegetables need, preview a care plan and add the tasks you approve."
+    />
+    <title>Garden Care Assistant</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./ui.js"></script>
+    <script type="module" src="./site.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#garden" data-i18n="app.skip">Skip to the garden</a>
+
+    <!-- Floating layer: the only place besides sheets that may use glass. -->
+    <header class="topbar">
+      <div class="brand">
+        <h1 data-i18n="app.title">Garden Care Assistant</h1>
+        <span class="badge" data-i18n="app.demoBadge">Demo garden</span>
+      </div>
+      <div class="topbar-tools">
+        <p class="today">
+          <span data-i18n="app.today">Today</span>:
+          <time id="today-date"></time>
+        </p>
+        <div class="lang-switch" role="group" data-i18n-label="app.language" aria-label="Language">
+          <button type="button" id="lang-en" aria-pressed="true" lang="en">EN</button>
+          <button type="button" id="lang-lt" aria-pressed="false" lang="lt">LT</button>
+        </div>
+        <button type="button" id="reset-demo" class="button-quiet" data-i18n="app.reset">
+          Reset demo
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <p id="load-status" class="load-status" role="status" data-i18n="app.loading">
+        Loading the demo garden...
+      </p>
+      <div id="notice" class="notice" role="status" hidden>
+        <span id="notice-text"></span>
+        <button type="button" id="notice-dismiss" class="button-quiet" data-i18n="notice.dismiss">
+          Dismiss
+        </button>
+      </div>
+
+      <section id="garden" class="panel" aria-labelledby="garden-heading">
+        <h2 id="garden-heading" data-i18n="garden.title">Garden</h2>
+        <div id="garden-region"></div>
+      </section>
+
+      <section id="tasks" class="panel" aria-labelledby="tasks-heading">
+        <h2 id="tasks-heading" data-i18n="tasks.title">Tasks</h2>
+        <!-- One persistent live region: its text changes, the element is never recreated. -->
+        <p id="tasks-status" class="tasks-status" role="status" tabindex="-1"></p>
+        <div id="tasks-region"></div>
+      </section>
+
+      <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading" data-i18n="assistant.heading">Ask the garden assistant</h2>
+        <p data-i18n="assistant.intro">
+          Ask what your fruit trees, berries and vegetables need and when. The assistant can preview
+          a care plan and add the tasks you approve.
+        </p>
+        <p id="assistant-note" class="assistant-note" data-i18n="assistant.note">
+          Your messages and the garden data on this page go to the AI provider you choose in the
+          settings below. You confirm anything that cannot be undone before it happens.
+        </p>
+        <p id="assistant-status" role="status" data-i18n="assistant.status.connecting">
+          Connecting the assistant... If this message stays, the assistant could not load. You can
+          still use the page directly.
+        </p>
+        <p id="assistant-key-note" class="assistant-note" data-i18n="assistant.keyNote">
+          Your key stays in this browser and is sent only to the AI provider you choose, never to
+          this site. To clear it, delete the setup in AI model settings and close this tab.
+        </p>
+        <div
+          id="assistant-chips"
+          class="assistant-chips"
+          role="group"
+          aria-labelledby="assistant-chips-label"
+          hidden
+        >
+          <p id="assistant-chips-label" data-i18n="assistant.chips.label">Try asking</p>
+          <ul id="assistant-chip-list" class="assistant-chip-list"></ul>
+        </div>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+        <details id="assistant-models" class="assistant-models" hidden>
+          <summary id="assistant-models-summary"></summary>
+          <div id="assistant-models-body"></div>
+        </details>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p data-i18n="footer.about">
+        A demo built for the Open Agentic Web Challenge. The garden is stored only in this browser.
+      </p>
+    </footer>
+  </body>
+</html>

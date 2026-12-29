@@ -1,0 +1,329 @@
+{
+  "$schema": "./rules.schema.json",
+  "schemaVersion": 1,
+  "species": "potato",
+  "names": {
+    "en": "Potato",
+    "lt": "Bulvė"
+  },
+  "latin": "Solanum tuberosum",
+  "catalogName": "Bulvės",
+  "varietyGroups": [
+    {
+      "id": "early",
+      "label": {
+        "en": "Early varieties",
+        "lt": "Ankstyvosios veislės"
+      }
+    },
+    {
+      "id": "maincrop",
+      "label": {
+        "en": "Maincrop (late) varieties",
+        "lt": "Vėlyvosios veislės"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "potato.chit.early",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["early"]
+      },
+      "window": {
+        "from": "03-15",
+        "to": "04-15"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Chit early seed potatoes",
+        "lt": "Ankstyvųjų bulvių sėklinių gumbų daiginimas"
+      },
+      "reason": {
+        "en": "Chitting is worthwhile for early varieties (RHS (UK), about four to six weeks before planting); maincrop varieties gain little. The window is approximate for Lithuania: it ends when early planting starts in late April. UK guidance, adapted for Lithuania.",
+        "lt": "Daiginti verta ankstyvąsias veisles (RHS (UK), apie keturias-šešias savaites prieš sodinimą); vėlyvosioms nauda maža. Langas apytikslis Lietuvai: baigiasi prasidėjus sodinimui balandžio pabaigoje. Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow potatoes",
+        "url": "https://www.rhs.org.uk/vegetables/potatoes/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "potato.plant",
+      "taskType": "planting",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "04-21",
+        "to": "05-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Plant seed potatoes",
+        "lt": "Sėklinių bulvių sodinimas"
+      },
+      "reason": {
+        "en": "Plant when the soil at 10 cm depth has warmed to 7-8 degrees C (6 for chitted tubers); the best calendar time is the last third of April to the first third of May. Wait rather than plant into cold, wet soil (LAMMC IKOK guide for potatoes). Matches the plant catalog seed (April-May).",
+        "lt": "Sodinkite, kai 10 cm gylyje dirva sušilusi iki 7-8 laipsnių (daigintus gumbus - iki 6); geriausias kalendorinis laikas - balandžio trečias ir gegužės pirmas dešimtadieniai. Geriau palaukti, nei sodinti į šaltą, šlapią dirvą (LAMMC IKOK gairės bulvėms). Atitinka augalų katalogą (balandis-gegužė)."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC, Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės: Bulvės, 2-as leidimas, 2024",
+        "url": "https://www.lammc.lt/data/public/uploads/2025/12/2025_ikok_bulves_maketas.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "potato.hill.first",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "06-05",
+        "to": "06-25"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Hill up potatoes",
+        "lt": "Bulvių kaupimas"
+      },
+      "reason": {
+        "en": "Hilling and loosening between rows start when plants are 10-14 cm tall; avoid it once plants are in full bud or in flower, which can damage roots and stolons. Also covers tubers that begin to show (LAMMC IKOK guide for potatoes). Approximate: emergence from about early June. The plant catalog seed says twice a season; the source supports one early pass and no hilling in flower, so only one window is given.",
+        "lt": "Kaupti ir purenti tarpueilius pradedama, kai bulvės 10-14 cm aukščio; kai augalai pilnai butonizuojasi ar žydi, kaupti nerekomenduojama, nes galima pažeisti šaknis ir stolonus. Taip pat apkaupiami pasirodantys gumbai (LAMMC IKOK gairės bulvėms). Apytiksliai: sudygimas nuo birželio pradžios. Augalų kataloge nurodyta du kartus; šaltinis remia vieną ankstyvą kaupimą ir draudžia kaupti žydint, todėl pateiktas vienas langas."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC, Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės: Bulvės, 2-as leidimas, 2024",
+        "url": "https://www.lammc.lt/data/public/uploads/2025/12/2025_ikok_bulves_maketas.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "potato.water.dry",
+      "taskType": "watering",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "06-15",
+        "to": "08-15"
+      },
+      "recurrence": {
+        "freq": "weekly",
+        "interval": 1
+      },
+      "title": {
+        "en": "Water potatoes in dry weather",
+        "lt": "Bulvių laistymas sausu oru"
+      },
+      "reason": {
+        "en": "Water potato plants in dry weather to secure a good crop (RHS (UK)). Approximate window covering tuber formation. UK guidance, adapted for Lithuania.",
+        "lt": "Sausu oru bulves laistykite, kad derlius būtų geras (RHS (UK)). Langas apytikslis, apima gumbų formavimąsi. Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow potatoes",
+        "url": "https://www.rhs.org.uk/vegetables/potatoes/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "potato.spray.blight",
+      "taskType": "spraying",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "06-25",
+        "to": "08-15"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Late blight prevention check for potatoes",
+        "lt": "Bulvių maro prevencijos patikra"
+      },
+      "reason": {
+        "en": "Timing and purpose only: the canopy closes in late June and the humid microclimate favours late blight; any preventive treatment starts only after assessing disease risk and following a forecast service, not on a fixed date (LAMMC IKOK guide for potatoes). The window is conservative and ends before the maincrop haulm is removed.",
+        "lt": "Tik laikas ir paskirtis: birželio pabaigoje bulvienojai uždengia tarpuvagius ir drėgnas mikroklimatas palankus bulvių marui; prevencinis apdorojimas pradedamas tik įvertinus ligos riziką ir atsižvelgus į prognozės sistemą, o ne pagal fiksuotą datą (LAMMC IKOK gairės bulvėms). Langas atsargus ir baigiasi iki vėlyvųjų bulvių lapijos šalinimo."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC, Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės: Bulvės, 2-as leidimas, 2024",
+        "url": "https://www.lammc.lt/data/public/uploads/2025/12/2025_ikok_bulves_maketas.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": "label-notice"
+    },
+    {
+      "id": "potato.harvest.any",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "07-10",
+        "to": "09-30"
+      },
+      "recurrence": {
+        "freq": "weekly",
+        "interval": 1
+      },
+      "title": {
+        "en": "Dig potatoes",
+        "lt": "Bulvių kasimas"
+      },
+      "reason": {
+        "en": "Digging time depends on the variety group: early varieties mature in about 65-90 days and late ones in 110-130 days or more (LAMMC IKOK guide for potatoes). Wide, approximate window for any variety, including unmapped ones; dig in warm weather when the skin is firm. For early and maincrop varieties the narrower reminders add detail.",
+        "lt": "Kasimo laikas priklauso nuo veislės grupės: ankstyvosios veislės subręsta per 65-90 dienų, vėlyvosios - per 110-130 dienų ar daugiau (LAMMC IKOK gairės bulvėms). Platus apytikslis langas bet kokiai veislei, įskaitant nepriskirtas; kaskite šiltu oru, kai lupena tvirta. Ankstyvosioms ir vėlyvosioms veislėms yra siauresni priminimai."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC, Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės: Bulvės, 2-as leidimas, 2024",
+        "url": "https://www.lammc.lt/data/public/uploads/2025/12/2025_ikok_bulves_maketas.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "potato.dig.early",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["early"]
+      },
+      "window": {
+        "from": "07-10",
+        "to": "08-05"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Check early potatoes for digging",
+        "lt": "Ankstyvųjų bulvių paruoštumo patikra"
+      },
+      "reason": {
+        "en": "Very early and early varieties mature in about 65-90 days (LAMMC IKOK guide for potatoes); planted in late April to early May they can be dug from early to mid July (approximate). Narrower reminder on top of the general digging task.",
+        "lt": "Labai ankstyvosios ir ankstyvosios veislės subręsta per 65-90 dienų (LAMMC IKOK gairės bulvėms); pasodintos balandžio pabaigoje - gegužės pradžioje jos gali būti kasamos nuo liepos pradžios iki vidurio (apytiksliai). Siauresnis priminimas prie bendros kasimo užduoties."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC, Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės: Bulvės, 2-as leidimas, 2024",
+        "url": "https://www.lammc.lt/data/public/uploads/2025/12/2025_ikok_bulves_maketas.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "potato.haulm.maincrop",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["maincrop"]
+      },
+      "window": {
+        "from": "08-25",
+        "to": "09-15"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Cut maincrop potato haulm before lifting",
+        "lt": "Vėlyvųjų bulvių lapijos nukirtimas prieš kasimą"
+      },
+      "reason": {
+        "en": "Green haulm of late varieties is cut 7-10 days before digging; browned haulm 2-3 days before. This helps the skins set and lowers the chance of blight reaching tubers (LAMMC IKOK guide for potatoes). Window is approximate: late varieties take 110-130 days or more.",
+        "lt": "Vėlyvųjų veislių žalia lapija nukertama likus 7-10 dienų iki kasimo, parudavusi - likus 2-3 dienoms. Taip gumbų odelė sutvirtėja, mažėja maro sukėlėjo patekimo ant gumbų rizika (LAMMC IKOK gairės bulvėms). Langas apytikslis: vėlyvosioms veislėms reikia 110-130 dienų ar daugiau."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC, Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės: Bulvės, 2-as leidimas, 2024",
+        "url": "https://www.lammc.lt/data/public/uploads/2025/12/2025_ikok_bulves_maketas.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "potato.lift.maincrop",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["maincrop"]
+      },
+      "window": {
+        "from": "09-05",
+        "to": "09-30"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Lift maincrop potatoes in warm weather",
+        "lt": "Vėlyvųjų bulvių kasimas šiltu oru"
+      },
+      "reason": {
+        "en": "Lift in warm weather (above 12 degrees C), because cold tubers are very prone to damage; skin firmness and easy separation from the stolons show maturity (LAMMC IKOK guide for potatoes). Approximate window for late varieties planted in late April to early May; narrower reminder on top of the general digging task.",
+        "lt": "Kaskite šiltu oru (virš 12 laipsnių), nes šalti gumbai labai lengvai pažeidžiami; brandą rodo lupenos tvirtumas ir lengvas gumbų atsiskyrimas nuo stolonų (LAMMC IKOK gairės bulvėms). Langas apytikslis vėlyvosioms veislėms, pasodintoms balandžio pabaigoje - gegužės pradžioje; siauresnis priminimas prie bendros kasimo užduoties."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC, Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės: Bulvės, 2-as leidimas, 2024",
+        "url": "https://www.lammc.lt/data/public/uploads/2025/12/2025_ikok_bulves_maketas.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "potato.store.maincrop",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["maincrop"]
+      },
+      "window": {
+        "from": "09-10",
+        "to": "10-15"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Store potatoes cool",
+        "lt": "Bulvių sandėliavimas vėsiai"
+      },
+      "reason": {
+        "en": "Potatoes keep best in winter at about 2-4 degrees C (Visuotinė lietuvių enciklopedija). Approximate window right after lifting.",
+        "lt": "Žiemą bulvės geriausiai laikosi apie 2-4 laipsnių temperatūroje (Visuotinė lietuvių enciklopedija). Langas apytikslis, iškart po kasimo."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "Visuotinė lietuvių enciklopedija: Bulvės",
+        "url": "https://www.vle.lt/straipsnis/bulves/",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    }
+  ]
+}

@@ -13,7 +13,7 @@
  * - all dates are date-only: `yyyy-MM-dd` for real dates, `MM-DD` for the
  *   yearly windows of a rule.
  */
-import { z } from "zod";
+import * as z from "zod";
 import type { TaskType as DbTaskType } from "@/db/schema";
 import { isValidRule } from "@/lib/recurrence";
 
@@ -72,6 +72,7 @@ export const CARE_SPECIES = [
   "tomato",
   "cucumber",
   "potato",
+  "carrot",
 ] as const;
 
 export const DEFAULT_REGION = "LT-central";
@@ -651,6 +652,7 @@ export const SKIP_REASONS = [
   "age-unknown",
   "region-mismatch",
   "window-passed",
+  "shift-out-of-year",
   "already-planned",
 ] as const;
 export const skippedItemSchema = z.strictObject({

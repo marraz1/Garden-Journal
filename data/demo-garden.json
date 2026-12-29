@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "location": { "name": "Vilnius", "region": "LT-central" },
+  "beds": [
+    {
+      "id": "bed-orchard",
+      "name": { "en": "Orchard row", "lt": "Sodo eilė" },
+      "sun": "full",
+      "soil": "loam",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 3
+    },
+    {
+      "id": "bed-berries",
+      "name": { "en": "Berry patch", "lt": "Uogynas" },
+      "sun": "full",
+      "soil": "sandy",
+      "x": 0,
+      "y": 4,
+      "w": 8,
+      "h": 4
+    },
+    {
+      "id": "bed-veg-a",
+      "name": { "en": "Vegetable bed A", "lt": "Daržo lysvė A" },
+      "sun": "full",
+      "soil": "loam",
+      "x": 9,
+      "y": 4,
+      "w": 4,
+      "h": 4
+    },
+    {
+      "id": "bed-veg-b",
+      "name": { "en": "Vegetable bed B", "lt": "Daržo lysvė B" },
+      "sun": "partial",
+      "soil": "loam",
+      "x": 14,
+      "y": 4,
+      "w": 4,
+      "h": 4
+    },
+    {
+      "id": "bed-greenhouse",
+      "name": { "en": "Greenhouse", "lt": "Šiltnamis" },
+      "sun": "full",
+      "soil": "loam",
+      "x": 14,
+      "y": 0,
+      "w": 4,
+      "h": 3
+    }
+  ],
+  "plants": [
+    {
+      "id": "plant-apple-melba",
+      "species": "apple",
+      "variety": "Melba",
+      "ageYears": 8,
+      "bedId": "bed-orchard"
+    },
+    {
+      "id": "plant-apple-auksis",
+      "species": "apple",
+      "variety": "Auksis",
+      "ageYears": 6,
+      "bedId": "bed-orchard"
+    },
+    {
+      "id": "plant-apple-lobo",
+      "species": "apple",
+      "variety": "Lobo",
+      "ageYears": 3,
+      "bedId": "bed-orchard"
+    },
+    {
+      "id": "plant-pear-conference",
+      "species": "pear",
+      "variety": "Conference",
+      "ageYears": 5,
+      "bedId": "bed-orchard"
+    },
+    {
+      "id": "plant-plum",
+      "species": "plum",
+      "variety": "Ontario",
+      "ageYears": 7,
+      "bedId": "bed-orchard"
+    },
+    {
+      "id": "plant-cherry",
+      "species": "cherry",
+      "variety": "Vladimirskaja",
+      "ageYears": 9,
+      "bedId": "bed-orchard"
+    },
+    {
+      "id": "plant-red-currant",
+      "species": "red-currant",
+      "variety": "Jonkheer van Tets",
+      "ageYears": 4,
+      "bedId": "bed-berries",
+      "quantity": 2
+    },
+    {
+      "id": "plant-black-currant",
+      "species": "black-currant",
+      "variety": "Ben Lomond",
+      "ageYears": 4,
+      "bedId": "bed-berries",
+      "quantity": 2
+    },
+    {
+      "id": "plant-gooseberry",
+      "species": "gooseberry",
+      "variety": "Hinnonmaki Red",
+      "ageYears": 5,
+      "bedId": "bed-berries"
+    },
+    {
+      "id": "plant-raspberry",
+      "species": "raspberry",
+      "variety": "Polka",
+      "ageYears": 2,
+      "bedId": "bed-berries",
+      "quantity": 6
+    },
+    {
+      "id": "plant-strawberry",
+      "species": "strawberry",
+      "variety": "Honeoye",
+      "ageYears": 1,
+      "bedId": "bed-veg-b",
+      "quantity": 12
+    },
+    {
+      "id": "plant-tomato",
+      "species": "tomato",
+      "variety": "Dručiai",
+      "ageYears": 0,
+      "bedId": "bed-greenhouse",
+      "quantity": 6
+    },
+    {
+      "id": "plant-cucumber",
+      "species": "cucumber",
+      "variety": "Delikatess",
+      "ageYears": 0,
+      "bedId": "bed-greenhouse",
+      "quantity": 4
+    },
+    {
+      "id": "plant-potato",
+      "species": "potato",
+      "variety": "Goda",
+      "ageYears": 0,
+      "bedId": "bed-veg-a",
+      "quantity": 20
+    }
+  ],
+  "tasks": [
+    {
+      "id": "seed-prune-melba",
+      "title": { "en": "Prune the Melba apple", "lt": "Apkarpyti Melba obelį" },
+      "notes": { "en": "Thin crossing branches.", "lt": "Išretinti susikertančias šakas." },
+      "type": "pruning",
+      "dueOffsetDays": -21,
+      "status": "done",
+      "plantId": "plant-apple-melba"
+    },
+    {
+      "id": "seed-weed-berries",
+      "title": { "en": "Weed the berry patch", "lt": "Išravėti uogyną" },
+      "type": "weeding",
+      "dueOffsetDays": -9,
+      "status": "done",
+      "bedId": "bed-berries"
+    },
+    {
+      "id": "seed-water-tomato",
+      "title": { "en": "Water the tomatoes", "lt": "Palaistyti pomidorus" },
+      "type": "watering",
+      "dueOffsetDays": -3,
+      "status": "open",
+      "plantId": "plant-tomato"
+    },
+    {
+      "id": "seed-feed-raspberry",
+      "title": { "en": "Feed the raspberries", "lt": "Patręšti avietes" },
+      "type": "fertilizing",
+      "dueOffsetDays": -6,
+      "status": "open",
+      "plantId": "plant-raspberry"
+    },
+    {
+      "id": "seed-water-cucumber",
+      "title": { "en": "Water the cucumbers", "lt": "Palaistyti agurkus" },
+      "type": "watering",
+      "dueOffsetDays": 2,
+      "status": "open",
+      "plantId": "plant-cucumber",
+      "recurrence": { "freq": "weekly", "interval": 1 },
+      "recurrenceEndsOffsetDays": 120,
+      "seriesId": "series-water-cucumber"
+    },
+    {
+      "id": "seed-check-orchard",
+      "title": { "en": "Inspect the orchard for pests", "lt": "Apžiūrėti sodą dėl kenkėjų" },
+      "type": "other",
+      "dueOffsetDays": 14,
+      "status": "open",
+      "bedId": "bed-orchard",
+      "recurrence": { "freq": "monthly", "interval": 12 },
+      "seriesId": "series-check-orchard"
+    },
+    {
+      "id": "seed-harvest-potato",
+      "title": { "en": "Dig the potatoes", "lt": "Iškasti bulves" },
+      "type": "harvest",
+      "dueOffsetDays": 30,
+      "status": "open",
+      "plantId": "plant-potato"
+    },
+    {
+      "id": "seed-plant-strawberry",
+      "title": { "en": "Replant strawberry runners", "lt": "Persodinti braškių ūselius" },
+      "type": "planting",
+      "dueOffsetDays": 5,
+      "status": "open",
+      "plantId": "plant-strawberry"
+    }
+  ]
+}

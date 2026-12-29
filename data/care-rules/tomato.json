@@ -1,0 +1,329 @@
+{
+  "$schema": "./rules.schema.json",
+  "schemaVersion": 1,
+  "species": "tomato",
+  "names": {
+    "en": "Tomato",
+    "lt": "Pomidoras"
+  },
+  "latin": "Solanum lycopersicum",
+  "catalogName": "Pomidorai",
+  "varietyGroups": [
+    {
+      "id": "determinate",
+      "label": {
+        "en": "Determinate (bush) varieties",
+        "lt": "Determinantinės (krūminės) veislės"
+      }
+    },
+    {
+      "id": "indeterminate",
+      "label": {
+        "en": "Indeterminate (cordon) varieties",
+        "lt": "Neribotai augančios (aukštaūgės) veislės"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "tomato.sow.indoors",
+      "taskType": "sowing",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "03-25",
+        "to": "04-05"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Sow tomato seed indoors",
+        "lt": "Pomidorų sėklų sėja namuose"
+      },
+      "reason": {
+        "en": "RHS (UK) gives late March to early April for tomatoes grown outdoors. The window is kept narrow so seedlings are not ready before it is safe to plant out. Approximate. UK guidance, adapted for Lithuania.",
+        "lt": "RHS (UK) nurodo lauke auginamų pomidorų sėją kovo pabaigoje - balandžio pradžioje. Langas siauras, kad daigai neperaugtų iki saugaus sodinimo. Apytiksliai. Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow tomatoes",
+        "url": "https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "tomato.harden-off",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "05-15",
+        "to": "05-31"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Harden off tomato seedlings",
+        "lt": "Pomidorų daigų grūdinimas"
+      },
+      "reason": {
+        "en": "Tomatoes are tender, so seedlings are acclimatised to outdoor conditions gradually before planting out (RHS (UK)). The window is an approximate lead-in to the planting-out window. UK guidance, adapted for Lithuania.",
+        "lt": "Pomidorai jautrūs šalčiui, todėl prieš sodinimą daigai palaipsniui pratinami prie lauko sąlygų (RHS (UK)). Langas apytiksliai yra pasiruošimas prieš sodinimą į lauką. Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow tomatoes",
+        "url": "https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "tomato.plant-out",
+      "taskType": "planting",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "05-25",
+        "to": "06-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Plant tomatoes out after frost",
+        "lt": "Pomidorų daigų sodinimas į lauką po šalnų"
+      },
+      "reason": {
+        "en": "Seedlings about 20-30 cm tall are planted out in late May to early June (Visuotinė lietuvių enciklopedija). The window is shifted with the garden's spring offset and should only be used once frost risk has passed.",
+        "lt": "Maždaug 20-30 cm aukščio daigai sodinami gegužės pabaigoje - birželio pradžioje (Visuotinė lietuvių enciklopedija). Langas keičiasi pagal sodo pavasario poslinkį; sodinti reikia tik praėjus šalnų pavojui."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "Visuotinė lietuvių enciklopedija: Pomidorai",
+        "url": "https://www.vle.lt/straipsnis/pomidorai/",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "tomato.support.indeterminate",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["indeterminate"]
+      },
+      "window": {
+        "from": "05-25",
+        "to": "06-15"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Tie tall tomatoes to a support",
+        "lt": "Aukštaūgių pomidorų pririšimas prie atramos"
+      },
+      "reason": {
+        "en": "Indeterminate (cordon) tomatoes grow tall and need a tall stake or string, tied in as the stem grows (RHS (UK)). Set the support at planting; the window follows the planting-out window. UK guidance, adapted for Lithuania.",
+        "lt": "Neribotai augantiems (aukštaūgiams) pomidorams reikia aukštos atramos ar virvelės, prie kurios stiebas rišamas augant (RHS (UK)). Atramą geriausia įrengti sodinant; langas seka sodinimo langą. Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow tomatoes",
+        "url": "https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "tomato.support.determinate",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["determinate"]
+      },
+      "window": {
+        "from": "05-25",
+        "to": "06-30"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Give bush tomatoes short supports",
+        "lt": "Krūminių pomidorų trumpos atramos"
+      },
+      "reason": {
+        "en": "Determinate (bush) tomatoes are compact; their side shoots are left in place and only short canes are needed for heavy crops (RHS (UK)). Differs from tall varieties, which need tall supports and side-shoot removal. UK guidance, adapted for Lithuania.",
+        "lt": "Determinantiniai (krūminiai) pomidorai kompaktiški: šoniniai ūgliai paliekami, sunkiam derliui pakanka trumpų kuoliukų (RHS (UK)). Skiriasi nuo aukštaūgių, kuriems reikia aukštų atramų ir ūglių šalinimo. Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow tomatoes",
+        "url": "https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "tomato.pinch.sideshoots",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["indeterminate"]
+      },
+      "window": {
+        "from": "06-15",
+        "to": "08-31"
+      },
+      "recurrence": {
+        "freq": "weekly",
+        "interval": 1
+      },
+      "title": {
+        "en": "Pinch out tomato side shoots",
+        "lt": "Pomidorų šoninių ūglių (pasynių) šalinimas"
+      },
+      "reason": {
+        "en": "Only indeterminate (cordon) tomatoes need side shoots pinched out, checked regularly with watering, so the plant stays on one main stem (RHS (UK)). Bush varieties keep theirs. Window is approximate: from a few weeks after planting out to the end of August. UK guidance, adapted for Lithuania.",
+        "lt": "Šoninius ūglius (pasynius) reikia šalinti tik neribotai augančioms (aukštaūgėms) veislėms, tikrinant reguliariai kartu su laistymu, kad augalas augtų viena stiebu (RHS (UK)). Krūminės veislės jų nešalinamos. Langas apytikslis: kelios savaitės po sodinimo iki rugpjūčio pabaigos. Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow tomatoes",
+        "url": "https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "tomato.water.even",
+      "taskType": "watering",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "06-15",
+        "to": "09-15"
+      },
+      "recurrence": {
+        "freq": "weekly",
+        "interval": 1
+      },
+      "title": {
+        "en": "Water tomatoes evenly",
+        "lt": "Tolygus pomidorų laistymas"
+      },
+      "reason": {
+        "en": "Keep soil evenly moist; uneven watering can cause fruit splitting and blossom end rot. (RHS (UK)). UK guidance, adapted for Lithuania.",
+        "lt": "Dirva turi būti tolygiai drėgna; netolygus laistymas gali sukelti vaisių skilinėjimą ir viršūninį puvinį. (RHS (UK)). Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow tomatoes",
+        "url": "https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "tomato.fertilize.fruiting",
+      "taskType": "fertilizing",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "07-01",
+        "to": "08-15"
+      },
+      "recurrence": {
+        "freq": "weekly",
+        "interval": 2
+      },
+      "title": {
+        "en": "Feed container tomatoes once fruit sets",
+        "lt": "Vazonuose augančių pomidorų tręšimas užsimezgus vaisiams"
+      },
+      "reason": {
+        "en": "Container tip: once the first fruits begin to swell, regular feeding with a potassium-rich organic fertiliser supports fruiting (RHS (UK)). Timing and purpose only. Window is approximate and starts later than first fruit set to stay conservative. UK guidance, adapted for Lithuania.",
+        "lt": "Patarimas vazonams: kai pradeda augti pirmieji vaisiai, reguliarus tręšimas kalio turinčia organine trąša padeda derėjimui (RHS (UK)). Tik laikas ir paskirtis. Langas apytikslis, pradedamas vėliau nei užsimezga vaisiai, laikantis atsargumo. Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow tomatoes",
+        "url": "https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "tomato.spray.blight",
+      "taskType": "spraying",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "07-10",
+        "to": "09-05"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Late blight prevention check for tomatoes",
+        "lt": "Pomidorų maro prevencijos patikra"
+      },
+      "reason": {
+        "en": "Timing and purpose only: late blight spreads in humid weather at moderate temperatures, and preventive measures come first; a treatment is considered only when there is a risk (LAMMC IKOK guide for greenhouse tomatoes). The LAMMC guide is written for greenhouse crops and gives no calendar, so the window is approximate (humid late summer).",
+        "lt": "Tik laikas ir paskirtis: pomidorų maras plinta drėgnu oru esant vidutinei temperatūrai; pirmiausia taikomos prevencinės priemonės, o apdorojimas svarstomas tik esant pavojui (LAMMC IKOK gairės šiltnamių pomidorams). LAMMC gairės skirtos šiltnamių augalams ir kalendoriaus nenurodo, todėl langas apytikslis (drėgna vėlyva vasara)."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC, Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės: Pomidorai šiltnamiuose",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/03/ikok_gaires_pomidorai.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": "label-notice"
+    },
+    {
+      "id": "tomato.harvest",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "08-01",
+        "to": "09-30"
+      },
+      "recurrence": {
+        "freq": "weekly",
+        "interval": 1
+      },
+      "title": {
+        "en": "Pick ripe tomatoes",
+        "lt": "Prinokusių pomidorų skynimas"
+      },
+      "reason": {
+        "en": "Fruit ripens from mid-summer; pick each tomato fully coloured, checking every few days (RHS (UK)). The plant catalog seed gives July-September; outdoor crops planted in early June ripen later, so the narrower August-September window is used. UK guidance, adapted for Lithuania.",
+        "lt": "Vaisiai nokti pradeda vidurvasarį; kiekvieną skinkite visiškai nusidažiusį, tikrindami kas kelias dienas (RHS (UK)). Augalų katalogas nurodo liepos-rugsėjo mėn.; lauke birželio pradžioje pasodinti pomidorai noksta vėliau, todėl naudojamas siauresnis rugpjūčio-rugsėjo langas. Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow tomatoes",
+        "url": "https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    }
+  ]
+}

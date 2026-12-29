@@ -147,3 +147,7 @@ Taken from spec section 9; the rows are the acceptance hints for epic E7.
 | `Port 8080 is in use` | Pass another `--port`; stop only the server you started. |
 | Page check fails on Linux with a sandbox error | See the Chrome section of the conformance README (AppArmor / `.deb` Chrome). |
 | `build_network.mjs`: `No runtime in ...` | Pass `--runtime public/agent/runtime`. |
+
+## P4 `page.asks` needs a non-empty plan (AW-24)
+
+The check passes the `planVersion` from an earlier preview to `website_apply_care_plan`. When the preview is empty (nothing due in the plan window) the page refuses with "nothing to add" and opens no dialog, so the check reports INFO ("saw nothing either way"), not FAIL. With the default window that is the case from about November to December; from 1 January 2027 plans are non-empty and P4 is PASS. To test it earlier, serve a throwaway copy of `public/agent/` whose `page.js` has the date pinned (change the `new Date` default of the Vilnius-today helper to a spring date), run the check with `--local-site --scripted-only` against it, and delete the copy. Never commit the pinned copy.
