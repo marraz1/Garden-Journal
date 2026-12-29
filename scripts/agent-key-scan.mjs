@@ -28,9 +28,30 @@ export const SCAN_ROOTS = [
 /** Files whose string literals are joined before scanning (a key can be split with +). */
 const CODE_EXT = new Set([".js", ".mjs", ".ts", ".html"]);
 
-/** A NUL byte in the first 8 kB marks a binary file, which is skipped. */
-export function isBinary(buf) {
-  return buf.subarray(0, 8000).includes(0);
+const BINARY_EXT = new Set([
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".ico",
+  ".woff",
+  ".woff2",
+  ".ttf",
+  ".otf",
+  ".wasm",
+  ".zip",
+  ".gz",
+  ".pdf",
+]);
+
+/** Binary: a known binary extension, or more than 10% NUL bytes in the first 8 kB. A stray NUL in text is scanned. */
+export function isBinary(buf, ext = "") {
+  if (BINARY_EXT.has(ext.toLowerCase())) return true;
+  const head = buf.subarray(0, 8000);
+  if (head.length === 0) return false;
+  let nul = 0;
+  for (const b of head) if (b === 0) nul += 1;
+  return nul / head.length > 0.1;
 }
 
 /** "sk-aaa" + "bbb" -> "sk-aaabbb", repeated until nothing joins. */
@@ -60,17 +81,22 @@ export const EXTRA_PATTERNS = [
     // No entropy test: hex, UUID-like, lowercase-only and letters-only values all count.
     name: "key-like assignment",
     pattern:
-      /(?:api[_-]?key|apikey|access[_-]?token|secret|token|passw(?:or)?d|\bkey|\bk)["']?\s*[:=]\s*["'`]?[A-Za-z0-9_\-+/=]{20,}/gi,
+      /(?:api[_-]?key|access[_-]?token|secret|token|passw(?:or)?d|pwd|credential|authorization|auth|bearer|sig(?:nature)?|key|\bk)["']?\s*[:=]\s*["'`]?(?:Bearer\s+)?[A-Za-z0-9_\-+/=]{20,}/gi,
+  },
+  {
+    name: "key setter or header literal",
+    pattern:
+      /(?:\bset\w*(?:key|token|secret)\(\s*|\.(?:set|append|setHeader)\(\s*["'`](?:authorization|x-api-key|api-key)["'`]\s*,\s*)["'`](?:Bearer\s+)?[A-Za-z0-9_\-+/=]{20,}/gi,
   },
   {
     name: "key-like URL parameter",
     pattern:
-      /[?&;](?:api[_-]?key|apikey|access[_-]?token|token|secret|key|k)=[A-Za-z0-9_\-./+=%]{20,}/gi,
+      /[?&;](?:api[_-]?key|apikey|access[_-]?token|token|secret|key|k|auth|authorization|sig|signature|credential|password|pwd|bearer)=[A-Za-z0-9_\-./+=%]{20,}/gi,
   },
   {
     name: "UUID assigned to a key-like name",
     pattern:
-      /(?:key|token|secret|passw(?:or)?d)["']?\s*[:=]\s*["'`]?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
+      /(?:key|token|secret|passw(?:or)?d|pwd|credential|auth|sig(?:nature)?)["']?\s*[:=]\s*["'`]?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
   },
   { name: "64-character hex string", pattern: /(?<![0-9A-Za-z])[0-9a-fA-F]{64}(?![0-9A-Za-z])/g },
 ];
@@ -79,7 +105,14 @@ export const EXTRA_PATTERNS = [
  * Current files that legitimately match a rule. Exact path and exact matched text only,
  * each with the reason. Add nothing here without checking the string is not a key.
  */
-export const ALLOWED_MATCHES = [];
+export const ALLOWED_MATCHES = [
+  {
+    file: "public/agent/runtime/byok.js",
+    text: ["KEY", ' = "nsweb-byok-profiles-v1'].join(""), // split so this file does not match itself
+    reason:
+      "STORE_KEY: the localStorage item name the runtime keeps its profiles under, not a secret.",
+  },
+];
 
 const ENTROPY_MIN_BITS = 4.2;
 
@@ -147,7 +180,7 @@ export function scanRepo(base = root) {
   for (const rel of SCAN_ROOTS) {
     for (const file of walk(path.join(base, rel))) {
       const buf = readFileSync(file);
-      if (isBinary(buf)) continue;
+      if (isBinary(buf, path.extname(file))) continue;
       const text = buf.toString("utf8");
       scanned += 1;
       // Fixtures in tests may look random; they still get every prefix pattern.

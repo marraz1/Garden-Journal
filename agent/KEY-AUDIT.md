@@ -7,8 +7,7 @@ loopback stub provider (`127.0.0.1`), the stand-in key `test-not-a-key`, no real
 ## AC1. Scan of the bundle and every published file
 
 - Script: `scripts/agent-key-scan.mjs` (run with `npm run agent:scan`; also the last step of `npm run agent:check`,
-  so CI's `agent` and `verify` jobs run it). It reads every non-binary file (a NUL byte in the first 8 kB marks a binary,
-  which is skipped; no extension list) under all of `public/` (page bundle, runtime, data, manifest, network,
+  so CI's `agent` and `verify` jobs run it). It reads every non-binary file (binary = a known binary extension such as png, jpg, woff2, wasm, zip, gz, pdf, or more than 10% NUL bytes in the first 8 kB; a text file with a stray NUL is still scanned; no extension allow-list) under all of `public/` (page bundle, runtime, data, manifest, network,
   bridge), `agent/src`, `agent/tests`, the HOCON and manifest sources, `scripts`, `src/lib/care` and
   `data/care-rules`: 150 files.
 - Patterns: the vendored checker's own `SecretScan.PATTERNS` (Anthropic, OpenRouter `sk-or-v1-`, OpenAI `sk-`, Google
@@ -20,8 +19,10 @@ loopback stub provider (`127.0.0.1`), the stand-in key `test-not-a-key`, no real
   32+ character tokens at 4.2 bits or more (hex, letters-only words, lowercase kebab/snake ids and URL paths are
   skipped by it). In `.js`, `.mjs`, `.ts` and `.html` files, adjacent string literals joined with `+` are
   concatenated before scanning, so a key split in two is still found.
-- Allow-list: the exact string `test-not-a-key` (`ALLOWED_LITERALS`), and `ALLOWED_MATCHES` (exact path plus exact text, with a reason; currently empty: no current file needed it). A real-looking key that merely contains
+- Allow-list: the exact string `test-not-a-key` (`ALLOWED_LITERALS`), and `ALLOWED_MATCHES` (exact path plus exact text, with a reason; one entry: the runtime's `STORE_KEY` localStorage item name in `public/agent/runtime/byok.js`, which is a name, not a secret). A real-looking key that merely contains
   it is still caught (pinned by a test).
+- Names are matched case-insensitively anywhere in an identifier, so `routerKey`, `secretKey`, `providerKey`, `myKey`, `otariKey`, `credential`, `auth`, `authorization`, `pwd`, `passwd`, `bearer`, `sig` and `signature` count; also `setKey("...")`-style setters, `.set("authorization" | "x-api-key", "...")` and `?auth=`, `?sig=`, `?signature=` URL parameters.
+- Known residual gaps (not covered, by decision): a key built with `join()`, a template literal or bracket access (`o["key"] = ...`), and a bare value with no key-like name and no known prefix (only the entropy check and the 64-hex rule see those).
 - Result: 0 findings. Test `agent/tests/key-scan.test.mjs` pins the clean scan, positive controls for each key shape
   (fake keys are built at run time, so the test file itself holds no key-shaped literal), masked output, the
   allow-list, and no false positives on hashes, URLs, ids and `Bearer ${key}` templates.

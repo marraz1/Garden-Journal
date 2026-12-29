@@ -36,6 +36,27 @@ const FAKES = {
   urlParamK: "/p?a=1&k=" + hex(24),
   urlParamAccessToken: "?access_token=" + hex(30),
   uuidKey: 'apiKey: "' + uuid() + '"',
+  // R1/R2: camelCase and other names, setters, headers, auth/sig parameters.
+  camelRouterKey: 'routerKey = "' + lower(24) + '"',
+  camelSecretKey: 'const secretKey = "' + hex(32) + '"',
+  camelProviderKey: "providerKey: '" + lower(22) + "'",
+  camelMyKey: 'myKey="' + lower(20) + '"',
+  camelOtariKey: 'otariKey: "' + hex(40) + '"',
+  credential: 'credential: "' + lower(24) + '"',
+  authorization: 'authorization: "' + lower(24) + '"',
+  auth: 'auth = "' + lower(24) + '"',
+  pwd: 'pwd: "' + lower(24) + '"',
+  passwd: 'passwd = "' + lower(24) + '"',
+  bearerName: 'bearer: "' + lower(24) + '"',
+  signature: 'signature: "' + hex(40) + '"',
+  sig: 'sig = "' + hex(32) + '"',
+  setKeyCall: 'client.setKey("' + lower(24) + '")',
+  setApiKeyCall: 'setApiKey("' + lower(24) + '")',
+  headerSet: 'headers.set("authorization", "Bearer ' + lower(24) + '")',
+  headerSetXApi: "h.set('x-api-key', '" + lower(24) + "')",
+  urlAuth: "/x?auth=" + hex(30),
+  urlSig: "/x?a=1&sig=" + hex(30),
+  urlSignature: "/x?signature=" + hex(30),
   hex64: "digest " + hex(64),
   entropy: "x=" + "q8Zr2Lm9Xv4Tn7Bc1Wd6Ys3Kh5Gf0JpA",
 };
@@ -48,7 +69,7 @@ test("no key-like string in any published file, bundle, agent source or tests", 
 
 test("scanner catches each key shape (positive controls)", () => {
   for (const [name, text] of Object.entries(FAKES)) {
-    assert.ok(scanText(text).length > 0, `${name} not detected`);
+    assert.ok(scanText(text, { entropy: name === "entropy" }).length > 0, `${name} not detected`);
   }
 });
 
@@ -63,9 +84,16 @@ test("a key split into adjacent string literals is joined (D3)", () => {
   assert.ok(scanText('x("sk-" + "' + tail(32) + '")', { code: true }).length > 0);
 });
 
-test("binary files (NUL byte) are skipped", () => {
-  assert.equal(isBinary(Buffer.from([0x89, 0x50, 0, 1])), true);
-  assert.equal(isBinary(Buffer.from("plain text")), false);
+test("binary detection: known extension or mostly NUL; a stray NUL in text is scanned (R5)", () => {
+  assert.equal(isBinary(Buffer.from("text"), ".png"), true);
+  assert.equal(isBinary(Buffer.from("text"), ".WOFF2"), true);
+  assert.equal(isBinary(Buffer.alloc(100), ".js"), true);
+  assert.equal(
+    isBinary(Buffer.concat([Buffer.from("const a = 1;"), Buffer.from([0])]), ".js"),
+    false,
+  );
+  assert.equal(isBinary(Buffer.from("plain text"), ".txt"), false);
+  assert.equal(isBinary(Buffer.alloc(0), ".js"), false);
 });
 
 test("scanner reports masked values only", () => {
