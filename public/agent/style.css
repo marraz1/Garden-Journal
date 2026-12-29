@@ -293,6 +293,29 @@ main {
   --ns-panelbg: var(--card);
   --ns-msgbg: var(--secondary);
   --ns-muted: var(--muted-foreground);
+  --ns-focus: var(--ns-primary);
+}
+
+/* Dark mode (AW-56 QA D1): the runtime colours links and the focus ring with --ns-primary, which
+   stays the dark sage so white text on filled buttons keeps its contrast. On the dark panel that
+   sage is about 2.6:1, so links, the warning hint and the focus ring take the lighter theme
+   tokens instead (measured by agent/tests/contrast.test.mjs and in a browser). */
+@media (prefers-color-scheme: dark) {
+  #agent-app {
+    --ns-focus: var(--primary);
+  }
+
+  #agent-app :is(.ns-key-help > a, .ns-key-providers a, .ns-openrouter-key a, .ns-otari-key a) {
+    color: var(--primary);
+  }
+
+  #agent-app .ns-key-providers a {
+    border-color: var(--primary);
+  }
+
+  #agent-app .ns-hint.warn {
+    color: var(--harvest);
+  }
 }
 
 .assistant-panels {
@@ -931,6 +954,33 @@ body > dialog h2 {
 
 .assistant-models p:last-child {
   margin-bottom: 0.5rem;
+}
+
+/* ---- Chat form: Cancel for a running turn (AW-56) ----
+   The runtime styles every inputbar button as a filled primary button; Cancel is the quiet
+   one, outlined, so it is not mistaken for Send. */
+#agent-app .assistant-cancel {
+  background: transparent;
+  color: var(--ns-fg);
+  border: 1px solid var(--ns-border);
+}
+
+#agent-app .assistant-cancel:hover {
+  background: var(--ns-msgbg);
+}
+
+#agent-app .assistant-cancel[hidden] {
+  display: none;
+}
+
+/* The runtime paints each agent card white; in dark mode its light text would vanish on it. */
+#agent-app .ns-anode {
+  background: var(--ns-panelbg);
+}
+
+#agent-app :is(button, input, summary, select, a):focus-visible {
+  outline: 2px solid var(--ns-focus);
+  outline-offset: 2px;
 }
 
 /* ---- "How it works" drawer (AW-34): a native modal dialog shaped as a side sheet ---- */
