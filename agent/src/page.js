@@ -32,7 +32,7 @@ export function createApp(data, options = {}) {
   });
   // A garden saved in another language must follow the visitor's language from the first preview.
   state.setLocale(options.locale ?? getLocale());
-  return { state, page: createGardenPage({ state, rules, varieties }) };
+  return { state, page: createGardenPage({ state, rules, varieties }), rules };
 }
 
 /** Fetch the data files next to this module. */
@@ -54,6 +54,8 @@ export async function loadData(baseUrl = import.meta.url, fetchImpl = globalThis
 export const App = {
   page: null,
   state: null,
+  /** The parsed care rules; the garden view reads species names and variety group labels. */
+  rules: null,
   error: null,
   /**
    * Switch the visitor's language: the UI copy and the language of new plans and previews.
@@ -75,6 +77,7 @@ if (typeof window !== "undefined") {
     const built = createApp(await loadData());
     App.state = built.state;
     App.page = built.page;
+    App.rules = built.rules;
   } catch (error) {
     App.error = error instanceof Error ? error.message : String(error);
     console.error("Garden data failed to load", error);

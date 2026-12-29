@@ -58,7 +58,12 @@ export function render() {
   today.textContent = formatDate(view.today);
   today.setAttribute("datetime", view.today);
   renderNotice(view);
-  renderGarden($("#garden-region"), view, t);
+  renderGarden($("#garden-region"), view, t, {
+    page: App.page,
+    rules: App.rules,
+    locale: getLocale(),
+    formatDate,
+  });
   renderTasks($("#tasks-region"), view, t);
 }
 

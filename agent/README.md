@@ -57,6 +57,8 @@ See [CONFORMANCE.md](CONFORMANCE.md) for the Stage 1 check: commands, check-code
 - The confirmation dialog is a native modal `<dialog>`: inert page behind it, Escape declines, named by its heading. It lists what `App.page.reviewApplyCarePlan` says will be written; refusals (stale plan, unknown plan, nothing new to add) open no dialog and reach the agent as the tool's error.
 - Deliberate deviation from spec 6.5: the front agent (`garden_assistant`) also holds `website_preview_care_plan`, not only `care_planner`. Reason: the apply action's description tells the model to preview in the same turn, which the front agent could not do, and the Stage 1 `page.asks` check only sees a dialog when it can pass a real `planVersion` taken from an earlier tool result. The planner still builds and explains plans; the front agent re-previews before applying. `src/lib/agent-network.test.ts` pins the new tool list. The `page.asks` check needs a non-empty plan: see [CONFORMANCE.md](CONFORMANCE.md).
 
+- Garden region (AW-30): `regions/garden.js` draws bed cards with plant chips and a per-plant detail (facts, variety group, upcoming tasks). The shell passes `{page, rules, locale, formatDate}` as a 4th argument (`App.rules` is the schema-parsed rule set); without them it falls back to ids and hides the group, so it never depends on the assistant mounting. CSS classes and i18n keys are prefixed `garden-` / `garden.`.
+
 ## Vendored code rules
 
 - Never edit `public/agent/runtime/` or `agent/vendor/`. `.gitattributes` disables EOL conversion for them;
