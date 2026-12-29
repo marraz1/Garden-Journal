@@ -121,7 +121,29 @@ and per-cultivar articles). The JSON schema is strict, so notes live here.
   `Antonovka obyknovennaja`, `Antaninis` (for `Paprastasis antaninis`, whose
   autumn group is VLE-verified), `Clapp's Favourite` (for `Kliapo mėgstamoji`)
   and `Konferencija` (`Konferencinė` is the VLE form of `Conference`).
-- Raspberry, strawberry, tomato and potato groups wait for AW-12/13.
+- **Raspberry** (AW-14b): LAMMC IKOK guide for raspberries, tables 6 (cultivars
+  fruiting on two-year canes: Canby, Benefis, Glen Ample, Norna -> `summer`) and
+  7 (remontant cultivars: Pokusa, Polana, Polesie, Polka -> `autumn`). LAMMC
+  "Sodo augalų veislės" 2024 lists the raspberry Mistika (picking July) without
+  a fruiting type, so it is left out.
+- **Potato**: VLE "Bulvės" (2024 national variety list, ripening classes).
+  Very early and early (VB Venta, Carlita, Goda, Lady Claire) -> `early`; late
+  and very late (Rodeo, VB Aista) -> `maincrop`. Medium-early (Lady Rosetta, VB
+  Meda) is deliberately unmapped: the rule file defines `early` as 65-90 days and
+  `maincrop` as 110-130+ days, so 90-110 days fits neither.
+- **Tomato**: VLE articles "Pomidorai", "Aušriai", "Vytėnų didieji", "Ryčiai"
+  (determinate: Slapukai BS, Viltis, Jurgiai, Balčiai, Aušriai, Vytėnų didieji,
+  Ryčiai; indeterminate: Dručiai, Rutuliai, Skariai, Milžinai, Arvaisa,
+  Sveikutis BS). Svara and Laukiai are left out (no determinate/indeterminate
+  statement).
+- **Strawberry**: no LAMMC or VLE page states the fruiting type. `everbearing`
+  (Favori, Murano) comes from two Lithuanian nursery guides (manoaugalas.lt,
+  floramore.lt) that list them as remontant. `june-bearing` (Honeoye, Elkat,
+  Elsanta, Polka) is **inferred**: both guides place them in single-season
+  ripening classes and not in the remontant list. Day-neutral cultivars (Evie 2,
+  San Andreas, Selva) and the alpine strawberry Elina are not mapped.
+- **Aliases**: none added for these species; no source gives alternative names.
+  Hybrid markers (H) in VLE names are dropped.
 
 ## Design decisions the next stories rely on
 

@@ -57,6 +57,26 @@ describe("data/varieties.json", () => {
     }
   });
 
+  it("covers the AW-14b berry and vegetable mappings (counts per species and group)", () => {
+    const n = (species: string, group: string) =>
+      varieties.varieties.filter((v) => v.species === species && v.group === group).length;
+    expect([n("raspberry", "summer"), n("raspberry", "autumn")]).toEqual([4, 4]);
+    expect([n("strawberry", "june-bearing"), n("strawberry", "everbearing")]).toEqual([4, 2]);
+    expect([n("tomato", "determinate"), n("tomato", "indeterminate")]).toEqual([7, 6]);
+    expect([n("potato", "early"), n("potato", "maincrop")]).toEqual([4, 2]);
+  });
+
+  it("declares every mapped group in the species rule file (all four species present)", () => {
+    for (const species of ["raspberry", "strawberry", "tomato", "potato"]) {
+      const file = ruleSet.find((f) => f.species === species);
+      expect(file, species).toBeDefined();
+      const ids = new Set(file?.varietyGroups.map((g) => g.id));
+      const used = varieties.varieties.filter((v) => v.species === species);
+      expect(used.length, species).toBeGreaterThan(0);
+      for (const v of used) expect(ids.has(v.group), `${species}:${v.name}`).toBe(true);
+    }
+  });
+
   it("uses only groups that exist in the species rule files that are present", () => {
     const present = new Set(ruleSet.map((f) => f.species));
     const scoped: VarietiesFile = {
@@ -100,6 +120,23 @@ describe("variety resolver on the real data", () => {
     expect(resolve("apple", null)).toBe(UNMAPPED);
     expect(resolve("pear", "Poema")).toBe(UNMAPPED);
     expect(resolve("plum", "Melba")).toBe(UNMAPPED);
+  });
+
+  it("resolves the berry and vegetable cultivars used by the demo garden", () => {
+    expect(resolve("tomato", "Slapukai BS")).toBe("determinate");
+    expect(resolve("tomato", "Dručiai")).toBe("indeterminate");
+    expect(resolve("tomato", "druciai")).toBe("indeterminate");
+    expect(resolve("potato", "VB Venta")).toBe("early");
+    expect(resolve("potato", "rodeo")).toBe("maincrop");
+    expect(resolve("raspberry", "Glen Ample")).toBe("summer");
+    expect(resolve("raspberry", "Polka")).toBe("autumn");
+    expect(resolve("strawberry", "Polka")).toBe("june-bearing");
+    expect(resolve("strawberry", "Murano")).toBe("everbearing");
+  });
+
+  it("keeps same-named cultivars of different species apart", () => {
+    expect(resolve("potato", "Polka")).toBe(UNMAPPED);
+    expect(resolve("tomato", "Venta")).toBe(UNMAPPED);
   });
 
   it("every name and alias resolves to its own entry's group", () => {
