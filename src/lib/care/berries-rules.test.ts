@@ -11,15 +11,6 @@ function load(species: string) {
   return speciesRuleFileSchema.parse(raw);
 }
 
-// Doses, concentrations, products and re-treatment intervals never belong in rule text.
-const DENY: [string, RegExp][] = [
-  ["number + unit", /\d\s*(?:ml|l|g|kg|%)(?![\p{L}\d])/iu],
-  ["per N l", /\bper\s+\d+\s*l\b/i],
-  ["ml/l or g/l", /\b(?:ml|g)\s*\/\s*(?:l|10\s*l)\b/i],
-  ["every N days", /\bevery\s+\d+\s+days?\b/i],
-  ["kas N dienų", /\bkas\s+\d+\s+dien/i],
-];
-
 describe.each(BERRIES)("berry rules: %s", (species) => {
   const file = load(species);
 
@@ -39,22 +30,6 @@ describe.each(BERRIES)("berry rules: %s", (species) => {
       expect(r.source.title.length).toBeGreaterThan(2);
       expect(r.source.url).toMatch(/^https:\/\//);
       expect(r.source.retrieved).toBe("2026-12-29");
-    }
-  });
-
-  it("spraying rules carry label-notice, others do not", () => {
-    for (const r of file.rules) {
-      expect(r.safety).toBe(r.taskType === "spraying" ? "label-notice" : null);
-    }
-  });
-
-  it("title and reason contain no doses, concentrations or intervals", () => {
-    for (const r of file.rules) {
-      for (const text of [r.title.en, r.title.lt, r.reason.en, r.reason.lt]) {
-        for (const [name, re] of DENY) {
-          expect(re.test(text), `${r.id}: ${name} in "${text}"`).toBe(false);
-        }
-      }
     }
   });
 

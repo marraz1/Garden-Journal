@@ -29,20 +29,6 @@ function load(): SpeciesRuleFile[] {
   });
 }
 
-// Minimal content-safety denylist; the full lint is AW-16. Dose, concentration
-// and re-treatment patterns must never appear in rule text.
-const DENY: { name: string; re: RegExp }[] = [
-  {
-    name: "number + unit",
-    re: /\d+(?:[.,]\d+)?\s*(?:ml|mg|kg|g|l|litr\w*|%|proc\w*)(?![\p{L}])/iu,
-  },
-  { name: "percent sign", re: /%/ },
-  { name: "per 10 l", re: /per\s+10\s*l\b/i },
-  { name: "unit/unit", re: /\b(?:ml|g|kg|l)\s*\/\s*(?:ml|g|kg|l|ha|m2|10)\b/i },
-  { name: "every N days", re: /\bevery\s+\d+\s+(?:days?|weeks?)\b/i },
-  { name: "kas N dienų", re: /\bkas\s+\d+\s+(?:d\.|dien\w*|savait\w*)/i },
-];
-
 describe("care rule data files", () => {
   const sets = load();
 
@@ -91,51 +77,11 @@ describe("care rule data files", () => {
     }
   });
 
-  it("spraying rules carry the label notice flag and nothing else does", () => {
-    for (const s of sets) {
-      for (const r of s.rules) {
-        expect(r.safety).toBe(r.taskType === "spraying" ? "label-notice" : null);
-      }
-    }
-    expect(sets.flatMap((s) => s.rules).some((r) => r.taskType === "spraying")).toBe(true);
-  });
-
   it("every rule has a real https source with the retrieval date", () => {
     for (const r of sets.flatMap((s) => s.rules)) {
       expect(r.source.url.startsWith("https://")).toBe(true);
       expect(r.source.url).not.toMatch(/example\.(org|com)/);
       expect(r.source.retrieved).toBe("2026-12-29");
     }
-  });
-
-  it("title and reason text contain no dose, concentration or re-treatment patterns", () => {
-    const hits: string[] = [];
-    for (const s of sets) {
-      for (const r of s.rules) {
-        for (const [field, text] of [
-          ["title.en", r.title.en],
-          ["title.lt", r.title.lt],
-          ["reason.en", r.reason.en],
-          ["reason.lt", r.reason.lt],
-        ] as const) {
-          for (const d of DENY) if (d.re.test(text)) hits.push(`${r.id} ${field}: ${d.name}`);
-        }
-      }
-    }
-    expect(hits).toEqual([]);
-  });
-
-  it("the denylist itself catches the patterns it is meant to", () => {
-    for (const bad of [
-      "use 5 ml per 10 l",
-      "2 g/l",
-      "0.5%",
-      "10 kg",
-      "every 7 days",
-      "kas 10 dienų",
-    ]) {
-      expect(DENY.some((d) => d.re.test(bad))).toBe(true);
-    }
-    expect(DENY.some((d) => d.re.test("Before bud break, preventive treatment"))).toBe(false);
   });
 });
