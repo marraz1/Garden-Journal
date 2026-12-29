@@ -190,6 +190,12 @@ button:hover {
   color: var(--muted-foreground);
 }
 
+/* AW-37: the date fills in after the data loads; reserve its width so the top bar does not move. */
+#today-date {
+  display: inline-block;
+  min-width: 11ch;
+}
+
 .lang-switch {
   display: flex;
 }
@@ -205,6 +211,9 @@ button:hover {
 
 /* ---- Content ---- */
 main {
+  /* AW-37: the content fills in after the data loads; reserving the viewport keeps the footer still. */
+  min-height: 100svh;
+  align-content: start;
   display: grid;
   gap: var(--space);
   max-width: 72rem;

@@ -6,6 +6,7 @@
   "app.language": "Kalba",
   "app.reset": "Atkurti demonstraciją",
   "app.resetConfirm": "Atkurti demonstracinį sodą? Jūsų pakeitimai bus prarasti.",
+  "app.noscript": "Šiai demonstracijai reikia JavaScript.",
   "app.loading": "Kraunamas demonstracinis sodas...",
   "app.loadFailed": "Demonstracinio sodo nepavyko įkelti. Perkraukite puslapį ir bandykite dar kartą.",
   "app.description": "Paklauskite sodo padėjėjo, ko reikia jūsų vaismedžiams, uogakrūmiams ir daržovėms, peržiūrėkite priežiūros planą ir pridėkite patvirtintus darbus.",

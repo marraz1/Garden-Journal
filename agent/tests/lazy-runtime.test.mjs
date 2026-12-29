@@ -23,7 +23,7 @@ test("the page HTML loads no runtime file: no script, modulepreload or prefetch"
 test("site.js waits for the first paint before it imports the runtime", () => {
   const src = read("agent/src/site.js");
   const wait = src.indexOf("await AssistantMount.afterFirstPaint()");
-  const boot = src.indexOf('await import("./runtime/index.js")');
+  const boot = src.indexOf('import("./runtime/index.js")');
   assert.ok(wait > 0 && boot > wait, "afterFirstPaint must run before the runtime import");
   // The runtime is only ever reached by dynamic import, never a static import (which would
   // make the browser fetch it with site.js).
@@ -120,4 +120,80 @@ test("afterFirstPaint resolves at once outside a browser", async () => {
   } finally {
     globalThis.requestAnimationFrame = saved;
   }
+});
+
+test("D1: without JavaScript the page says so and shows its content", () => {
+  assert.match(html, /<noscript>[\s\S]*#load-status\s*\{\s*display: none !important/);
+  assert.match(html, /\.panel:not\(\[hidden\]\)\s*\{\s*display: block !important/);
+  assert.match(html, /<p class="notice" data-i18n="app\.noscript">/);
+  // The page carries no inline script or handler: the guard is its own file.
+  assert.match(
+    html,
+    /<script src="\.\/load-guard\.js"><\/script>\s*<script type="module" src="\.\/ui\.js">/,
+  );
+});
+
+/** Run the built guard against stubs; returns the loading line and the registered hooks. */
+function runGuard({ rendered = false, hidden = false, lang = null } = {}) {
+  const code = read("public/agent/load-guard.js");
+  const line = {
+    hidden,
+    dataset: { failedText: "FAILED en", failedTextLt: "FAILED lt" },
+    textContent: "Loading",
+  };
+  const hooks = { listeners: [], timers: [] };
+  const win = {
+    addEventListener: (type, fn, capture) => hooks.listeners.push({ type, fn, capture }),
+  };
+  new Function("window", "document", "localStorage", "setTimeout", code)(
+    win,
+    {
+      documentElement: { dataset: rendered ? { gardenRendered: "1" } : {} },
+      getElementById: () => line,
+    },
+    { getItem: () => lang },
+    (fn, ms) => hooks.timers.push({ fn, ms }),
+  );
+  return { line, hooks };
+}
+
+test("D1: load-guard.js fails the loading line on a ui.js load error (capture) or after 8 s", () => {
+  const a = runGuard();
+  assert.equal(a.hooks.timers[0].ms, 8000);
+  assert.equal(a.hooks.listeners[0].type, "error");
+  assert.equal(a.hooks.listeners[0].capture, true);
+  // another script's error is ignored; ui.js's marks the line failed
+  a.hooks.listeners[0].fn({ target: { tagName: "SCRIPT", src: "http://x/agent/site.js" } });
+  assert.equal(a.line.dataset.failed, undefined);
+  a.hooks.listeners[0].fn({ target: { tagName: "SCRIPT", src: "http://x/agent/ui.js" } });
+  assert.equal(a.line.dataset.failed, "1");
+  assert.equal(a.line.textContent, "FAILED en");
+  const b = runGuard();
+  b.hooks.timers[0].fn();
+  assert.equal(b.line.dataset.failed, "1");
+});
+
+test("D1: load-guard.js uses the saved language and never touches a rendered or hidden line", () => {
+  const lt = runGuard({ lang: "lt" });
+  lt.hooks.timers[0].fn();
+  assert.equal(lt.line.textContent, "FAILED lt");
+  for (const opts of [{ rendered: true }, { hidden: true }]) {
+    const g = runGuard(opts);
+    g.hooks.timers[0].fn();
+    assert.equal(g.line.dataset.failed, undefined);
+    assert.equal(g.line.textContent, "Loading");
+  }
+});
+
+test("a slow runtime module import gets the same deadline as boot()", () => {
+  assert.match(
+    read("agent/src/site.js"),
+    /withTimeout\(\s*import\("\.\/runtime\/index\.js"\),\s*AssistantMount\.bootTimeoutMs/,
+  );
+});
+
+test("D2: the top bar's date and the main area reserve their space", () => {
+  const css = read("agent/src/style.css");
+  assert.match(css, /#today-date\s*\{[^}]*min-width: 11ch/);
+  assert.match(css, /main\s*\{[^}]*min-height: 100svh/);
 });

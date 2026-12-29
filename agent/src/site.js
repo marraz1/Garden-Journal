@@ -151,7 +151,11 @@ export class AssistantMount {
       AssistantMount.page = App.page;
       stage = "runtime";
       await AssistantMount.afterFirstPaint();
-      const { boot } = await import("./runtime/index.js");
+      // The import is bounded too: a slow or stalled module fetch gets the same escape as boot().
+      const { boot } = await AssistantMount.withTimeout(
+        import("./runtime/index.js"),
+        AssistantMount.bootTimeoutMs,
+      );
       // A saved provider that accepts the connection and never answers stops boot() before the
       // panel exists (the runtime asks it for its manifest with no timeout), so the visitor
       // could not even delete the setup. Give boot a deadline and offer a way out.

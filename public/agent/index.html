@@ -10,10 +10,30 @@
     />
     <title>Garden Care Assistant</title>
     <link rel="stylesheet" href="./style.css" />
+    <!-- AW-37: nothing here depends on ui.js. Without JavaScript the panels stay visible; if ui.js
+         never renders (404, network error, 8 s), load-guard.js turns the loading line into a
+         failure notice (no inline script: the page carries none). -->
+    <noscript>
+      <style>
+        #load-status {
+          display: none !important;
+        }
+        .load-status:not([hidden]) ~ .panel:not([hidden]) {
+          display: block !important;
+        }
+        main:has(> .load-status) ~ .site-footer {
+          display: block !important;
+        }
+      </style>
+    </noscript>
+    <script src="./load-guard.js"></script>
     <script type="module" src="./ui.js"></script>
     <script type="module" src="./site.js"></script>
   </head>
   <body>
+    <noscript>
+      <p class="notice" data-i18n="app.noscript">This demo needs JavaScript.</p>
+    </noscript>
     <a class="skip-link" href="#garden" data-i18n="app.skip">Skip to the garden</a>
 
     <!-- Floating layer: the only place besides sheets that may use glass. -->
@@ -41,7 +61,14 @@
     </header>
 
     <main>
-      <p id="load-status" class="load-status" role="status" data-i18n="app.loading">
+      <p
+        id="load-status"
+        class="load-status"
+        role="status"
+        data-i18n="app.loading"
+        data-failed-text="The page could not load. Reload to try again."
+        data-failed-text-lt="Puslapis neįsikėlė. Perkraukite puslapį."
+      >
         Loading the demo garden...
       </p>
       <div id="notice" class="notice" role="alert" hidden>
