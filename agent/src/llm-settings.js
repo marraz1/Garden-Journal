@@ -22,6 +22,18 @@ const RUNTIME_TEXT = {
   "New chat": "assistant.newChat",
 };
 
+/**
+ * The conformance page check's roles (data-agent-check, AW-40 #82) and the runtime control that
+ * plays each one. The check finds the chat through these marks first, so a runtime markup change
+ * cannot silently hide the message box from it. Values are the check's own vocabulary.
+ */
+export const CHECK_MARKS = {
+  "#ns-key": "key",
+  "#ns-apply": "key-save",
+  "#ns-input": "input",
+  "#ns-send": "send",
+};
+
 /** Error kinds with their own status text (assistant.status.error.<kind>). */
 export const ERROR_KINDS = [
   "auth",
@@ -101,11 +113,21 @@ export class LlmSettings {
    */
   static attach(engine, { root, needsKey, setStatus, byok }) {
     Object.assign(state, { engine, root, needsKey, setStatus, byok });
+    LlmSettings.markForCheck();
     LlmSettings.polishChat();
     LlmSettings.addCancel();
     LlmSettings.announceHints();
     LlmSettings.wrapModelCalls(engine);
     LlmSettings.followDelete();
+  }
+
+  /** Put the page check's data-agent-check marks on the runtime's key field, Save, box and Send. */
+  static markForCheck() {
+    for (const [selector, role] of Object.entries(CHECK_MARKS)) {
+      const element = state.root?.querySelector(selector);
+      if (element && element.getAttribute("data-agent-check") !== role)
+        element.setAttribute("data-agent-check", role);
+    }
   }
 
   /** The chat form in the visitor's language, with an accessible name and a hint when no key. */
@@ -124,6 +146,7 @@ export class LlmSettings {
   static refresh() {
     const root = state.root;
     if (!root) return;
+    LlmSettings.markForCheck();
     const input = root.querySelector("#ns-input");
     const bar = root.querySelector(".ns-inputbar");
     if (input) {

@@ -79,6 +79,14 @@ See [CONFORMANCE.md](CONFORMANCE.md) for the Stage 1 check: commands, check-code
 
 - Known issue (D4, left as is): the shell's copy for a failed data load (`app.loadFailed`) is a single short message; it has not been reworked.
 
+### Page-check marks (AW-40, #82)
+
+The runtime builds the chat, so the check already finds it by the reference layout. `LlmSettings.markForCheck()`
+(`agent/src/llm-settings.js`, `CHECK_MARKS`) also sets `data-agent-check` on the runtime's controls, from outside
+the runtime (which stays byte-identical): `#ns-key` = `key`, `#ns-apply` = `key-save`, `#ns-input` = `input`,
+`#ns-send` = `send`. The check reads marks first, so a runtime markup change cannot hide the box. There is no
+`start` mark: the chat form is always visible. Pinned by `agent/tests/llm-settings.test.mjs`.
+
 ## Vendored code rules
 
 - Never edit `public/agent/runtime/` or `agent/vendor/`. `.gitattributes` disables EOL conversion for them;
