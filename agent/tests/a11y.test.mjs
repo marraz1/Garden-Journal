@@ -233,10 +233,16 @@ test("replies the assistant adds to the chat are copied into the persistent log,
   add("bot ns-turn-status", "Working...");
   add("bot ns-consent", "Allow this site?");
   add("bot", "   ");
+  add("bot ns-private-note", "Private to you. Booking code: X1");
+  add("bot", 'website_complete_task: ok\n{\n  "ok": true\n}');
+  add("bot", "Note: this is fine.\nSecond line of a normal reply.");
   add("bot", "Two tasks are overdue.");
   await tick();
   const lines = [...document.querySelectorAll("#assistant-live p")].map((p) => p.textContent);
-  assert.deepEqual(lines, ["Two tasks are overdue."]);
+  assert.deepEqual(lines, [
+    "Note: this is fine.\nSecond line of a normal reply.",
+    "Two tasks are overdue.",
+  ]);
 
   for (let i = 0; i < 8; i++) add("bot", `Reply ${i}`);
   await tick();

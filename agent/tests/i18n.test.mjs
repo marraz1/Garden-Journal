@@ -27,6 +27,40 @@ test("AC-1: en.json and lt.json hold identical key sets (read from the files, no
   assert.ok(Object.keys(en).length > 100);
 });
 
+const holes = (text) =>
+  [...text.matchAll(/\{(\w+)\}/g)]
+    .map((m) => m[1])
+    .sort()
+    .join();
+/** Keys whose {placeholder} sets differ between two dictionaries. */
+const placeholderDiff = (a, b) =>
+  Object.keys(a).filter((k) => Object.hasOwn(b, k) && holes(a[k]) !== holes(b[k]));
+
+test("AC-1: every key has the same {placeholders} in en and lt (negative control included)", () => {
+  assert.deepEqual(placeholderDiff(dictionaries.en, dictionaries.lt), []);
+  assert.deepEqual(placeholderDiff({ k: "Add {count} tasks" }, { k: "Pridėti {n}" }), ["k"]);
+  assert.deepEqual(placeholderDiff({ k: "Add {count}" }, { k: "Pridėti" }), ["k"]);
+  assert.deepEqual(placeholderDiff({ k: "{a} {b}" }, { k: "{b} {a}" }), [], "order is free");
+});
+
+/** Every data-i18n* value in the markup that is missing from a dictionary. */
+const missingKeys = (markup, dicts) =>
+  [...markup.matchAll(/\sdata-i18n[\w-]*="([^"]+)"/g)]
+    .map((m) => m[1])
+    .filter((key) => dicts.some((d) => !Object.hasOwn(d, key)));
+
+test("every data-i18n, data-i18n-label and other data-i18n-* value in index.html is in both dictionaries", () => {
+  const html = read("agent/src/index.html");
+  assert.ok((html.match(/\sdata-i18n[\w-]*="/g) ?? []).length >= 20);
+  assert.deepEqual(missingKeys(html, [dictionaries.en, dictionaries.lt]), []);
+  // Negative control: an unknown key, and a key present in only one language.
+  assert.deepEqual(missingKeys('<p data-i18n="no.such.key">x</p>', [dictionaries.en]), [
+    "no.such.key",
+  ]);
+  assert.deepEqual(missingKeys('<p data-i18n-label="a.b">x</p>', [{ "a.b": "A" }, {}]), ["a.b"]);
+  assert.deepEqual(missingKeys('<p data-i18n-title="a.b">x</p>', [{}]), ["a.b"]);
+});
+
 test("AC-2: the parity check fails when the key sets differ (negative control)", () => {
   const en = { "a.one": "One", "a.two": "Two" };
   assert.deepEqual(keyDiff(en, { "a.one": "Viena" }), [["a.two"], []], "a key missing in lt");
