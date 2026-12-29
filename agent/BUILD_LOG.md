@@ -38,3 +38,4 @@ tooling, hosting changes, and the submission assets.
 | 2026-12-29 | AW-43 | Action bridge shares only the `list_care_rules` read (`agent/src/bridge/`, bundled to `public/agent/bridge/bridge-actions.js`); `agent/tests/bridge-actions.test.mjs` | TBD |
 | 2026-12-29 | AW-46 | Open assets: reuse and how-to-add-rules section in `data/care-rules/README.md`, `agent/OPEN-ASSETS.md` (licence record open for the owner) | TBD |
 | 2026-12-29 | AW-30 | Garden view: bed cards with species/variety chips and a plant detail (upcoming tasks, variety group); works without the assistant; `agent/tests/garden-region.test.mjs` | TBD |
+| 2026-12-29 | AW-31 | Task list (`agent/src/regions/tasks.js`): overdue / today / this week / later via `bucketForDueDate`, complete and reschedule through `App.page.completeTask` / `rescheduleTask` (same methods as the actions), recurrence badge, spraying label notice, empty-bucket text, done list; `agent/tests/tasks-region.test.mjs` | TBD |
