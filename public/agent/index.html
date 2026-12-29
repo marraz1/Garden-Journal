@@ -44,7 +44,7 @@
       <p id="load-status" class="load-status" role="status" data-i18n="app.loading">
         Loading the demo garden...
       </p>
-      <div id="notice" class="notice" role="status" hidden>
+      <div id="notice" class="notice" role="alert" hidden>
         <span id="notice-text"></span>
         <button type="button" id="notice-dismiss" class="button-quiet" data-i18n="notice.dismiss">
           Dismiss
@@ -59,7 +59,7 @@
       <section id="tasks" class="panel" aria-labelledby="tasks-heading">
         <h2 id="tasks-heading" data-i18n="tasks.title">Tasks</h2>
         <!-- One persistent live region: its text changes, the element is never recreated. -->
-        <p id="tasks-status" class="tasks-status" role="status" tabindex="-1"></p>
+        <p id="tasks-status" class="tasks-status" role="status"></p>
         <div id="tasks-region"></div>
       </section>
 
@@ -113,6 +113,15 @@
           </div>
           <div data-ns-slot="settings"></div>
         </div>
+        <!-- Persistent live region: replies the assistant adds to the chat are copied here (site.js). -->
+        <div
+          id="assistant-live"
+          class="assistant-live"
+          role="log"
+          aria-relevant="additions"
+          data-i18n-label="assistant.live"
+          aria-label="Assistant replies"
+        ></div>
         <details id="assistant-models" class="assistant-models" hidden>
           <summary id="assistant-models-summary"></summary>
           <div id="assistant-models-body"></div>

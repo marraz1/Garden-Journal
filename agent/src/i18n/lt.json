@@ -8,6 +8,8 @@
   "app.resetConfirm": "Atkurti demonstracinį sodą? Jūsų pakeitimai bus prarasti.",
   "app.loading": "Kraunamas demonstracinis sodas...",
   "app.loadFailed": "Demonstracinio sodo nepavyko įkelti. Perkraukite puslapį ir bandykite dar kartą.",
+  "app.description": "Paklauskite sodo padėjėjo, ko reikia jūsų vaismedžiams, uogakrūmiams ir daržovėms, peržiūrėkite priežiūros planą ir pridėkite patvirtintus darbus.",
+  "assistant.live": "Asistento atsakymai",
   "lang.en": "Anglų",
   "lang.lt": "Lietuvių",
   "notice.storage-corrupt": "Išsaugoti duomenys buvo neskaitomi, todėl demonstracinis sodas atkurtas.",

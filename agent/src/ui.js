@@ -9,6 +9,7 @@ import { renderGarden } from "./regions/garden.js";
 import { renderTasks } from "./regions/tasks.js";
 import { renderPlan } from "./regions/plan.js";
 import { renderHow, wireHow } from "./how-it-works.js";
+import { drawRevealing, focusKey, restoreFocus, setText } from "./a11y.js";
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -16,7 +17,7 @@ const $ = (selector) => document.querySelector(selector);
 export function applyStaticCopy() {
   document.documentElement.lang = getLocale();
   for (const el of document.querySelectorAll("[data-i18n]")) {
-    el.textContent = t(el.dataset.i18n);
+    setText(el, t(el.dataset.i18n));
   }
   for (const el of document.querySelectorAll("[data-i18n-label]")) {
     el.setAttribute("aria-label", t(el.dataset.i18nLabel));
@@ -25,6 +26,7 @@ export function applyStaticCopy() {
   const appLink = $("#app-link");
   if (appLink) appLink.setAttribute("href", getLocale() === "lt" ? "/" : "/en");
   document.title = t("app.title");
+  $('meta[name="description"]')?.setAttribute("content", t("app.description"));
 }
 
 /** Mark the active language button for assistive technology. */
@@ -43,7 +45,7 @@ function renderNotice(view) {
     box.hidden = true;
     return;
   }
-  text.textContent = t(`notice.${view.notice}`);
+  setText(text, t(`notice.${view.notice}`));
   box.hidden = false;
 }
 
@@ -63,24 +65,20 @@ function plantInfo(plantId) {
 
 /** Draw the plan table from the page's newest preview; the panel stays hidden until there is one. */
 function renderPlanRegion() {
-  const panel = $("#plan");
   const review = App.page?.latestPlanReview?.() ?? null;
-  panel.hidden = !renderPlan($("#plan-region"), review, {
-    t,
-    plural,
-    formatDate,
-    status: $("#plan-status"),
-    plantInfo,
-  });
+  drawRevealing($("#plan"), $("#plan-status"), (status) =>
+    renderPlan($("#plan-region"), review, { t, plural, formatDate, status, plantInfo }),
+  );
 }
 
 /** Redraw everything that depends on the garden or the language. */
 export function render() {
+  const keepFocus = focusKey();
   applyStaticCopy();
   renderLanguageSwitch();
   const loading = $("#load-status");
   if (!App.state) {
-    loading.textContent = t("app.loadFailed");
+    setText(loading, t("app.loadFailed"));
     loading.hidden = false;
     return;
   }
@@ -105,6 +103,7 @@ export function render() {
   });
   renderPlanRegion();
   renderHow();
+  restoreFocus(document, keepFocus);
 }
 
 function wire() {

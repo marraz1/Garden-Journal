@@ -144,8 +144,7 @@ button:hover {
 
 /* ---- Top bar: a floating layer, so it may use glass ---- */
 .topbar {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 20;
   display: flex;
   flex-wrap: wrap;
@@ -581,10 +580,6 @@ body > dialog h2 {
   margin: 0.25rem 0 0.5rem;
   color: var(--primary);
   font-weight: 600;
-}
-
-.tasks-status:focus {
-  outline: none;
 }
 
 .tasks-bucket {
@@ -1255,4 +1250,107 @@ body:has(.how-drawer[open]) {
   align-items: center;
   min-height: var(--target);
   color: var(--primary);
+}
+
+/* ---- Accessibility pass (AW-36). Details and measurements: agent/A11Y.md ---- */
+
+/* The top bar is 187 px tall on a phone and 220 px at 320 px wide, so it only sticks where it
+   leaves room for the page: on a phone, or at 200-400 % zoom, a sticky bar covers a quarter to
+   all of the viewport (WCAG 1.4.10 reflow, 2.4.11 focus not obscured). */
+@media (min-width: 48rem) and (min-height: 36rem) {
+  .topbar {
+    position: sticky;
+    top: 0;
+  }
+  html {
+    scroll-padding-top: 5rem;
+  }
+}
+
+/* Persistent, visually hidden mirror of the assistant's replies for screen readers. */
+.assistant-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Text fields need a 3:1 boundary (WCAG 1.4.11); --border is a hairline for cards. */
+:root {
+  --control-border: oklch(0.58 0.014 110);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --control-border: oklch(0.7 0.012 92);
+  }
+}
+
+.tasks-date,
+#agent-app :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="hidden"])) {
+  border-color: var(--control-border);
+}
+
+#agent-app ::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+#agent-app :is(.ns-aname, .ns-arole) {
+  font-size: 1rem;
+  white-space: normal; /* at 16 px the name was cut with an ellipsis */
+}
+
+/* The developer log's "Export JSON" button was clipped in the 15 rem side column. */
+#agent-app .ns-toolbar {
+  flex-wrap: wrap;
+}
+
+/* The agent card's close mark is a 20 px "x" in mid grey on white (3.5:1); it needs 4.5:1. */
+#agent-app .ns-modal-close {
+  color: var(--ns-muted);
+}
+
+/* The runtime paints some surfaces white or pastel whatever the theme (agent cards, trace rows,
+   tool boxes, widgets, the agent detail card). On the dark theme the text there would inherit
+   the light page text, so those surfaces become light islands with their own dark text and
+   muted colour. */
+@media (prefers-color-scheme: dark) {
+  #agent-app
+    :is(
+      .ns-anode,
+      .ns-tbox:is(:not(.leaf), .active),
+      .ns-row,
+      .ns-mact,
+      .ns-modal-card,
+      .ns-widget,
+      .ns-w-choice,
+      .ns-linker,
+      .ns-node.origin
+    ) {
+    --ns-fg: oklch(0.26 0.018 110); /* light-theme --foreground */
+    --ns-muted: oklch(0.455 0.018 110); /* light-theme --muted-foreground */
+    color: oklch(0.26 0.018 110);
+  }
+}
+
+/* Forced colours (Windows high contrast) replace every background, so a state that is only a
+   fill disappears: the active language and an open plant would look like their neighbours. */
+@media (forced-colors: active) {
+  [aria-pressed="true"],
+  .garden-chip[aria-expanded="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+  [aria-pressed="true"]:hover,
+  .garden-chip[aria-expanded="true"]:hover {
+    background: Highlight;
+  }
+  .badge {
+    border: 1px solid CanvasText;
+  }
 }

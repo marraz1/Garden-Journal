@@ -183,7 +183,10 @@ test("Done through the button equals App.page.completeTask, and a recurring task
     text(document.querySelector("#tasks-status")),
     /^Done: Water the cucumbers\. The next one is due /,
   );
-  assert.equal(document.activeElement, document.querySelector("#tasks-status"));
+  // AW-36: focus goes to the task summary, not to the live region. Focusing the live region read
+  // the outcome a second time (once as the live update, once as the focused element).
+  assert.equal(document.activeElement, region().querySelector("[data-tasks-summary]"));
+  assert.notEqual(document.activeElement, document.querySelector("#tasks-status"));
   assert.equal(text(region().querySelector(".tasks-done-summary")).startsWith("Done ("), true);
 });
 
@@ -289,5 +292,38 @@ test("D3: one persistent live region, updated in place and never recreated", asy
   assert.equal(document.querySelectorAll("#tasks-status").length, 1);
   assert.equal(first.parentElement.tagName, "BODY"); // outside the region that is rebuilt
   assert.ok(!region().contains(first));
-  assert.equal(document.activeElement, first);
+  // Focus is on the task summary (AW-36), never on the live region itself.
+  assert.notEqual(document.activeElement, first);
+  assert.equal(document.activeElement, region().querySelector("[data-tasks-summary]"));
+});
+
+test("AW-36: a refused date is tied to its field; a redraw from elsewhere keeps what was typed", async () => {
+  const ui = await setup();
+  region().querySelector('[data-task-reschedule="seed-water-tomato"]').click();
+  const input = () => region().querySelector('[data-task-date="seed-water-tomato"]');
+  // Typing, then the agent changes the garden: the form stays open with the typed date.
+  input().value = "2026-06-30";
+  input().dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+  addTask(ui.app, { title: "Added by the agent", dueDate: "2026-07-01" });
+  assert.equal(input().value, "2026-06-30");
+  assert.equal(input().hasAttribute("aria-invalid"), false);
+  // A refused date: the message is announced (role=alert) and described by the field.
+  input().value = "2026-02-30";
+  input().form.dispatchEvent(new dom.window.Event("submit", { cancelable: true, bubbles: true }));
+  const error = region().querySelector('[role="alert"]');
+  assert.ok(error.id);
+  assert.equal(input().getAttribute("aria-invalid"), "true");
+  assert.equal(input().getAttribute("aria-describedby"), error.id);
+  assert.equal(document.activeElement, input(), "focus returns to the field the message is about");
+  // The label is a real <label for>.
+  assert.equal(region().querySelector(`label[for="${input().id}"]`).textContent, "New date");
+});
+
+test("AW-36: the Done list stays open across redraws", async () => {
+  const ui = await setup();
+  region().querySelector('[data-task-complete="seed-harvest-potato"]').click();
+  const details = () => region().querySelector(".tasks-done");
+  details().open = true;
+  ui.app.page.completeTask({ taskId: "seed-water-tomato" });
+  assert.equal(details().open, true);
 });

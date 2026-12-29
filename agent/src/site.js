@@ -35,6 +35,9 @@ const CHIP_KEYS = [
   "assistant.chip.overdue",
 ];
 
+/** First line "<action>: <status>", then raw JSON: the runtime's action-receipt bubble. */
+const RECEIPT_BUBBLE = /^[\w.-]+: [^\n]*\n\s*[[{"]/;
+
 /** The refusal text the agent gets when the page's own check says no. */
 function refusalText(check) {
   return check.detail ? `${check.reason}: ${check.detail}` : String(check.reason);
@@ -144,6 +147,7 @@ export class AssistantMount {
       AssistantMount.renderChips();
       AssistantMount.renderModelGuide();
       AssistantMount.watchLanguage();
+      AssistantMount.announceReplies();
       return booted.engine;
     } catch (error) {
       // The page keeps working without the assistant: say why, and hide the empty panel.
@@ -251,6 +255,38 @@ export class AssistantMount {
       AssistantMount.renderModelGuide();
       LlmSettings.refresh();
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  }
+
+  /**
+   * Announce the assistant's replies. The runtime's message list is not a live region (only its
+   * short "working" line is), so a screen reader would not hear an answer. Each reply it adds is
+   * copied into the page's own log (#assistant-live, role=log: new lines are read, nothing is
+   * read twice). The "working" line, consent cards, private notes, action receipts (raw JSON) and the visitor's own messages are skipped.
+   */
+  static announceReplies() {
+    const messages = document.querySelector("#ns-msgs");
+    const log = document.querySelector("#assistant-live");
+    if (!messages || !log || typeof MutationObserver === "undefined") return;
+    new MutationObserver((records) => {
+      // The settings code (llm-settings.js) may make the runtime's own list a log; then the
+      // replies are announced there and a copy would be read twice.
+      if (messages.getAttribute("role") === "log") return;
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (!(node instanceof HTMLElement) || !node.matches(".ns-msg.bot")) continue;
+          if (node.matches(".ns-turn-status, .ns-consent, .ns-linker, .ns-private-note")) continue;
+          const text = node.textContent.trim();
+          // The runtime's action-receipt bubble has no class of its own: "<action>: <status>"
+          // then the raw JSON result (ui.js, runUserTurn). It is data, not a reply.
+          if (!text || RECEIPT_BUBBLE.test(text)) continue;
+          const line = document.createElement("p");
+          line.textContent = text;
+          log.append(line);
+        }
+      }
+      // Old lines are of no use to a reader that already heard them.
+      while (log.children.length > 5) log.firstElementChild.remove();
+    }).observe(messages, { childList: true });
   }
 
   /**

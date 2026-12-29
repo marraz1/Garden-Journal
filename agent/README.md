@@ -86,3 +86,5 @@ See [CONFORMANCE.md](CONFORMANCE.md) for the Stage 1 check: commands, check-code
 - Prettier and ESLint ignore vendored and generated paths.
 
 - Plan table (AW-33): `regions/plan.js` draws the newest preview as one table per plant (date, task, reason, source link; cards on a phone, a real table from 48 rem). The rows come from `App.page.latestPlanReview()`, which is `reviewApplyCarePlan` for the newest previewed `planVersion`: the confirmation dialog reads the same function, so the table and the dialog list the same tasks. `App.page.onPreview(fn)` tells the shell when a preview was made. After a stale plan or a full apply the table says so instead of showing old rows. The panel stays hidden until the first preview.
+
+- Accessibility pass (AW-36) and i18n (AW-35): `agent/A11Y.md` holds the audit method, checklist, fixes and what was not tested (no real screen reader). `a11y.js` has the shell's small DOM helpers (`setText`, focus carry-over, deferred live text); `#assistant-live` mirrors the assistant's replies for screen readers (`AssistantMount.announceReplies`). Tests: `a11y.test.mjs`, `i18n.test.mjs`. The live region `#tasks-status` is never a focus target.

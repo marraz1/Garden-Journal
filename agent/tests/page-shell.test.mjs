@@ -35,13 +35,18 @@ test("en and lt have identical key sets, no empty values, and the same placehold
 
 test("every data-i18n key in index.html exists, and the HTML fallback is the English copy", () => {
   const found = [
-    ...html.matchAll(/<([a-z0-9]+)[^>]*\sdata-i18n(?:-label)?="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g),
+    ...html.matchAll(/<([a-z0-9]+)([^>]*\sdata-i18n(-label)?="([^"]+)"[^>]*)>([\s\S]*?)<\/\1>/g),
   ];
   assert.ok(found.length >= 10);
-  for (const [, , key, inner] of found) {
+  for (const [, , attributes, isLabel, key, inner] of found) {
     assert.ok(Object.hasOwn(dictionaries.en, key), `missing key ${key}`);
-    if (!inner.includes("<"))
+    if (isLabel) {
+      // data-i18n-label fills aria-label, not the text: the attribute is the fallback.
+      const label = /\saria-label="([^"]*)"/.exec(attributes)?.[1];
+      assert.equal(label, dictionaries.en[key], `fallback aria-label of ${key}`);
+    } else if (!inner.includes("<")) {
       assert.equal(squash(inner), dictionaries.en[key], `fallback text of ${key}`);
+    }
   }
 });
 
