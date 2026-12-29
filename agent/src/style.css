@@ -123,12 +123,14 @@ button:hover {
 .button-quiet {
   background: transparent;
 }
-[aria-pressed="true"] {
+[aria-pressed="true"],
+.garden-chip[aria-expanded="true"] {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--primary-foreground);
 }
-[aria-pressed="true"]:hover {
+[aria-pressed="true"]:hover,
+.garden-chip[aria-expanded="true"]:hover {
   background: var(--primary);
 }
 
@@ -472,6 +474,139 @@ body > dialog h2 {
   background: transparent;
 }
 
+/* ---- Tasks region (AW-31): buckets, rows, actions, reschedule form ---- */
+.tasks-status {
+  min-height: 1.5rem;
+  margin: 0.25rem 0 0.5rem;
+  color: var(--primary);
+  font-weight: 600;
+}
+.tasks-status:focus {
+  outline: none;
+}
+.tasks-bucket {
+  margin-top: var(--space);
+}
+.tasks-bucket-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+.tasks-count {
+  padding: 0 0.625rem;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.tasks-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tasks-item {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.tasks-item-overdue {
+  border-color: var(--destructive);
+}
+.tasks-item-done {
+  color: var(--muted-foreground);
+}
+.tasks-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tasks-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  color: var(--muted-foreground);
+}
+.tasks-badge {
+  color: var(--foreground);
+}
+.tasks-empty {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+}
+.tasks-notice {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--harvest-muted);
+  color: var(--foreground);
+}
+.tasks-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.tasks-complete,
+.tasks-save {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+.tasks-complete:hover,
+.tasks-save:hover {
+  background: var(--primary);
+  filter: brightness(1.08);
+}
+.tasks-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.tasks-form-label {
+  font-weight: 600;
+}
+.tasks-date {
+  min-height: var(--target);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  font: inherit;
+}
+.tasks-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--destructive);
+  font-weight: 600;
+}
+.tasks-done {
+  margin-top: var(--space);
+}
+.tasks-done-summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  cursor: pointer;
+  font-weight: 600;
+}
+.tasks-done .tasks-list {
+  margin-top: 0.5rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -479,6 +614,153 @@ body > dialog h2 {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Garden region (AW-30): bed cards, plant chips, plant detail ---- */
+.garden-beds,
+.garden-chips,
+.garden-task-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.garden-beds {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.garden-bed {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--secondary);
+}
+.garden-bed-name,
+.garden-detail-title,
+.garden-tasks-title {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.garden-bed-name {
+  font-size: 1.125rem;
+}
+.garden-bed-meta,
+.garden-empty,
+.garden-more {
+  margin: 0.25rem 0 0;
+  color: var(--muted-foreground);
+}
+.garden-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.garden-chip-item {
+  min-width: 0;
+  max-width: 100%;
+}
+.garden-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  max-width: 100%;
+  padding: 0.5rem 0.875rem;
+  border-radius: 999px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.garden-chip-species {
+  font-weight: 600;
+}
+/* Inherit the colour: a muted shade on the pressed (primary) chip would fail contrast. */
+.garden-chip-variety,
+.garden-chip-qty {
+  color: inherit;
+}
+.garden-chip-qty {
+  font-variant-numeric: tabular-nums;
+}
+.garden-detail {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  min-width: 0;
+}
+.garden-detail-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.garden-facts {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+.garden-fact {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.garden-fact-label {
+  color: var(--muted-foreground);
+}
+.garden-fact-value {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.garden-task-list {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.garden-task {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+.garden-task p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.garden-task-title {
+  font-weight: 600;
+}
+.garden-task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  color: var(--muted-foreground);
+}
+.garden-task-type,
+.garden-task-due {
+  overflow-wrap: anywhere;
+}
+/* Text label plus colour, so overdue is not signalled by colour alone. */
+.garden-overdue {
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--harvest-muted);
+  color: var(--foreground);
+}
+
+@media (min-width: 40rem) {
+  .garden-beds {
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+  .garden-fact {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 0.5rem;
   }
 }
 
