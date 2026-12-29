@@ -157,6 +157,15 @@ describe("linkV1PlanToImage", () => {
     expect(h.syncLawn).not.toHaveBeenCalled();
   });
 
+  // D2 of #136 (owner decision): a V1 block may lie inside, straddle or sit
+  // beyond the plot outline; only the picture frame bounds it.
+  it("D2: accepts beds wholly inside, straddling and beyond the outline (40 x 20 m) while in the picture", async () => {
+    h.planned = { ok: true, data: [bed(0, 0), bed(19, 9), bed(45, 20)] };
+    const r = await linkV1PlanToImage("g1", input);
+    expect(r).toEqual({ ok: true, data: { linked: 3 } });
+    expect(h.calls).toEqual(["plan", "update", "write"]);
+  });
+
   it("passes a bed validation failure through", async () => {
     h.planned = { ok: false, error: "linkInvalid" };
     expect(await linkV1PlanToImage("g1", input)).toMatchObject({ error: "linkInvalid" });
