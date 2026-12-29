@@ -6,9 +6,10 @@
  * change in `buildListItems`; a keystroke only runs `filterItems` (substring
  * checks over precomputed strings) and `groupItems`.
  */
-import type { ObjectKind } from "@/db/schema";
+import type { ObjectKind, PlantFamily } from "@/db/schema";
 import { OBJECT_CATALOG, OBJECT_KINDS, type ObjectKindDef } from "@/lib/garden-objects";
 import { ringArea } from "@/lib/lawn";
+import { objectColour } from "@/lib/plan/object-colour";
 import type { Geometry } from "@/lib/validation";
 
 /** Extra searchable facts about one object, loaded server-side. */
@@ -25,6 +26,8 @@ export interface ListSourceObject {
   id: string;
   kind: ObjectKind;
   name: string | null;
+  /** Beds only: the family that colours the bed on the plan. */
+  family?: PlantFamily | null;
   geometry: Geometry;
 }
 
@@ -41,6 +44,8 @@ export interface ListItem {
   title: string;
   /** True when `title` is the kind label (no need to repeat it). */
   unnamed: boolean;
+  /** CSS colour, the same one the plan map draws this object in. */
+  colour: string;
   /** Species and variety shown under the title. */
   detail: string[];
   size: ListSize | null;
@@ -144,6 +149,7 @@ export function buildListItems(
       kind: o.kind,
       title: name ?? label,
       unnamed: name === null,
+      colour: objectColour(o.kind, o.family),
       detail,
       size: sizeOf(o.kind, o.geometry, areaM2),
       areaM2,

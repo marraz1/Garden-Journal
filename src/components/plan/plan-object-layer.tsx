@@ -14,12 +14,13 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   MutableRefObject,
   MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
   ReactNode,
 } from "react";
 import { useTranslations } from "next-intl";
 import { toLocal } from "@/lib/geo";
+import { exceedsSlop } from "@/lib/plan/image-gestures";
 import { OBJECT_CATALOG } from "@/lib/garden-objects";
-import { FAMILY_COLOR_VAR } from "@/lib/plant-families";
 import {
   cssMatrix,
   geometryPath,
@@ -41,6 +42,7 @@ import {
 } from "@/lib/plan/object-layer";
 import { cn } from "@/lib/utils";
 import { visibleLabelIds, type LabelCandidate } from "@/lib/plan/label-declutter";
+import { objectColour } from "@/lib/plan/object-colour";
 import { usePlanLayer } from "./plan-layer-context";
 
 /**
@@ -81,12 +83,14 @@ export interface PlanObjectLayerProps {
   children?: ReactNode;
 }
 
+interface Pt {
+  x: number;
+  y: number;
+}
+
 const num = (n: number) => String(Math.round(n * 1e4) / 1e4);
 
-function colourOf(o: PlanObject): string {
-  if (o.kind === "bed" && o.family) return FAMILY_COLOR_VAR[o.family];
-  return OBJECT_CATALOG[o.kind].colorVar;
-}
+const colourOf = (o: PlanObject): string => objectColour(o.kind, o.family);
 
 const KEY_ACTIVATE = new Set(["Enter", " "]);
 
@@ -270,7 +274,7 @@ const PointItem = memo(function PointItem({
         data-selected={selected || undefined}
         onClick={() => onActivate(object.id)}
         onFocus={() => onFocusItem(object.id)}
-        className="pointer-events-auto absolute flex items-center justify-center rounded-full outline-none focus-visible:shadow-[0_0_0_3px_#fff,0_0_0_6px_#000]"
+        className="pointer-events-auto absolute flex touch-none items-center justify-center rounded-full outline-none focus-visible:shadow-[0_0_0_3px_#fff,0_0_0_6px_#000]"
         style={{
           width: POINT_HIT_PX,
           height: POINT_HIT_PX,
@@ -550,7 +554,67 @@ export function PlanObjectLayer({
     }
   };
 
-  const activate = useCallback((id: string) => onSelectRef.current?.(id), []);
+  // A drag that started on a point ends with a click on it; that is not a tap.
+  const swallowClick = useRef(false);
+  const activate = useCallback((id: string) => {
+    if (swallowClick.current) return;
+    onSelectRef.current?.(id);
+  }, []);
+
+  // The layer is a SIBLING of the viewport, so a press on a point button never reaches the
+  // viewport's gesture handlers. Drags and pinches that start on a point are forwarded to the
+  // camera here. Edit handles stop their own pointerdown, so they never get this far.
+  const gesture = useRef({ moved: false, multi: false });
+  const touches = useRef(new Map<number, { pos: Pt; start: Pt }>());
+  const localPt = (e: ReactPointerEvent): Pt => {
+    const r = rootRef.current?.getBoundingClientRect();
+    return { x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) };
+  };
+  const onPointDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!map?.dragBy || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const el = (e.target as Element).closest?.<HTMLElement>("[data-gj-object]");
+    if (!el || el.tagName.toLowerCase() !== "button") return;
+    swallowClick.current = false;
+    const p = localPt(e);
+    if (touches.current.size === 0) gesture.current = { moved: false, multi: false };
+    touches.current.set(e.pointerId, { pos: p, start: p });
+    if (touches.current.size > 1) gesture.current.multi = true;
+    // Capture on the button: moves keep coming, and the click still lands on it.
+    try {
+      el.setPointerCapture?.(e.pointerId);
+    } catch {
+      /* pointer already gone */
+    }
+  };
+  const onPointMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const a = touches.current.get(e.pointerId);
+    if (!a || !map?.dragBy) return;
+    const next = localPt(e);
+    if (touches.current.size >= 2 && map.pinch) {
+      const [first, second] = [...touches.current.values()];
+      const prev: [Pt, Pt] = [first.pos, second.pos];
+      a.pos = next;
+      map.pinch(prev, [first.pos, second.pos]);
+      gesture.current.moved = true;
+      swallowClick.current = true;
+      return;
+    }
+    if (!gesture.current.moved) {
+      if (!exceedsSlop(next.x - a.start.x, next.y - a.start.y)) return;
+      gesture.current.moved = true;
+      swallowClick.current = true;
+      a.pos = a.start; // include the slop distance so the first step does not jump
+    }
+    map.dragBy(next.x - a.pos.x, next.y - a.pos.y);
+    a.pos = next;
+  };
+  const onPointEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!touches.current.delete(e.pointerId)) return;
+    // A finger left a pinch: the other one must not jump.
+    touches.current.forEach((o) => (o.pos = o.start = { ...o.pos }));
+    // The click, if any, follows pointerup at once; after that a keyboard activation is real again.
+    if (swallowClick.current) setTimeout(() => (swallowClick.current = false), 0);
+  };
   const onFocusItem = useCallback((id: string) => setFocusId(id), []);
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -595,6 +659,10 @@ export function PlanObjectLayer({
       style={{ visibility: "hidden" }}
       onKeyDown={onKeyDown}
       onClick={onLayerClick}
+      onPointerDown={onPointDown}
+      onPointerMove={onPointMove}
+      onPointerUp={onPointEnd}
+      onPointerCancel={onPointEnd}
       onScroll={resetScroll}
       onFocusCapture={resetScroll}
     >
