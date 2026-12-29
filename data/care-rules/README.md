@@ -199,3 +199,56 @@ are narrower `other` reminders, not second harvest tasks. Trade-off: mapped
 plants get the wide harvest task plus a group reminder; the exact harvest date is
 not group-specific. Tomato has a `["*"]` harvest rule; its support rules are
 group-specific, so an unmapped tomato gets no support task.
+
+## Reusing this dataset and the plan engine (AW-46)
+
+The dataset (`data/care-rules/*.json`, `data/varieties.json`) and the plan engine
+(`src/lib/care/`) are built to be reused without the Garden Journal app. See
+[`agent/OPEN-ASSETS.md`](../../agent/OPEN-ASSETS.md) for the licence record, the source list and the
+submission text. This section is the how-to.
+
+### What you get
+
+| Asset | Where | Notes |
+|---|---|---|
+| Rules, 13 species | `data/care-rules/<species>.json` | Every rule has a title and reason in `en` and `lt`, a window, a recurrence, a source (title, URL, retrieval date) |
+| Varieties to groups | `data/varieties.json` | Cultivar name (case and diacritic insensitive) to variety group |
+| JSON Schema | `data/care-rules/rules.schema.json` | For editors and other languages. Generated: `npm run care:schema` |
+| Validation | `src/lib/care/schema.ts` (Zod, source of truth), `dataset-lint.ts` | Rejects typos, bad windows, missing sources, spraying text with doses or products |
+| Plan engine | `src/lib/care/plan.ts`, `rules.ts` | Pure functions: garden snapshot and rules in, `{planVersion, proposed, skipped, warnings}` out. No database, no network, no `node:*`; `today` is always an argument |
+| Page object | `src/lib/care/agent-page.ts` | The browser-safe layer the agent's actions call |
+| Shared read | `public/agent/bridge/` | Other agent sites can query the rules; see `agent/README.md` |
+
+### Using the data from another project
+
+1. Copy `data/care-rules/*.json` (skip files starting with `_`) and `data/varieties.json`.
+2. Validate with `rules.schema.json` in any language, or with `careRuleSetSchema` and
+   `varietiesFileSchema` from `src/lib/care/schema.ts` in TypeScript.
+3. For plans, call the engine in `plan.ts` with a `GardenSnapshot` (validate it with
+   `gardenSnapshotSchema.parse` first, see "Plan engine contracts") and the parsed rule set.
+4. Keep the `source` of each rule when you show it, and keep the spraying label notice
+   (`SPRAYING_LABEL_NOTICE`). Windows are a Vilnius baseline (`LT-central`); other regions are
+   not defined yet.
+
+### Adding or changing rules
+
+1. Pick the species file (`<species>.json`). For a new species add its id to `CARE_SPECIES` in
+   `src/lib/care/schema.ts`, add the file, and add a row to the species table above.
+2. Copy a rule from `_example.json` and fill every field (see "Care rule fields"). The id is
+   `<species>.<topic>.<variant>` and is never renamed once published.
+3. Read the source yourself and record its title, URL and retrieval date. No source, no rule.
+   Write `reason` in your own words in both languages; do not copy source text.
+4. Spraying rules: timing and purpose only, `safety: "label-notice"`, never a product, active
+   ingredient, dose or interval.
+5. Map new cultivars in `data/varieties.json` with a source (see "Sources and caveats").
+6. Run `npm test -- src/lib/care` (schema, dataset lint, plan tests), then `npm run care:schema` if
+   the schema changed, and add an entry to `CHANGELOG.md` in this folder.
+7. If you added a species file, add its import to `agent/src/bridge/care-data.js` and run
+   `npm run agent:build`: the shared read bundles the rules. `agent:test` fails if the list is
+   out of date.
+
+### Licence
+
+Not decided yet. The recommendation, the check of the sources and the open decision are in
+[`agent/OPEN-ASSETS.md`](../../agent/OPEN-ASSETS.md). Until a licence file is added to the repository, no
+reuse licence is granted.

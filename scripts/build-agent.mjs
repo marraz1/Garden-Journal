@@ -17,7 +17,10 @@ if (major < 22) {
 }
 
 const check = process.argv.includes("--check");
-const entries = { hello: "agent/src/hello.js" };
+const entries = {
+  hello: "agent/src/hello.js",
+  "bridge/bridge-actions": "agent/src/bridge/bridge-actions.js",
+};
 
 const result = await build({
   absWorkingDir: root,
