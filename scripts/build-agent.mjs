@@ -25,6 +25,11 @@ if (major < 22) {
 }
 
 const check = process.argv.includes("--check");
+// The cross-origin bridge is built on its own: it is not part of the page, so it is neither minified
+// with the page entries nor counted in the page JS budget (AW-43).
+const bridgeEntries = {
+  "bridge/bridge-actions": "agent/src/bridge/bridge-actions.js",
+};
 
 /** Static files copied as they are from agent/src to public/agent. */
 const STATIC_FILES = ["index.html", "style.css"];
@@ -51,9 +56,27 @@ export function dataOutputs() {
 }
 
 const result = await build(shippedBuildOptions(root));
+const bridgeResult = await build({
+  absWorkingDir: root,
+  entryPoints: Object.fromEntries(
+    Object.entries(bridgeEntries).map(([k, v]) => [k, path.join(root, v)]),
+  ),
+  outdir: "public/agent",
+  bundle: true,
+  format: "esm",
+  target: "es2022",
+  platform: "browser",
+  sourcemap: false,
+  legalComments: "none",
+  write: false,
+  logLevel: "warning",
+});
 
 const outputs = [
-  ...result.outputFiles.map((f) => ({ path: f.path, contents: Buffer.from(f.contents) })),
+  ...[...result.outputFiles, ...bridgeResult.outputFiles].map((f) => ({
+    path: f.path,
+    contents: Buffer.from(f.contents),
+  })),
   ...STATIC_FILES.map((name) => ({
     path: path.join(root, "public/agent", name),
     contents: readFileSync(path.join(root, "agent/src", name)),
