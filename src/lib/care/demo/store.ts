@@ -8,7 +8,7 @@
  * plus a `notice` code. "Today" is only ever `options.today()`, which the
  * composition root wires to `todayInAppZone` (Vilnius), never the device clock.
  */
-import { z } from "zod";
+import * as z from "zod";
 import { buildCarePlan } from "../plan";
 import type { VarietyResolver } from "../rules";
 import {

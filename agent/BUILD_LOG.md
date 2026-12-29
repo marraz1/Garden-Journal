@@ -29,3 +29,4 @@ tooling, hosting changes, and the submission assets.
 | --- | --- | --- | --- |
 | 2026-12-29 | AW-02 | Baseline and this log | TBD |
 | 2026-12-29 | AW-03 | Vendored agentic-web runtime/skill scripts at `c108374` (Apache-2.0), esbuild bundler, `agent:build`/`agent:check`, hash-manifest test | TBD |
+| 2026-12-29 | AW-37 (bundle size) | Browser bundle of `src/lib/care/demo/index.ts` (esbuild, minified, ESM): 511 139 B raw / 111 354 B gzip down to 147 880 B raw / 44 428 B gzip. Cause: `import { z } from "zod"` kept every zod locale (264 kB); `import * as z from "zod"` tree-shakes them. Budget (spec: < 300 kB JS excluding the runtime, raw vs gzip unstated, raw used) enforced by `npm run agent:size` and `src/lib/care/bundle-size.test.ts` | TBD |
