@@ -637,6 +637,36 @@ describe("small screens and the aim mark", () => {
     );
   });
 
+  it("hides the floating hint visually, not from assistive tech, on short portrait phones (#249)", async () => {
+    await render({ start: { type: "draw", kind: "bed" } });
+    const hint = q('[data-testid="draw-hint"]')!;
+    // sr-only keeps the guidance readable by a screen reader (display:none would drop it) while
+    // the 66 px box no longer eats the draft's free band at 320 x 568.
+    expect(hint.className).toContain("portrait-short:sr-only");
+    expect(hint.className).not.toMatch(/(^| )(portrait-short:)?hidden( |$)/);
+    expect(hint.textContent?.trim()).not.toBe("");
+    // Only short portrait: tall portrait and wide landscape keep the visible hint classes.
+    expect(hint.className).not.toMatch(/(^| )sr-only( |$)/);
+    expect(hint.className).toContain("px-3");
+  });
+
+  it("short portrait: point-placing kinds read the hint inside the sheet, a Bed does not (#249)", async () => {
+    await render({ start: { type: "draw", kind: "patch" } });
+    const floating = q('[data-testid="draw-hint"]')!;
+    const inline = q('[data-testid="draw-hint-inline"]')!;
+    // Same copy, one visible and one announced: the floating box would eat the camera's free band.
+    expect(floating.className).toContain("portrait-short:hidden");
+    expect(inline.className).toContain("portrait-short:block");
+    expect(inline.textContent).toBe(floating.textContent);
+    expect(q('[data-testid="draw-sheet-body"]')!.contains(inline)).toBe(true);
+  });
+
+  it("short portrait: a Bed keeps its sheet as is, the hint only sr-only (#249)", async () => {
+    await render({ start: { type: "draw", kind: "bed" } });
+    expect(q('[data-testid="draw-hint-inline"]')!.className).not.toContain("portrait-short:block");
+    expect(q('[data-testid="draw-hint"]')!.className).toContain("portrait-short:sr-only");
+  });
+
   it("stacks bar, hint and sheet in one right column in short landscape (#217)", async () => {
     await render({ start: { type: "draw", kind: "patch" } });
     const chrome = q('[data-testid="draw-chrome"]')!;
