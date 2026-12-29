@@ -138,7 +138,7 @@
     {
       "id": "plant-tomato",
       "species": "tomato",
-      "variety": "Moneymaker",
+      "variety": "Dručiai",
       "ageYears": 0,
       "bedId": "bed-greenhouse",
       "quantity": 6
@@ -154,7 +154,7 @@
     {
       "id": "plant-potato",
       "species": "potato",
-      "variety": "Vineta",
+      "variety": "Goda",
       "ageYears": 0,
       "bedId": "bed-veg-a",
       "quantity": 20
