@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   agentHeaders,
+  agentRedirects,
   agentRewrites,
   SANDBOX_WORKER_CSP,
   trailingSlashRedirects,
@@ -64,11 +65,26 @@ describe("proxy matcher", () => {
 });
 
 describe("agent rewrites", () => {
-  it("serves index.html for /agent and /agent/", () => {
-    expect(agentRewrites()).toEqual([
-      { source: "/agent", destination: "/agent/index.html" },
-      { source: "/agent/", destination: "/agent/index.html" },
+  it("serves index.html for /agent/ only (bare /agent redirects instead)", () => {
+    expect(agentRewrites()).toEqual([{ source: "/agent/", destination: "/agent/index.html" }]);
+  });
+});
+
+describe("agent redirect (bare /agent would break the page's relative assets)", () => {
+  it("is one permanent (308) redirect from /agent to /agent/", () => {
+    expect(agentRedirects()).toEqual([
+      { source: "/:path(agent(?!/))", destination: "/agent/", permanent: true },
     ]);
+  });
+
+  it("matches only the slashless path, never /agent/ or lookalikes", () => {
+    const [rule] = agentRedirects();
+    const inner = /^\/:path\((.+)\)$/.exec(rule.source)![1];
+    const matches = (p: string) => new RegExp(`^/(${inner})(?:/)?$`).test(p); // Next adds the optional slash
+    expect(matches("/agent")).toBe(true);
+    for (const p of ["/agent/", "/agentx", "/agents-x", "/en/agent", "/agent/x"]) {
+      expect(matches(p)).toBe(false);
+    }
   });
 });
 

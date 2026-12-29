@@ -246,6 +246,20 @@ main {
 .assistant-note {
   color: var(--muted-foreground);
 }
+.app-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0.5rem 0;
+  font-size: 1rem;
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  border-radius: 0.25rem;
+}
+.app-link:hover {
+  color: var(--foreground);
+}
 
 .site-footer {
   max-width: 72rem;

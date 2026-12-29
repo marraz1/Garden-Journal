@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
-import { agentHeaders, agentRewrites, trailingSlashRedirects } from "./src/lib/agent-hosting";
+import {
+  agentHeaders,
+  agentRedirects,
+  agentRewrites,
+  trailingSlashRedirects,
+} from "./src/lib/agent-hosting";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -8,7 +13,7 @@ const nextConfig: NextConfig = {
   // See trailingSlashRedirects(): lets /agent/ return 200 instead of 308.
   skipTrailingSlashRedirect: true,
   async redirects() {
-    return trailingSlashRedirects();
+    return [...agentRedirects(), ...trailingSlashRedirects()];
   },
   images: {
     remotePatterns: [
