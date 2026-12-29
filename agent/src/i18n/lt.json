@@ -48,7 +48,7 @@
   "taskType.weeding": "Ravėjimas",
   "taskType.pruning": "Genėjimas",
   "taskType.harvest": "Derliaus nuėmimas",
-  "taskType.other": "Kita",
+  "taskType.other": "Užduotis",
   "taskType.spraying": "Purškimas",
   "footer.about": "Demonstracija, sukurta Open Agentic Web Challenge konkursui. Sodas saugomas tik šioje naršyklėje."
 }

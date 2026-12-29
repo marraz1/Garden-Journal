@@ -322,6 +322,56 @@ main {
 #agent-app .ns-consent-actions button {
   white-space: nowrap;
 }
+/* The vendored runtime panel sets 11-13 px text and 26-34 px controls (AW-29: 16 px text,
+   44 px targets). Its files cannot change, so these rules, scoped to the assistant container,
+   raise them. max(1rem, 1em) never shrinks text that is already larger than its parent. */
+#agent-app
+  :is(
+    p,
+    span,
+    label,
+    strong,
+    a,
+    summary,
+    h3,
+    small,
+    button,
+    input,
+    select,
+    textarea,
+    .ns-hint,
+    .ns-breadcrumb,
+    .ns-llmbadge,
+    .ns-pill,
+    .ns-ticon,
+    .ns-in-use
+  ) {
+  font-size: max(1rem, 1em);
+}
+/* The runtime sets this one button's size inline, which only !important can beat. */
+#agent-app #ns-export {
+  font-size: 1rem !important;
+}
+#agent-app
+  :is(
+    button,
+    summary,
+    select,
+    textarea,
+    input:not([type="checkbox"], [type="radio"], [type="hidden"])
+  ) {
+  min-height: var(--target);
+}
+#agent-app summary {
+  display: flex;
+  align-items: center;
+}
+#agent-app a[href] {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+
 @media (max-width: 47.5rem) {
   .assistant-panels {
     grid-template-columns: 1fr;
@@ -351,6 +401,10 @@ body > dialog h2 {
 .assistant-review::backdrop {
   background: oklch(0.15 0.01 110 / 55%);
 }
+.assistant-review h2,
+.assistant-review p {
+  overflow-wrap: anywhere;
+}
 .assistant-review h2:focus {
   outline: none;
 }
@@ -365,6 +419,8 @@ body > dialog h2 {
   border-radius: var(--radius);
 }
 .review-task {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 0.75rem;
   border-bottom: 1px solid var(--border);
 }

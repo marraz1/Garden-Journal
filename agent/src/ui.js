@@ -4,7 +4,7 @@
 // without touching the shell. Everything shown goes through the dictionaries (i18n.js) and
 // is built with DOM methods, never innerHTML.
 import { App } from "./page.js";
-import { LOCALES, getLocale, setLocale, formatDate, t } from "./i18n.js";
+import { LOCALES, getLocale, formatDate, t } from "./i18n.js";
 import { renderGarden } from "./regions/garden.js";
 import { renderTasks } from "./regions/tasks.js";
 
@@ -65,7 +65,7 @@ export function render() {
 function wire() {
   for (const code of LOCALES) {
     $(`#lang-${code}`).addEventListener("click", () => {
-      setLocale(code);
+      App.setLanguage(code);
       render();
     });
   }

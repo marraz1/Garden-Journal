@@ -180,3 +180,91 @@ test("the build publishes what the page loads", async () => {
     assert.ok(!out.includes("careRuleSetSchema"), `${name}.js must not bundle its own page logic`);
   }
 });
+
+test("the runtime panel is raised to 16 px text and 44 px targets by scoped CSS (vendored files untouched)", () => {
+  const flat = squash(css);
+  // Text: every tag/class the runtime panel uses at 11-13 px, scoped to the assistant container.
+  const textRule = flat.match(/#agent-app :is\(([^)]*)\) \{ font-size: max\(1rem, 1em\); \}/);
+  assert.ok(textRule, "scoped font-size rule");
+  for (const sel of [
+    "p",
+    "span",
+    "label",
+    "a",
+    "summary",
+    "h3",
+    "small",
+    "button",
+    "input",
+    "select",
+    ".ns-hint",
+    ".ns-pill",
+    ".ns-breadcrumb",
+    ".ns-llmbadge",
+  ]) {
+    assert.ok(
+      textRule[1]
+        .split(",")
+        .map((x) => x.trim())
+        .includes(sel),
+      `font-size rule covers ${sel}`,
+    );
+  }
+  assert.match(flat, /#agent-app #ns-export \{ font-size: 1rem !important; \}/); // inline 11px in runtime/ui.js
+  // Targets: inputs (#ns-input, #ns-key, #ns-model, #ns-router, #ns-profile-name), #ns-profile select, summaries, links.
+  const targetRule = flat.match(/#agent-app :is\(([^{]*)\) \{ min-height: var\(--target\); \}/);
+  assert.ok(targetRule, "scoped min-height rule");
+  for (const sel of ["button", "summary", "select", "textarea", "input:not("]) {
+    assert.ok(targetRule[1].includes(sel), `min-height rule covers ${sel}`);
+  }
+  assert.match(
+    flat,
+    /#agent-app a\[href\] \{ display: inline-flex; align-items: center; min-height: var\(--target\); \}/,
+  );
+  assert.match(flat, /#agent-app summary \{ display: flex; align-items: center; \}/);
+  // Every one of these rules is inside #agent-app: no global override of the main page.
+  assert.ok(!/^(?:input|select|summary|a)\b[^{]*\{[^}]*min-height/m.test(css));
+});
+
+test("long plant, title and reason text wraps inside the confirmation dialog", () => {
+  const flat = squash(css);
+  assert.match(flat, /\.review-task \{[^}]*overflow-wrap: anywhere;/);
+  assert.match(flat, /\.review-task \{[^}]*min-width: 0;/);
+  assert.match(flat, /\.assistant-review h2, \.assistant-review p \{ overflow-wrap: anywhere; \}/);
+});
+
+test("tasks of type other are labelled plainly in both languages", () => {
+  assert.equal(dictionaries.en["taskType.other"], "Task");
+  assert.equal(dictionaries.lt["taskType.other"], "Užduotis");
+});
+
+test("a garden saved in another language follows the visitor's language (D1)", async () => {
+  const { createApp } = await loadPageModule();
+  const store = new Map();
+  const storage = {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => void store.set(k, v),
+    removeItem: (k) => void store.delete(k),
+  };
+  const options = { storage, today: () => "2026-06-10" };
+  const first = createApp(publishedData(), { ...options, locale: "en" });
+  assert.equal(first.state.getState().garden.locale, "en");
+  const en = first.page.reviewApplyCarePlan({
+    planVersion: first.page.previewCarePlan({}).planVersion,
+  }).tasks[0];
+  const second = createApp(publishedData(), { ...options, locale: "lt" });
+  assert.equal(second.state.getState().garden.locale, "lt");
+  const proposal = second.page.previewCarePlan({});
+  assert.equal(proposal.ok, true);
+  const lt = second.page.reviewApplyCarePlan({ planVersion: proposal.planVersion }).tasks[0];
+  // A Lithuanian preview and dialog list: title and reason differ from the English ones.
+  assert.notEqual(lt.title, en.title);
+  assert.notEqual(lt.reason, en.reason);
+  // Switching back changes later text; existing tasks are not rewritten.
+  const titles = second.state.getState().garden.tasks.map((x) => x.title);
+  assert.deepEqual(second.state.setLocale("en"), { ok: true });
+  assert.deepEqual(
+    second.state.getState().garden.tasks.map((x) => x.title),
+    titles,
+  );
+});

@@ -9,7 +9,7 @@ import { createGardenPage } from "../../src/lib/care/agent-page";
 import { createDemoState } from "../../src/lib/care/demo";
 import { careRuleSetSchema, varietiesFileSchema } from "../../src/lib/care/schema";
 import { todayInAppZone } from "../../src/lib/dates";
-import { getLocale } from "./i18n.js";
+import { getLocale, setLocale } from "./i18n.js";
 
 /** Files under data/ that page.js needs. */
 export const DATA_FILES = ["care-rules.json", "varieties.json", "demo-garden.json"];
@@ -30,6 +30,8 @@ export function createApp(data, options = {}) {
     locale: options.locale ?? getLocale(),
     ...(options.storage === undefined ? {} : { storage: options.storage }),
   });
+  // A garden saved in another language must follow the visitor's language from the first preview.
+  state.setLocale(options.locale ?? getLocale());
   return { state, page: createGardenPage({ state, rules, varieties }) };
 }
 
@@ -53,6 +55,14 @@ export const App = {
   page: null,
   state: null,
   error: null,
+  /**
+   * Switch the visitor's language: the UI copy and the language of new plans and previews.
+   * Existing tasks keep the language they were written in.
+   */
+  setLanguage(locale) {
+    setLocale(locale);
+    return App.state ? App.state.setLocale(locale) : { ok: false, reason: "internal" };
+  },
   /** Start over from the seed, in the visitor's language. */
   reset() {
     return App.state ? App.state.reset({ locale: getLocale() }) : { ok: false, reason: "internal" };

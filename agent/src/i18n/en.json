@@ -48,7 +48,7 @@
   "taskType.weeding": "Weeding",
   "taskType.pruning": "Pruning",
   "taskType.harvest": "Harvest",
-  "taskType.other": "Other",
+  "taskType.other": "Task",
   "taskType.spraying": "Spraying",
   "footer.about": "A demo built for the Open Agentic Web Challenge. The garden is stored only in this browser."
 }
