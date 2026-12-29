@@ -80,6 +80,19 @@ export function chromeSpan(
   return { top, bottom: sheetTop };
 }
 
+/**
+ * Least free height / width (px) a rectangle with its handle reach can be revealed in. A shape
+ * that is already small on screen needs only its own size plus the reach, not a full minimum
+ * shape (#249: a 9 px bed fits a 75 px band); a larger one is zoomed out to the minimum, so 88 px.
+ */
+export function minSpanPx(rect: { w: number; h: number }, scale: number): { v: number; h: number } {
+  const floor = MIN_SIDE_PX + 2 * HANDLE_REACH_PX;
+  return {
+    v: Math.min(floor, rect.h * scale + 2 * HANDLE_REACH_PX),
+    h: Math.min(floor, rect.w * scale + 2 * HANDLE_REACH_PX),
+  };
+}
+
 export interface RevealInput {
   /** The plan layer, px. */
   viewport: { width: number; height: number };
@@ -144,11 +157,8 @@ export function revealRect(input: RevealInput): RevealTarget | null {
   // One handle zone either side of a minimum-size rectangle: below this no position is workable
   // (short landscape, where the sheet starts above the end of the hint), and guessing one would
   // only move the handles under the chrome. Leave the camera where it is.
-  if (
-    span.bottom - span.top < MIN_SIDE_PX + 2 * reach ||
-    (span.right !== undefined && right < MIN_SIDE_PX + 2 * reach)
-  )
-    return null;
+  const need = minSpanPx(rect, scale);
+  if (span.bottom - span.top < need.v || (span.right !== undefined && right < need.h)) return null;
 
   // Zoom out only when the rectangle with its handles is bigger than the free area. The handle
   // reach is fixed in px, so the largest scale that fits is solved for, not scaled.

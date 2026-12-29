@@ -612,6 +612,31 @@ describe("small screens and the aim mark", () => {
     expect(q('[data-testid="draw-bar"]')!.contains(button("Cancel"))).toBe(true);
   });
 
+  it("has a second Save in the bar for the shortest landscape, named after the row's Save (#249)", async () => {
+    await render({ start: { type: "draw", kind: "bed" } });
+    const compact = q<HTMLButtonElement>('[data-testid="draw-save-compact"]')!;
+    expect(q('[data-testid="draw-bar"]')!.contains(compact)).toBe(true);
+    expect(compact.className).toContain("landscape-short:[@media(max-height:20rem)]:inline-flex");
+    const rowSave = button("Save");
+    expect(rowSave.className).toContain("landscape-short:[@media(max-height:20rem)]:hidden");
+    expect(compact.getAttribute("aria-labelledby")).toBe(rowSave.id);
+    expect(rowSave.id).not.toBe("");
+    // Same action: the compact one saves the draft too.
+    expect(compact.disabled).toBe(rowSave.disabled);
+  });
+
+  it("keeps the bar title for assistive tech only in the shortest landscape, Cancel pushed right (#249)", async () => {
+    await render({ start: { type: "draw", kind: "bed" } });
+    const bar = q('[data-testid="draw-bar"]')!;
+    const title = bar.querySelector("p")!;
+    expect(title.textContent).toBeTruthy(); // still in the DOM, so still announced
+    expect(title.className).toContain("landscape-short:[@media(max-height:20rem)]:sr-only");
+    expect(title.className).not.toMatch(/(^|\s)sr-only/); // visible everywhere else
+    expect(button("Cancel").className).toContain(
+      "landscape-short:[@media(max-height:20rem)]:ml-auto",
+    );
+  });
+
   it("stacks bar, hint and sheet in one right column in short landscape (#217)", async () => {
     await render({ start: { type: "draw", kind: "patch" } });
     const chrome = q('[data-testid="draw-chrome"]')!;
