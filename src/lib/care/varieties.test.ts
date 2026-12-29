@@ -42,8 +42,16 @@ describe("data/varieties.json", () => {
 
   it("covers the AW-14 minimums for apple and pear", () => {
     const count = (species: string) => varieties.varieties.filter((v) => v.species === species);
-    expect(count("apple").length).toBeGreaterThanOrEqual(25);
-    expect(count("pear").length).toBeGreaterThanOrEqual(12);
+    const byGroup = (species: string, group: string) =>
+      count(species).filter((v) => v.group === group).length;
+    expect(count("apple")).toHaveLength(58);
+    expect(count("pear")).toHaveLength(20);
+    expect([
+      byGroup("apple", "summer"),
+      byGroup("apple", "autumn"),
+      byGroup("apple", "winter"),
+    ]).toEqual([14, 16, 28]);
+    expect([byGroup("pear", "summer"), byGroup("pear", "autumn")]).toEqual([10, 10]);
     for (const group of ["summer", "autumn", "winter"]) {
       expect(count("apple").some((v) => v.group === group)).toBe(true);
     }
