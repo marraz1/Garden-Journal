@@ -1,0 +1,254 @@
+{
+  "$schema": "./rules.schema.json",
+  "schemaVersion": 1,
+  "species": "cucumber",
+  "names": {
+    "en": "Cucumber",
+    "lt": "Agurkas"
+  },
+  "latin": "Cucumis sativus",
+  "catalogName": "Agurkai",
+  "varietyGroups": [],
+  "rules": [
+    {
+      "id": "cucumber.sow.indoors",
+      "taskType": "sowing",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "04-21",
+        "to": "04-30"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Sow cucumber seed for seedlings",
+        "lt": "Agurkų sėklų sėja daigams"
+      },
+      "reason": {
+        "en": "Seed for seedlings is sown in the last ten days of April; seedlings take about 25-30 days (LAMMC IKOK guide for field cucumbers). Sown singly in pots to avoid pricking out.",
+        "lt": "Sėklos daigams sėjamos balandžio paskutinį dešimtadienį; daigai auga apie 25-30 dienų (LAMMC IKOK gairės lauko agurkams). Geriausia sėti po vieną į puodelius, kad nereikėtų pikuoti."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC, Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės: Lauko agurkai",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/03/ikok_gaires_lauko_agurkai.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "cucumber.harden-off",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "05-25",
+        "to": "06-03"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Harden off cucumber seedlings",
+        "lt": "Agurkų daigų grūdinimas"
+      },
+      "reason": {
+        "en": "Seedlings are acclimatised to outdoor conditions gradually before planting out (RHS (UK)). Window is an approximate lead-in to planting out in early June. UK guidance, adapted for Lithuania.",
+        "lt": "Prieš sodinimą daigai palaipsniui pratinami prie lauko sąlygų (RHS (UK)). Langas apytiksliai yra pasiruošimas sodinimui birželio pradžioje. Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow cucumbers",
+        "url": "https://www.rhs.org.uk/vegetables/cucumbers/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "cucumber.plant-out",
+      "taskType": "planting",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "06-01",
+        "to": "06-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Plant cucumber seedlings out",
+        "lt": "Agurkų daigų sodinimas į lauką"
+      },
+      "reason": {
+        "en": "Seedlings 25-30 cm tall with 5-6 leaves are planted in early June, after spring frosts are over (LAMMC IKOK guide for field cucumbers). The plant catalog seed allows sowing from April; the later start here is for outdoor planting only.",
+        "lt": "25-30 cm aukščio daigai su 5-6 lapais sodinami birželio pradžioje, praėjus pavasario šalnoms (LAMMC IKOK gairės lauko agurkams). Augalų katalogas leidžia sėti nuo balandžio; čia vėlesnė pradžia skirta tik sodinimui į lauką."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC, Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės: Lauko agurkai",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/03/ikok_gaires_lauko_agurkai.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "cucumber.support",
+      "taskType": "other",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "06-01",
+        "to": "06-20"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Set up a cucumber trellis",
+        "lt": "Agurkų atramos įrengimas"
+      },
+      "reason": {
+        "en": "Supports are installed at planting so the tendrils have something to grip; stems are tied in at first (RHS (UK)). Window follows planting out. UK guidance, adapted for Lithuania.",
+        "lt": "Atramos įrengiamos sodinant, kad ūseliai turėtų už ko laikytis; pradžioje stiebai pririšami (RHS (UK)). Langas seka sodinimo langą. Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "RHS (UK): How to grow cucumbers",
+        "url": "https://www.rhs.org.uk/vegetables/cucumbers/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "cucumber.pinch.tip",
+      "taskType": "pruning",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "06-20",
+        "to": "07-10"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Pinch the cucumber growing tip",
+        "lt": "Agurkų viršūnės prisegimas"
+      },
+      "reason": {
+        "en": "Outdoor cucumbers are pinched at the tip after about seven leaves (RHS (UK)). The window is approximate, a few weeks after planting out. UK guidance, adapted for Lithuania.",
+        "lt": "Lauko agurkų viršūnė prisegama po maždaug septynių lapų (RHS (UK)). Langas apytikslis, kelios savaitės po sodinimo. Britų rekomendacija, pritaikyta Lietuvai."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "RHS (UK): How to grow cucumbers",
+        "url": "https://www.rhs.org.uk/vegetables/cucumbers/grow-your-own",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "cucumber.fertilize.topup",
+      "taskType": "fertilizing",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "06-05",
+        "to": "06-20"
+      },
+      "recurrence": {
+        "freq": "monthly",
+        "interval": 12
+      },
+      "title": {
+        "en": "Feed cucumbers at the 4-6 leaf stage",
+        "lt": "Agurkų tręšimas 4-6 lapelių tarpsniu"
+      },
+      "reason": {
+        "en": "A top-up of nitrogen is given at the 4-6 leaf stage; once flowering and fruiting start, nitrogen demand falls and potassium demand rises (LAMMC IKOK guide for field cucumbers). Timing and purpose only. The window is approximate: shortly after planting out, when plants reach that leaf stage.",
+        "lt": "Azoto papildomas tręšimas atliekamas 4-6 lapelių tarpsniu; prasidėjus žydėjimui ir derėjimui azoto poreikis mažėja, o kalio didėja (LAMMC IKOK gairės lauko agurkams). Tik laikas ir paskirtis. Langas apytikslis: netrukus po sodinimo, kai augalai pasiekia šį lapų tarpsnį."
+      },
+      "springShiftable": true,
+      "source": {
+        "title": "LAMMC, Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės: Lauko agurkai",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/03/ikok_gaires_lauko_agurkai.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "cucumber.water.fruiting",
+      "taskType": "watering",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "06-20",
+        "to": "08-31"
+      },
+      "recurrence": {
+        "freq": "weekly",
+        "interval": 1
+      },
+      "title": {
+        "en": "Water cucumbers generously",
+        "lt": "Gausus agurkų laistymas"
+      },
+      "reason": {
+        "en": "Cucumbers like generous watering, especially during flowering and fruit set; water when the soil lacks moisture (LAMMC IKOK guide for field cucumbers). Approximate window from flowering to the end of August.",
+        "lt": "Agurkai mėgsta gausų laistymą, ypač žydėjimo ir vaisių užuomazgų formavimosi metu; laistykite, kai dirvoje trūksta drėgmės (LAMMC IKOK gairės lauko agurkams). Langas apytikslis: nuo žydėjimo iki rugpjūčio pabaigos."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC, Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės: Lauko agurkai",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/03/ikok_gaires_lauko_agurkai.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    },
+    {
+      "id": "cucumber.harvest",
+      "taskType": "harvest",
+      "appliesTo": {
+        "varietyGroups": ["*"]
+      },
+      "window": {
+        "from": "07-20",
+        "to": "09-15"
+      },
+      "recurrence": {
+        "freq": "weekly",
+        "interval": 1
+      },
+      "title": {
+        "en": "Pick cucumbers often",
+        "lt": "Dažnas agurkų skynimas"
+      },
+      "reason": {
+        "en": "Fruit is picked frequently, early in the day, at the size suited to the variety (LAMMC IKOK guide for field cucumbers). Some hybrids start about 48-52 days after planting, so the window starts in late July, later than the July start in the plant catalog seed, to stay conservative.",
+        "lt": "Vaisiai skinami dažnai, anksti ryte, tinkamo dydžio pagal veislę (LAMMC IKOK gairės lauko agurkams). Kai kurie hibridai pradeda derėti po 48-52 dienų nuo pasodinimo, todėl langas prasideda liepos pabaigoje, vėliau nei augalų kataloge, laikantis atsargumo."
+      },
+      "springShiftable": false,
+      "source": {
+        "title": "LAMMC, Integruotos kenksmingųjų organizmų kontrolės (IKOK) gairės: Lauko agurkai",
+        "url": "https://www.lammc.lt/data/public/uploads/2024/03/ikok_gaires_lauko_agurkai.pdf",
+        "retrieved": "2026-12-29"
+      },
+      "safety": null
+    }
+  ]
+}

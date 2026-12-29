@@ -65,7 +65,7 @@ yearly windows are `MM-DD`.
 5. AW-16 adds the lint: denylist for dose patterns (`ml/l`, `g/10 l`, `%`) and
    product names in spraying text.
 
-## Species list (12, final for the MVP)
+## Species list (13: the 12 below plus carrot added by AW-13)
 
 | Species id | en / lt | Authored by |
 |---|---|---|
@@ -81,6 +81,7 @@ yearly windows are `MM-DD`.
 | `tomato` | Tomato / Pomidoras | AW-13 |
 | `cucumber` | Cucumber / Agurkas | AW-13 |
 | `potato` | Potato / Bulvė | AW-13 |
+| `carrot` | Carrot / Morka | AW-13 |
 
 The spec allows "+1-2 more" (AW-13 mentions one extra vegetable). A 13th
 species is optional; to add one, add its id to `CARE_SPECIES` in `schema.ts`
@@ -149,3 +150,14 @@ its species file.
 - Only the `LT-central` region is defined; `regions` is a free `CC-name` slug with no registry.
 - Mapping dataset rules to the main-app plan features (stretch epic E10) is not designed here.
 - Autumn shifts are not supported (see `springShiftable`).
+
+## Unmapped varieties and group rules (AW-13)
+
+The engine applies `["*"]` rules to every plant and group rules only to mapped
+varieties; a rule cannot say "only when no group rule matches". To make sure an
+unmapped Potato still gets a harvest task, `potato.harvest.any` is a wide `["*"]`
+harvest rule and the group rules (`potato.dig.early`, `potato.lift.maincrop`)
+are narrower `other` reminders, not second harvest tasks. Trade-off: mapped
+plants get the wide harvest task plus a group reminder; the exact harvest date is
+not group-specific. Tomato has a `["*"]` harvest rule; its support rules are
+group-specific, so an unmapped tomato gets no support task.
