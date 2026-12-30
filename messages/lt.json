@@ -133,7 +133,9 @@
     "send": "Siųsti",
     "loading": "Kraunamas sodo padėjėjas",
     "loadError": "Nepavyko užkrauti padėjėjo. Patikrinkite ryšį ir bandykite dar kartą.",
-    "retry": "Bandyti dar kartą"
+    "retry": "Bandyti dar kartą",
+    "dock": "Prisegti asistentą prie šono",
+    "undock": "Grąžinti į mažą langą"
   },
   "agentDemo": {
     "link": "Išbandykite DI demo"

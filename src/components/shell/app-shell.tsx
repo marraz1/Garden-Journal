@@ -56,7 +56,8 @@ export function AppShell({
       <div className="flex min-h-dvh">
         <SideNav canAdd={canAdd} onQuickAdd={openQuickAdd} />
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        {/* The docked assistant (AI-22) publishes its width; the column narrows instead of sitting under the panel. */}
+        <div className="flex min-w-0 flex-1 flex-col md:pr-[var(--assistant-dock,0px)] motion-safe:md:transition-[padding] motion-safe:md:duration-200">
           <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-border/70 glass px-2 pt-[env(safe-area-inset-top)] sm:px-4">
             <GardenSwitcher gardens={gardens} activeGardenId={activeGardenId} />
             <ProfileMenu name={user.name} email={user.email} image={user.image} />
