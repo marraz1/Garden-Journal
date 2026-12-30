@@ -630,6 +630,7 @@
     "signInRequired": "Reikia prisijungti",
     "generic": "Kažkas nepavyko. Bandykite dar kartą.",
     "required": "Privalomas laukas",
+    "fieldTooLong": "Šis tekstas per ilgas. Sutrumpinkite jį ir bandykite dar kartą.",
     "tooLong": "Per ilgas tekstas",
     "invalidDate": "Neteisinga data",
     "uploadFailed": "Nepavyko įkelti nuotraukos",

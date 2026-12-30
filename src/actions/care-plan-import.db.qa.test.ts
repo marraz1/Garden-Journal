@@ -29,6 +29,7 @@ describe.skipIf(!enabled)("AW-55 importCarePlan (dev branch)", () => {
   let S: typeof import("@/db/schema");
   let db: typeof import("@/db").db;
   let A: typeof import("./care-plan-import");
+  let P: typeof import("./care-plan");
   const ids: Record<string, string> = {};
   const gardenIds: string[] = [];
   const userIds: string[] = [];
@@ -41,6 +42,7 @@ describe.skipIf(!enabled)("AW-55 importCarePlan (dev branch)", () => {
     S = await import("@/db/schema");
     ({ db } = await import("@/db"));
     A = await import("./care-plan-import");
+    P = await import("./care-plan");
     for (const k of ["owner", "editor", "viewer", "stranger"]) {
       const [u] = await db
         .insert(S.users)
@@ -127,4 +129,52 @@ describe.skipIf(!enabled)("AW-55 importCarePlan (dev branch)", () => {
     expect(await A.importCarePlan(ids.g1, bad)).toEqual({ ok: false, error: "importChecksum" });
     expect(await rows(ids.g1)).toHaveLength(before);
   });
+
+  it("AW-54 interplay: an imported rule is not suggested again and accept adds nothing twice", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-03-15T09:00:00Z"));
+    try {
+      const [g] = await db
+        .insert(S.gardens)
+        .values({ ownerId: ids.owner, name: `${TAG} interplay` })
+        .returning({ id: S.gardens.id });
+      gardenIds.push(g.id);
+      await db
+        .insert(S.gardenMembers)
+        .values({ gardenId: g.id, userId: ids.editor, role: "editor" });
+      const cat = await db.select().from(S.plantCatalog);
+      const tomato = cat.find((c) => c.nameLt === "Pomidorai")?.id ?? null;
+      expect(tomato).not.toBeNull();
+      const [bed] = await db
+        .insert(S.beds)
+        .values({ gardenId: g.id, name: "B" })
+        .returning({ id: S.beds.id });
+      await db
+        .insert(S.plants)
+        .values({ bedId: bed.id, status: "planted", catalogId: tomato, variety: "Sungold" });
+      as("editor");
+      const before = await P.suggestCarePlan(g.id, "en");
+      if (!before.ok) throw new Error(before.error);
+      const rule = before.data.tasks[0].proposalId.split("@")[0];
+      const imp = await A.importCarePlan(
+        g.id,
+        await fileText([task({ ruleId: rule, plant: { name: "Tomato", variety: "Sungold" } })]),
+        "en",
+      );
+      expect(imp).toEqual({ ok: true, data: { created: 1, alreadyAdded: 0 } });
+      const after = await P.suggestCarePlan(g.id, "en");
+      if (!after.ok) throw new Error(after.error);
+      expect(after.data.tasks.some((t) => t.proposalId.startsWith(`${rule}@`))).toBe(false);
+      // Accepting the old proposal ids does not duplicate the imported task.
+      const stale = before.data.tasks.filter((t) => t.proposalId.startsWith(`${rule}@`));
+      const acc = await P.acceptCarePlan(g.id, {
+        planVersion: before.data.planVersion,
+        proposalIds: stale.map((t) => t.proposalId),
+      });
+      expect(acc).toEqual({ ok: true, data: { created: 0, alreadyAdded: stale.length } });
+      expect((await rows(g.id)).filter((r) => r.title.length > 0)).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  }, 60_000);
 });

@@ -63,6 +63,7 @@ vi.mock("@/db", () => ({
 
 import { acceptCarePlan, suggestCarePlan } from "@/actions/care-plan";
 import { requireGardenAccess } from "@/lib/guards";
+import { plantHash } from "@/lib/care/plan-export";
 
 const tomato = {
   id: "p1",
@@ -225,5 +226,67 @@ describe("acceptCarePlan", () => {
       proposalIds: ["tomato.fake@p1@2027-03-01"],
     });
     expect(r).toEqual({ ok: false, error: "planStale" });
+  });
+});
+
+describe("AW-55: tasks imported from a demo plan cover proposals", () => {
+  const importedFor = async (
+    ruleIds: string[],
+    name: string,
+    variety: string | null,
+    dueDate = "2027-03-01",
+  ) => {
+    const hash = await plantHash(name, variety);
+    return ruleIds.map((ruleId, i) => ({
+      id: `i${i}`,
+      title: "x",
+      type: "other",
+      dueDate,
+      status: "open",
+      plantId: null,
+      seriesId: `import:${ruleId}@${hash}`,
+    }));
+  };
+  const ruleIdsOf = (p: Awaited<ReturnType<typeof plan>>) => [
+    ...new Set(p.tasks.map((t) => t.proposalId.split("@")[0])),
+  ];
+
+  it("Suggest drops proposals of an imported rule, matching the plant by any of its names", async () => {
+    const before = await plan();
+    const rules = ruleIdsOf(before);
+    expect(rules.length).toBeGreaterThan(1);
+    // English name in the file, the garden plant is catalogued in Lithuanian + English.
+    h.rows.tasks = await importedFor([rules[0]], "Tomato", null);
+    const after = await plan();
+    expect(ruleIdsOf(after)).not.toContain(rules[0]);
+    expect(after.tasks.length).toBeLessThan(before.tasks.length);
+    // Lithuanian name matches too.
+    h.rows.tasks = await importedFor([rules[0]], "  POMIDORAI ", null);
+    expect(ruleIdsOf(await plan())).not.toContain(rules[0]);
+  });
+
+  it("Accept counts them as alreadyAdded with the same set (no duplicate insert)", async () => {
+    const before = await plan();
+    const rule = ruleIdsOf(before)[0];
+    h.rows.tasks = await importedFor([rule], "Tomato", null);
+    const ids = before.tasks
+      .filter((t) => t.proposalId.startsWith(`${rule}@`))
+      .map((t) => t.proposalId);
+    const r = await acceptCarePlan("g1", { planVersion: before.planVersion, proposalIds: ids });
+    expect(r).toEqual({ ok: true, data: { created: 0, alreadyAdded: ids.length } });
+    expect(h.inserted).toEqual([]);
+  });
+
+  it("stays conservative: another variety, another plant or another year does not cover", async () => {
+    const before = await plan();
+    const rule = ruleIdsOf(before)[0];
+    for (const rows of [
+      await importedFor([rule], "Tomato", "Sungold"),
+      await importedFor([rule], "Apple", null),
+      await importedFor([rule], "Tomato", null, "2030-03-01"),
+    ]) {
+      h.rows.tasks = rows;
+      expect(ruleIdsOf(await plan())).toContain(rule);
+    }
   });
 });

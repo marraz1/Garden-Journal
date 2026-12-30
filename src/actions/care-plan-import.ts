@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { tasks } from "@/db/schema";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 import { requireGardenAccess } from "@/lib/guards";
+import { TASK_NOTES_MAX } from "@/lib/validation";
 import { importKey, parsePlanExport, type PlanExportTask } from "@/lib/care/plan-export";
 
 const TITLE_MAX = 120;
@@ -25,15 +26,22 @@ function titleFor(t: PlanExportTask): string {
   return (full.length <= TITLE_MAX ? full : t.title).trim();
 }
 
-/** Notes as stored: the file's notes, plus the source when the notes do not already name it. */
+/**
+ * Notes as stored: the file's notes, plus the source when the notes do not already name it.
+ * Never longer than `TASK_NOTES_MAX` (what editing accepts): the source line is shortened to
+ * its title, then dropped, rather than overflowing.
+ */
 function notesFor(t: PlanExportTask, locale: "lt" | "en"): string | null {
-  const parts: string[] = [];
-  if (t.notes?.trim()) parts.push(t.notes.trim());
+  const base = t.notes?.trim() ?? "";
   const src = t.sources[0];
-  if (src && !(t.notes ?? "").includes(src.title)) {
-    parts.push(`${SOURCE_LABEL[locale]}: ${src.title}, ${src.url}`);
+  const join = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
+  if (!src || (t.notes ?? "").includes(src.title)) return base || null;
+  const label = SOURCE_LABEL[locale];
+  for (const line of [`${label}: ${src.title}, ${src.url}`, `${label}: ${src.title}`]) {
+    const full = join(base, line);
+    if (full.length <= TASK_NOTES_MAX) return full;
   }
-  return parts.length ? parts.join("\n\n") : null;
+  return base || null;
 }
 
 /**

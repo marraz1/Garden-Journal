@@ -146,6 +146,29 @@ describe("importCarePlan", () => {
     expect(h.transactions).toBe(0);
   });
 
+  it("never stores notes longer than editing accepts (1500): the source line shrinks, then drops", async () => {
+    const src = { title: "Guide", url: `https://example.org/${"u".repeat(300)}` };
+    const long = task({ notes: "n".repeat(1450), sources: [src] });
+    const fits = task({
+      ruleId: "pear.prune",
+      plant: { name: "Pear", variety: null },
+      notes: "n".repeat(1495),
+      sources: [src],
+    });
+    const roomy = task({
+      ruleId: "plum.prune",
+      plant: { name: "Plum", variety: null },
+      notes: "short",
+      sources: [src],
+    });
+    await importCarePlan("g1", await fileText([long, fits, roomy]), "en");
+    const [a, b, c] = h.inserted[0].map((r) => String(r.notes));
+    expect(a).toBe(`${"n".repeat(1450)}\n\nSource: Guide`);
+    expect(b).toBe("n".repeat(1495));
+    expect(c).toContain(src.url);
+    for (const n of [a, b, c]) expect(n.length).toBeLessThanOrEqual(1500);
+  });
+
   it("every error key it can return exists in both catalogs", () => {
     const read = (l: string) =>
       JSON.parse(readFileSync(join(__dirname, `../../messages/${l}.json`), "utf8")).errors;

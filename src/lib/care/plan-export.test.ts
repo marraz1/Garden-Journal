@@ -152,6 +152,11 @@ describe("parsePlanExport", () => {
     ["a javascript: source", { sources: [{ title: "x", url: "javascript:alert(1)" }] }],
     ["a long variety", { plant: { name: "A", variety: "v".repeat(81) } }],
     ["a bad rule id", { ruleId: "A B" }],
+    ["a NUL in the title", { title: "Prune\u0000" }],
+    ["a lone surrogate in the title", { title: "Prune \ud800" }],
+    ["a NUL in the notes", { notes: "a\u0000b" }],
+    ["a lone surrogate in a plant name", { plant: { name: "A\udc00", variety: null } }],
+    ["a NUL in a source title", { sources: [{ title: "x\u0000y", url: "https://example.org" }] }],
   ];
   it.each(bad)("rejects %s", async (_n, over) => {
     expect(await parsePlanExport(await fileText([task(over)]))).toEqual({

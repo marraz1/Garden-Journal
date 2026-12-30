@@ -8,10 +8,12 @@ import { beds, gardenObjects, plantCatalog, plants, tasks } from "@/db/schema";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 import { todayInAppZone } from "@/lib/dates";
 import { requireGardenAccess } from "@/lib/guards";
+import { IMPORT_SERIES_PREFIX } from "@/lib/care/plan-export";
 import {
   CARE_LOCALES,
   CARE_SERIES_PREFIX,
   MAX_PLANTS,
+  importCoveredKeys,
   decideAcceptance,
   getCareDataset,
   mapGardenToSnapshot,
@@ -79,7 +81,16 @@ async function computePlan(reader: Reader, gardenId: string, today: string) {
         seriesId: tasks.seriesId,
       })
       .from(tasks)
-      .where(and(eq(tasks.gardenId, gardenId), like(tasks.seriesId, `${CARE_SERIES_PREFIX}%`))),
+      .where(
+        and(
+          eq(tasks.gardenId, gardenId),
+          or(
+            like(tasks.seriesId, `${CARE_SERIES_PREFIX}%`),
+            // AW-55: tasks imported from a demo plan also cover proposals.
+            like(tasks.seriesId, `${IMPORT_SERIES_PREFIX}%`),
+          ),
+        ),
+      ),
   ]);
 
   const { ruleSet } = getCareDataset();
@@ -87,7 +98,20 @@ async function computePlan(reader: Reader, gardenId: string, today: string) {
     { beds: bedRows, plants: plantRows, tasks: taskRows },
     ruleSet,
   );
-  return { plan: planForSnapshot(snapshot, today), snapshot, plantObjects, plantRows };
+  const importCovered = await importCoveredKeys(
+    taskRows,
+    plantRows,
+    snapshot.plants,
+    ruleSet,
+    today,
+  );
+  return {
+    plan: planForSnapshot(snapshot, today, importCovered),
+    snapshot,
+    plantObjects,
+    plantRows,
+    importCovered,
+  };
 }
 
 /**
@@ -141,8 +165,12 @@ export async function acceptCarePlan(
       // pass the existence check below.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`care-plan:${gardenId}`}))`);
 
-      const { plan, snapshot, plantObjects } = await computePlan(tx, gardenId, today);
-      const existingKeys = existingCareKeys(snapshot.tasks, today);
+      const { plan, snapshot, plantObjects, importCovered } = await computePlan(
+        tx,
+        gardenId,
+        today,
+      );
+      const existingKeys = new Set([...existingCareKeys(snapshot.tasks, today), ...importCovered]);
 
       const decision = decideAcceptance({
         plan,

@@ -127,9 +127,15 @@ export const recurrenceSchema = z.object({
   weekdays: z.array(z.coerce.number().int().min(1).max(7)).optional(),
 });
 
+/**
+ * Task notes bound. AW-54 care notes (reason + source, up to 1500 chars by the rule
+ * engine) and AW-55 imports are stored as notes, so editing them must accept the same length.
+ */
+export const TASK_NOTES_MAX = 1500;
+
 export const taskSchema = z.object({
   title: trimmed(120),
-  notes: z.string().trim().max(500).optional().or(z.literal("")),
+  notes: z.string().trim().max(TASK_NOTES_MAX).optional().or(z.literal("")),
   type: z.enum(TASK_TYPES).default("other"),
   dueDate: isoDate,
   bedId: z.string().min(1).nullable().optional(),

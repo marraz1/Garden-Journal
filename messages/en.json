@@ -630,6 +630,7 @@
     "signInRequired": "Please sign in",
     "generic": "Something went wrong. Please try again.",
     "required": "This field is required",
+    "fieldTooLong": "This text is too long. Shorten it and try again.",
     "tooLong": "Text is too long",
     "invalidDate": "Invalid date",
     "uploadFailed": "Photo upload failed",

@@ -47,11 +47,14 @@ const importDate = z
   }, `year must be ${IMPORT_MIN_YEAR}-${IMPORT_MAX_YEAR}`);
 
 /** A text with at least one visible character (no transform: the checksum covers the raw text). */
+// U+0000 is refused by Postgres text columns and a lone surrogate cannot be encoded as UTF-8;
+// either would surface as a server fault instead of "invalid file".
 const text = (max: number) =>
   z
     .string()
     .max(max)
-    .refine((s) => s.trim().length > 0, "must not be blank");
+    .refine((s) => s.trim().length > 0, "must not be blank")
+    .refine((s) => !s.includes("\u0000") && s.isWellFormed(), "invalid characters");
 
 const httpUrl = z
   .string()
@@ -71,7 +74,11 @@ export const planExportTaskSchema = z
     title: text(120),
     dueDate: importDate,
     type: taskTypeSchema,
-    notes: z.string().max(1500).nullable(),
+    notes: z
+      .string()
+      .max(1500)
+      .refine((s) => !s.includes("\u0000") && s.isWellFormed(), "invalid characters")
+      .nullable(),
     /** Same shape `src/lib/recurrence.ts` accepts; checked with its `isValidRule` via the schema. */
     recurrence: recurrenceSchema.nullable(),
     recurrenceEndsAt: importDate.nullable(),
@@ -176,13 +183,27 @@ export const IMPORT_SERIES_PREFIX = "import:";
  * Not `care:`-compatible by design: there is no real plant id to put in it, and
  * an imported task must not make AW-54 believe a real plant is already planned.
  */
+/** Hash of a plant as the import key sees it: lower-cased, trimmed name and variety. */
+export async function plantHash(name: string | null, variety: string | null): Promise<string> {
+  const plant = canonicalJson({
+    name: name?.trim().toLowerCase() ?? null,
+    variety: variety?.trim().toLowerCase() ?? null,
+  });
+  return (await sha256Hex(plant)).slice(0, 16);
+}
+
+/** `import:<ruleId>@<plantHash>` -> parts; null for `import:custom@...` and anything else. */
+export function parseImportSeriesId(
+  seriesId: string | null,
+): { ruleId: string; hash: string } | null {
+  const m = /^import:([a-z][a-z0-9.-]{0,79})@([0-9a-f]{16})$/.exec(seriesId ?? "");
+  return m && m[1] !== "custom" ? { ruleId: m[1], hash: m[2] } : null;
+}
+
 export async function importKey(task: PlanExportTask): Promise<string> {
   if (task.ruleId) {
-    const plant = canonicalJson({
-      name: task.plant?.name.trim().toLowerCase() ?? null,
-      variety: task.plant?.variety?.trim().toLowerCase() ?? null,
-    });
-    return `${IMPORT_SERIES_PREFIX}${task.ruleId}@${(await sha256Hex(plant)).slice(0, 16)}`;
+    const hash = await plantHash(task.plant?.name ?? null, task.plant?.variety ?? null);
+    return `${IMPORT_SERIES_PREFIX}${task.ruleId}@${hash}`;
   }
   const own = canonicalJson({
     type: task.type,
