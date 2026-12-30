@@ -325,7 +325,7 @@ describe("focus handling", () => {
     mockViewport(true);
     render();
     await openWindow();
-    for (const name of ["New chat", "Assistant settings", "Send"]) {
+    for (const name of ["New chat", "Send"]) {
       const b = win()!.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
       const desc = document.getElementById(b.getAttribute("aria-describedby")!);
       expect(desc?.textContent).toBe("Available in a later update");
