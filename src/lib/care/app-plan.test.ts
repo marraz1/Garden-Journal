@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import en from "../../../messages/en.json";
 import lt from "../../../messages/lt.json";
 import { nextDueDate } from "../recurrence";
+import { plantHash } from "./plan-export";
 import {
   MAX_ACCEPT_PER_CALL,
   existingCareKeys,
@@ -9,10 +10,13 @@ import {
   careSeriesId,
   decideAcceptance,
   getCareDataset,
+  importCoveredKeys,
   keyOfProposalId,
+  latestOpenDue,
   mapGardenToSnapshot,
   parseCareSeriesId,
   planForSnapshot,
+  scopeFromFilters,
   taskRowFor,
 } from "./app-plan";
 
@@ -87,7 +91,7 @@ describe("keys", () => {
     });
     expect(parseCareSeriesId("x")).toBeNull();
     expect(parseCareSeriesId("care:a@b@c")).toBeNull();
-    expect(keyOfProposalId("apple.prune@p1@2027-03-01")).toBe("apple.prune@p1");
+    expect(keyOfProposalId("apple.prune@p1@2027-03-01")).toBe("apple.prune@p1@2027");
     expect(keyOfProposalId("apple.prune@p1")).toBeNull();
   });
 });
@@ -227,23 +231,20 @@ describe("existingCareKeys", () => {
     title: "",
     type: "other" as const,
     dueDate,
-    status: "open" as const,
+    status: "open" as "open" | "done" | "skipped",
     plantId,
     ruleId,
   });
-  it("counts the planning year and the next one, not older years", () => {
-    const keys = existingCareKeys(
-      [
-        t("2027-03-01", "r.a"),
-        t("2028-02-01", "r.b"),
-        t("2026-05-01", "r.c"),
-        t("2029-01-01", "r.d"),
-      ],
-      "2027-01-15",
-    );
-    expect([...keys].sort()).toEqual(["r.a@p1", "r.b@p1"]);
+  it("keys every task by the year of its due date, whatever the year", () => {
+    const keys = existingCareKeys([
+      t("2027-03-01", "r.a"),
+      t("2028-02-01", "r.b"),
+      t("2026-05-01", "r.c"),
+      t("2029-01-01", "r.d"),
+    ]);
+    expect([...keys].sort()).toEqual(["r.a@p1@2027", "r.b@p1@2028", "r.c@p1@2026", "r.d@p1@2029"]);
   });
-  it("hides a proposal whose task was moved into next year", () => {
+  it("a task of this year does not hide next year's proposal, and the reverse", () => {
     const snap = mapGardenToSnapshot(
       {
         beds: [],
@@ -252,14 +253,146 @@ describe("existingCareKeys", () => {
       },
       ruleSet,
     ).snapshot;
-    const plan = planForSnapshot(snap, "2027-01-15");
-    const first = plan.proposed[0];
-    const moved = {
-      ...snap,
-      tasks: [t("2028-01-10", first.ruleId, first.plantId)],
-    };
-    const after = planForSnapshot(moved, "2027-01-15");
-    expect(after.proposed.some((p) => p.ruleId === first.ruleId)).toBe(false);
+    const period = { to: "2028-03-26" };
+    const both = planForSnapshot(snap, "2027-03-26", new Set(), period);
+    const first2028 = both.proposed.find(
+      (p) =>
+        p.dueDate.startsWith("2028") &&
+        both.proposed.some((q) => q.ruleId === p.ruleId && q.dueDate.startsWith("2027")),
+    )!;
+    const first2027 = both.proposed.find(
+      (p) => p.ruleId === first2028?.ruleId && p.dueDate.startsWith("2027"),
+    )!;
+    expect(first2027).toBeDefined();
+    expect(first2028).toBeDefined();
+
+    const key = (p: typeof first2027) => p.ruleId + "@" + p.plantId;
+    const onlyThisYear = planForSnapshot(
+      { ...snap, tasks: [t(first2027.dueDate, first2027.ruleId, first2027.plantId)] },
+      "2027-03-26",
+      new Set(),
+      period,
+    );
+    expect(
+      onlyThisYear.proposed.some((p) => key(p) === key(first2027) && p.dueDate.startsWith("2027")),
+    ).toBe(false);
+    expect(
+      onlyThisYear.proposed.some((p) => key(p) === key(first2027) && p.dueDate.startsWith("2028")),
+    ).toBe(true);
+
+    const onlyNextYear = planForSnapshot(
+      { ...snap, tasks: [t(first2028.dueDate, first2028.ruleId, first2028.plantId)] },
+      "2027-03-26",
+      new Set(),
+      period,
+    );
+    expect(
+      onlyNextYear.proposed.some((p) => key(p) === key(first2028) && p.dueDate.startsWith("2028")),
+    ).toBe(false);
+    // An OPEN task already due later (rescheduled forward) still hides the earlier proposal.
+    expect(
+      onlyNextYear.proposed.some((p) => key(p) === key(first2028) && p.dueDate.startsWith("2027")),
+    ).toBe(false);
+  });
+  it("an alsoCovered (imported) key is year-aware too", () => {
+    const snap = mapGardenToSnapshot(
+      { beds: [], plants: [plantRow({ catalogNameLt: "Pomidorai" })], tasks: [] },
+      ruleSet,
+    ).snapshot;
+    const period = { to: "2028-03-26" };
+    const plan = planForSnapshot(snap, "2027-03-26", new Set(), period);
+    const p28 = plan.proposed.find(
+      (p) =>
+        p.dueDate.startsWith("2028") &&
+        plan.proposed.some((q) => q.ruleId === p.ruleId && q.dueDate.startsWith("2027")),
+    )!;
+    const p27 = plan.proposed.find((p) => p.ruleId === p28.ruleId && p.dueDate.startsWith("2027"))!;
+    const covered = new Set([`${p27.ruleId}@${p27.plantId}@2027`]);
+    const out = planForSnapshot(snap, "2027-03-26", covered, period);
+    const same = out.proposed.filter((p) => p.ruleId === p27.ruleId);
+    expect(same.some((p) => p.dueDate.startsWith("2027"))).toBe(false);
+    expect(same.some((p) => p.dueDate.startsWith("2028"))).toBe(true);
+  });
+  describe("rescheduled forward (open task) vs done task", () => {
+    const snap = mapGardenToSnapshot(
+      { beds: [], plants: [plantRow({ catalogNameLt: "Pomidorai" })], tasks: [] },
+      ruleSet,
+    ).snapshot;
+    const TODAY = "2026-03-26";
+    const period = { to: "2027-03-26" };
+    const RULE = "tomato.sow.indoors";
+    const base = planForSnapshot(snap, TODAY, new Set(), period);
+    const p26 = base.proposed.find((p) => p.ruleId === RULE && p.dueDate.startsWith("2026"))!;
+    const p27 = base.proposed.find((p) => p.ruleId === RULE && p.dueDate.startsWith("2027"))!;
+    const years = (tasks: ReturnType<typeof t>[]) =>
+      planForSnapshot({ ...snap, tasks }, TODAY, new Set(), period)
+        .proposed.filter((p) => p.ruleId === RULE)
+        .map((p) => p.dueDate.slice(0, 4));
+
+    it("has a proposal for both years to begin with", () => {
+      expect(p26).toBeDefined();
+      expect(p27).toBeDefined();
+      expect(years([])).toEqual(["2026", "2027"]);
+    });
+    it("an open task moved from March 2026 to 5 January 2027 hides 2026 (rescheduled forward)", () => {
+      expect(years([t("2027-01-05", RULE)]).includes("2026")).toBe(false);
+      // It is also the series' task of 2027 (same-year rule), so 2027 is covered too.
+      expect(years([t("2027-01-05", RULE)])).toEqual([]);
+      // A task of 2027 dated after the 2027 proposal's own date covers 2027 alike; one of
+      // another year that is NOT later does not.
+      expect(years([t("2025-11-01", RULE)])).toEqual(["2026", "2027"]);
+    });
+    it("a done 2026 task hides 2026 only: the rule is proposed again for 2027", () => {
+      expect(years([{ ...t("2026-03-30", RULE), status: "done" as const }])).toEqual(["2027"]);
+    });
+    it("an open task planned for the same year hides that year only", () => {
+      expect(years([t("2026-03-30", RULE)])).toEqual(["2027"]);
+    });
+    it("a done task moved into next year does not hide this year", () => {
+      expect(years([{ ...t("2027-01-05", RULE), status: "done" as const }])).toEqual(["2026"]);
+    });
+    it("an open task in a later year hides every earlier proposal", () => {
+      expect(years([t("2029-04-01", RULE)])).toEqual([]);
+    });
+    it("accept agrees with suggest: the hidden proposal counts as already added", () => {
+      const tasks = [t("2027-01-05", RULE)];
+      const plan = planForSnapshot(snap, TODAY, new Set(), period);
+      const decision = decideAcceptance({
+        plan: base,
+        planVersion: base.planVersion,
+        proposalIds: [p26.proposalId, p27.proposalId],
+        existingKeys: existingCareKeys(tasks),
+        openLatest: latestOpenDue(tasks),
+      });
+      const onlyOld = decideAcceptance({
+        plan: base,
+        planVersion: base.planVersion,
+        proposalIds: [p26.proposalId, p27.proposalId],
+        existingKeys: existingCareKeys([t("2026-03-30", RULE)]),
+        openLatest: latestOpenDue([t("2026-03-30", RULE)]),
+      });
+      expect(plan).toBeDefined();
+      expect(decision).toMatchObject({ kind: "nothing", alreadyAdded: 2 });
+      expect(onlyOld).toMatchObject({ kind: "create", alreadyAdded: 1 });
+      if (onlyOld.kind === "create") {
+        expect(onlyOld.tasks.map((x) => x.proposalId)).toEqual([p27.proposalId]);
+      }
+    });
+  });
+});
+
+describe("importCoveredKeys", () => {
+  it("covers the year of the imported task's due date, not the other years", async () => {
+    const rows = [plantRow({ id: "p1", catalogNameLt: "Pomidorai" })];
+    const snap = mapGardenToSnapshot({ beds: [], plants: rows, tasks: [] }, ruleSet).snapshot;
+    const hash = await plantHash("Pomidorai", null);
+    const covered = await importCoveredKeys(
+      [{ seriesId: `import:tomato.sow@${hash}`, dueDate: "2028-04-01" }],
+      rows,
+      snap.plants,
+      ruleSet,
+    );
+    expect([...covered]).toEqual(["tomato.sow@p1@2028"]);
   });
 });
 
@@ -273,5 +406,60 @@ describe("message catalogs", () => {
   );
   it("has identical carePlan keys", () => {
     expect(Object.keys(lt.carePlan).sort()).toEqual(Object.keys(en.carePlan).sort());
+  });
+});
+
+describe("scopeFromFilters and planForSnapshot with filters (AI-19)", () => {
+  const snap = () =>
+    mapGardenToSnapshot(
+      {
+        beds: [{ id: "b1", name: "A" }],
+        plants: [plantRow(), plantRow({ id: "p2" })],
+        tasks: [],
+      },
+      ruleSet,
+    ).snapshot;
+
+  it("no filters means no scope; arrays are de-duplicated and sorted", () => {
+    expect(scopeFromFilters(undefined, "2027-01-15")).toBeUndefined();
+    expect(scopeFromFilters({}, "2027-01-15")).toBeUndefined();
+    expect(
+      scopeFromFilters(
+        { plantIds: ["b", "a", "b"], taskTypes: ["watering", "pruning"] },
+        "2027-01-15",
+      ),
+    ).toEqual({ plantIds: ["a", "b"], taskTypes: ["pruning", "watering"] });
+  });
+
+  it("closes an open-ended `from` at the end of its year (or of this year if from is past)", () => {
+    expect(scopeFromFilters({ from: "2028-03-01" }, "2027-01-15")).toEqual({
+      from: "2028-03-01",
+      to: "2028-12-31",
+    });
+    expect(scopeFromFilters({ from: "2026-03-01" }, "2027-01-15")).toEqual({
+      from: "2026-03-01",
+      to: "2027-12-31",
+    });
+    expect(scopeFromFilters({ from: "2027-03-01", to: "2027-04-01" }, "2027-01-15")).toEqual({
+      from: "2027-03-01",
+      to: "2027-04-01",
+    });
+  });
+
+  it("plans only the requested plant and period, and is stable for the same request", () => {
+    const s = snap();
+    const scope = scopeFromFilters(
+      { plantIds: ["p2"], from: "2027-03-01", to: "2027-05-31" },
+      "2027-01-15",
+    );
+    const a = planForSnapshot(s, "2027-01-15", new Set(), scope);
+    const b = planForSnapshot(s, "2027-01-15", new Set(), scope);
+    expect(a.proposed.length).toBeGreaterThan(0);
+    expect(a.proposed.every((p) => p.plantId === "p2")).toBe(true);
+    expect(a.proposed.every((p) => p.dueDate >= "2027-03-01" && p.dueDate <= "2027-05-31")).toBe(
+      true,
+    );
+    expect(a.planVersion).toBe(b.planVersion);
+    expect(planForSnapshot(s, "2027-01-15").planVersion).not.toBe(a.planVersion);
   });
 });

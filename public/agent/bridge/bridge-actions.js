@@ -9331,6 +9331,34 @@ function clampToYear(iso, year) {
   const hi = `${year}-12-31`;
   return iso < lo ? lo : iso > hi ? hi : iso;
 }
+function addMonths2(iso, months) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const total = y * 12 + (m - 1) + months;
+  const ty = Math.floor(total / 12);
+  const tm = total % 12;
+  const lastDay = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate();
+  const pad = (n, w) => String(n).padStart(w, "0");
+  return `${pad(ty, 4)}-${pad(tm + 1, 2)}-${pad(Math.min(d, lastDay), 2)}`;
+}
+var MAX_PLAN_MONTHS = 12;
+function clampedPeriodEnd(today, scopeTo) {
+  if (scopeTo === void 0) return null;
+  const horizon = addMonths2(today, MAX_PLAN_MONTHS);
+  return scopeTo > horizon ? horizon : null;
+}
+function planVersionFor(input) {
+  const { today, scope } = input;
+  const scopeParsed = planScopeSchema.parse(scope ?? {});
+  const clampedTo = clampedPeriodEnd(today, scopeParsed.to);
+  return computePlanVersion({
+    today,
+    scope: scope ?? {},
+    ...clampedTo === null ? {} : { clampedTo },
+    springOffsetDays: springOffsetDaysSchema.parse(input.springOffsetDays),
+    garden: input.garden,
+    rules: input.rules
+  });
+}
 var maxDate = (a, b) => a > b ? a : b;
 var minDate = (a, b) => a < b ? a : b;
 function plantLabelOf(plant) {
@@ -9374,13 +9402,21 @@ function buildCarePlan(input) {
   const yearEnd = `${year}-12-31`;
   const warnings = /* @__PURE__ */ new Set();
   const from = maxDate(scopeParsed.from ?? today, today);
-  const to = minDate(scopeParsed.to ?? yearEnd, yearEnd);
+  const hasPeriod = scopeParsed.from !== void 0 || scopeParsed.to !== void 0;
+  const clampedTo = clampedPeriodEnd(today, scopeParsed.to);
+  const to = scopeParsed.to === void 0 ? yearEnd : minDate(scopeParsed.to, clampedTo ?? scopeParsed.to);
   let excludedAfterTo = 0;
-  if (scopeParsed.to !== void 0 && scopeParsed.to > yearEnd) {
+  if (clampedTo !== null) {
     warnings.add(
-      `scope-clamped: only the planning year ${year} is planned; scope.to was limited to ${yearEnd}`
+      `scope-clamped: a period may end at most ${MAX_PLAN_MONTHS} months from today; scope.to was limited to ${clampedTo}`
     );
   }
+  if (scopeParsed.from !== void 0 && scopeParsed.from > to) {
+    warnings.add(
+      `scope-outside-horizon: scope.from ${scopeParsed.from} is after the end of the period (${to}); nothing can be planned`
+    );
+  }
+  const lastYear = Number(to.slice(0, 4));
   const speciesFilter = scopeParsed.species ? new Set(scopeParsed.species) : null;
   const typeFilter = scopeParsed.taskTypes ? new Set(scopeParsed.taskTypes) : null;
   const plantFilter = scopeParsed.plantIds ? new Set(scopeParsed.plantIds) : null;
@@ -9392,8 +9428,8 @@ function buildCarePlan(input) {
   }
   const planned = /* @__PURE__ */ new Set();
   for (const t of garden.tasks) {
-    if (t.ruleId !== null && t.plantId !== null && t.dueDate.startsWith(`${year}-`)) {
-      planned.add(`${t.ruleId}@${t.plantId}`);
+    if (t.ruleId !== null && t.plantId !== null) {
+      planned.add(`${t.ruleId}@${t.plantId}@${t.dueDate.slice(0, 4)}`);
     }
   }
   const speciesIndex = indexBySpecies(rules);
@@ -9428,7 +9464,6 @@ function buildCarePlan(input) {
         `variety-unmapped: ${plant.species} variety "${plant.variety}" is not mapped to a variety group; only rules for all varieties apply`
       );
     }
-    const age = plant.plantedYear === null ? null : year - plant.plantedYear;
     for (const rule of file.rules) {
       if (typeFilter && !typeFilter.has(rule.taskType)) continue;
       if (!rule.appliesTo.regions.includes(garden.region)) {
@@ -9449,73 +9484,86 @@ function buildCarePlan(input) {
         );
         continue;
       }
-      const limit = rule.appliesTo.ageYears;
-      if (limit) {
-        if (age === null) {
-          skip(plant, rule.id, "age-unknown", "Rule has an age limit and plantedYear is unknown");
+      for (let planYear = year; planYear <= lastYear; planYear++) {
+        if (planYear > year && !(hasPeriod && from <= `${planYear}-12-31` && to >= `${planYear}-01-01`)) {
           continue;
         }
-        if (limit.min !== void 0 && age < limit.min || limit.max !== void 0 && age > limit.max) {
+        const yearStart = `${planYear}-01-01`;
+        const planYearEnd = `${planYear}-12-31`;
+        const age = plant.plantedYear === null ? null : planYear - plant.plantedYear;
+        const limit = rule.appliesTo.ageYears;
+        if (limit) {
+          if (age === null) {
+            skip(plant, rule.id, "age-unknown", "Rule has an age limit and plantedYear is unknown");
+            continue;
+          }
+          if (limit.min !== void 0 && age < limit.min || limit.max !== void 0 && age > limit.max) {
+            skip(
+              plant,
+              rule.id,
+              "age-out-of-range",
+              `Plant age is ${age} years${planYear === year ? "" : ` in ${planYear}`}; rule needs ${limit.min ?? 0}-${limit.max ?? "any"}`
+            );
+            continue;
+          }
+        }
+        if (planned.has(`${rule.id}@${plant.id}@${planYear}`)) {
           skip(
             plant,
             rule.id,
-            "age-out-of-range",
-            `Plant age is ${age} years; rule needs ${limit.min ?? 0}-${limit.max ?? "any"}`
+            "already-planned",
+            `A task for this rule already exists in ${planYear}`
           );
           continue;
         }
+        const shift = rule.springShiftable ? springOffsetDays : 0;
+        const rawStart = addDays2(`${planYear}-${rule.window.from}`, shift);
+        const rawEnd = addDays2(`${planYear}-${rule.window.to}`, shift);
+        if (rawStart > planYearEnd || rawEnd < yearStart) {
+          warnings.add(
+            `shift-out-of-year: rule "${rule.id}" moves entirely outside ${planYear} with springOffsetDays ${springOffsetDays}`
+          );
+          skip(
+            plant,
+            rule.id,
+            "shift-out-of-year",
+            `Shifted window ${rawStart}..${rawEnd} is outside ${planYear}`
+          );
+          continue;
+        }
+        const start = clampToYear(rawStart, planYear);
+        const end = clampToYear(rawEnd, planYear);
+        if (end < today) {
+          skip(plant, rule.id, "window-passed", `Window ended ${end}`);
+          continue;
+        }
+        const dueDate = maxDate(maxDate(start, today), from);
+        if (dueDate > end) continue;
+        if (dueDate > to) {
+          excludedAfterTo++;
+          continue;
+        }
+        const task = {
+          proposalId: makeProposalId(rule.id, plant.id, dueDate),
+          ruleId: rule.id,
+          plantId: plant.id,
+          bedId: plant.bedId,
+          plantLabel: plantLabelOf(plant),
+          type: rule.taskType,
+          title: { ...rule.title },
+          notes: buildNotes(rule),
+          dueDate,
+          windowEnd: end,
+          recurrence: rule.recurrence ? structuredClone(rule.recurrence) : null,
+          recurrenceEndsAt: hasRepeatInsideWindow(rule) ? end : null,
+          safety: rule.safety,
+          source: { ...rule.source }
+        };
+        proposed.push({
+          item: task,
+          keys: [dueDate, plant.species, task.plantLabel, rule.id, plant.id]
+        });
       }
-      if (planned.has(`${rule.id}@${plant.id}`)) {
-        skip(plant, rule.id, "already-planned", `A task for this rule already exists in ${year}`);
-        continue;
-      }
-      const shift = rule.springShiftable ? springOffsetDays : 0;
-      const rawStart = addDays2(`${year}-${rule.window.from}`, shift);
-      const rawEnd = addDays2(`${year}-${rule.window.to}`, shift);
-      if (rawStart > yearEnd || rawEnd < `${year}-01-01`) {
-        warnings.add(
-          `shift-out-of-year: rule "${rule.id}" moves entirely outside ${year} with springOffsetDays ${springOffsetDays}`
-        );
-        skip(
-          plant,
-          rule.id,
-          "shift-out-of-year",
-          `Shifted window ${rawStart}..${rawEnd} is outside ${year}`
-        );
-        continue;
-      }
-      const start = clampToYear(rawStart, year);
-      const end = clampToYear(rawEnd, year);
-      if (end < today) {
-        skip(plant, rule.id, "window-passed", `Window ended ${end}`);
-        continue;
-      }
-      const dueDate = maxDate(maxDate(start, today), from);
-      if (dueDate > end) continue;
-      if (dueDate > to) {
-        excludedAfterTo++;
-        continue;
-      }
-      const task = {
-        proposalId: makeProposalId(rule.id, plant.id, dueDate),
-        ruleId: rule.id,
-        plantId: plant.id,
-        bedId: plant.bedId,
-        plantLabel: plantLabelOf(plant),
-        type: rule.taskType,
-        title: { ...rule.title },
-        notes: buildNotes(rule),
-        dueDate,
-        windowEnd: end,
-        recurrence: rule.recurrence ? structuredClone(rule.recurrence) : null,
-        recurrenceEndsAt: hasRepeatInsideWindow(rule) ? end : null,
-        safety: rule.safety,
-        source: { ...rule.source }
-      };
-      proposed.push({
-        item: task,
-        keys: [dueDate, plant.species, task.plantLabel, rule.id, plant.id]
-      });
     }
   }
   if (scopeParsed.to !== void 0 && excludedAfterTo > 0) {
@@ -9523,13 +9571,7 @@ function buildCarePlan(input) {
   }
   return {
     // Defaults are normalised first so `undefined` and `{}` / `0` hash alike.
-    planVersion: computePlanVersion({
-      today,
-      scope: scope ?? {},
-      springOffsetDays,
-      garden,
-      rules
-    }),
+    planVersion: planVersionFor({ garden, rules, today, scope, springOffsetDays }),
     proposed: sortStable(proposed),
     skipped: sortStable(skipped),
     warnings: [...warnings].sort(cmp)
@@ -9643,10 +9685,10 @@ function createDemoState(options) {
     }
   };
   const snapshot = () => toSnapshot(garden);
-  const currentPlanVersion = (ctx) => computePlanVersion({
+  const currentPlanVersion = (ctx) => planVersionFor({
     today: todayNow(),
-    scope: ctx.scope ?? {},
-    springOffsetDays: springOffsetDaysSchema.parse(ctx.springOffsetDays),
+    scope: ctx.scope,
+    springOffsetDays: ctx.springOffsetDays,
     garden: snapshot(),
     rules: ctx.rules
   });

@@ -6,9 +6,13 @@
  *
  * Planning model:
  * - The planning year is `year(today)`. Windows of earlier years are never
- *   considered and next year is not planned (follow-up: season rollover).
- * - A rule window is `MM-DD..MM-DD` in the planning year, shifted as a whole by
- *   `springOffsetDays` when `springShiftable`, then clamped to that year.
+ *   considered. Without `scope.to` only the planning year is planned. An explicit
+ *   `scope.to` may reach into next year, at most 12 months from `today` (a later
+ *   end is limited to that and reported as a warning). Each calendar year the
+ *   period touches is planned on its own: the plant's age and the duplicate
+ *   check (`ruleId@plantId@year`, the year of the task) use that year.
+ * - A rule window is `MM-DD..MM-DD` in the year being planned, shifted as a whole
+ *   by `springOffsetDays` when `springShiftable`, then clamped to that year.
  * - Window already over (end < today) -> skipped `window-passed`.
  * - Window currently open (start <= today <= end) -> due TODAY (a gardener who
  *   asks mid-window still gets the task, with `windowEnd` showing the deadline).
@@ -69,6 +73,52 @@ function clampToYear(iso: string, year: number): string {
   const hi = `${year}-12-31`;
   return iso < lo ? lo : iso > hi ? hi : iso;
 }
+/** `iso` plus whole months; a day the target month lacks falls back to its last day (29 Feb -> 28 Feb). */
+function addMonths(iso: string, months: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const total = y * 12 + (m - 1) + months;
+  const ty = Math.floor(total / 12);
+  const tm = total % 12; // 0-based
+  const lastDay = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate();
+  const pad = (n: number, w: number) => String(n).padStart(w, "0");
+  return `${pad(ty, 4)}-${pad(tm + 1, 2)}-${pad(Math.min(d, lastDay), 2)}`;
+}
+/** A period may end at most this many months after `today`. */
+export const MAX_PLAN_MONTHS = 12;
+
+/** The date `scope.to` is limited to, or null when it is absent or within the limit. */
+function clampedPeriodEnd(today: string, scopeTo: string | undefined): string | null {
+  if (scopeTo === undefined) return null;
+  const horizon = addMonths(today, MAX_PLAN_MONTHS);
+  return scopeTo > horizon ? horizon : null;
+}
+
+/**
+ * The one definition of `planVersion`. `buildCarePlan` reports it and every caller
+ * that must predict it (the demo store's stale-plan check) calls this, so the two
+ * cannot drift. Defaults are normalised first so `undefined` and `{}` / `0` hash
+ * alike; `clampedTo` is present only when the period was cut, so plans without
+ * clamping hash as they always did.
+ */
+export function planVersionFor(input: {
+  garden: GardenSnapshot;
+  rules: CareRuleSet;
+  today: string;
+  scope?: PlanScope;
+  springOffsetDays?: number;
+}): string {
+  const { today, scope } = input;
+  const scopeParsed = planScopeSchema.parse(scope ?? {});
+  const clampedTo = clampedPeriodEnd(today, scopeParsed.to);
+  return computePlanVersion({
+    today,
+    scope: scope ?? {},
+    ...(clampedTo === null ? {} : { clampedTo }),
+    springOffsetDays: springOffsetDaysSchema.parse(input.springOffsetDays),
+    garden: input.garden,
+    rules: input.rules,
+  });
+}
 const maxDate = (a: string, b: string) => (a > b ? a : b);
 const minDate = (a: string, b: string) => (a < b ? a : b);
 
@@ -128,14 +178,24 @@ export function buildCarePlan(input: BuildCarePlanInput): CarePlanResult {
   const warnings = new Set<string>();
 
   const from = maxDate(scopeParsed.from ?? today, today);
-  // Default horizon is the end of the planning year ("plan my year").
-  const to = minDate(scopeParsed.to ?? yearEnd, yearEnd);
+  // Default horizon is the end of the planning year ("plan my year"). An explicit
+  // `scope.to` may run into next year, but never past today + 12 months.
+  const hasPeriod = scopeParsed.from !== undefined || scopeParsed.to !== undefined;
+  const clampedTo = clampedPeriodEnd(today, scopeParsed.to);
+  const to =
+    scopeParsed.to === undefined ? yearEnd : minDate(scopeParsed.to, clampedTo ?? scopeParsed.to);
   let excludedAfterTo = 0;
-  if (scopeParsed.to !== undefined && scopeParsed.to > yearEnd) {
+  if (clampedTo !== null) {
     warnings.add(
-      `scope-clamped: only the planning year ${year} is planned; scope.to was limited to ${yearEnd}`,
+      `scope-clamped: a period may end at most ${MAX_PLAN_MONTHS} months from today; scope.to was limited to ${clampedTo}`,
     );
   }
+  if (scopeParsed.from !== undefined && scopeParsed.from > to) {
+    warnings.add(
+      `scope-outside-horizon: scope.from ${scopeParsed.from} is after the end of the period (${to}); nothing can be planned`,
+    );
+  }
+  const lastYear = Number(to.slice(0, 4));
 
   const speciesFilter = scopeParsed.species ? new Set<string>(scopeParsed.species) : null;
   const typeFilter = scopeParsed.taskTypes ? new Set<string>(scopeParsed.taskTypes) : null;
@@ -147,11 +207,12 @@ export function buildCarePlan(input: BuildCarePlanInput): CarePlanResult {
     }
   }
 
-  // Idempotency index: ruleId@plantId for tasks dated in the planning year, any status.
+  // Idempotency index: ruleId@plantId@year of the task's due date, any status.
+  // The year is part of the key: the same rule next year is a new task.
   const planned = new Set<string>();
   for (const t of garden.tasks) {
-    if (t.ruleId !== null && t.plantId !== null && t.dueDate.startsWith(`${year}-`)) {
-      planned.add(`${t.ruleId}@${t.plantId}`);
+    if (t.ruleId !== null && t.plantId !== null) {
+      planned.add(`${t.ruleId}@${t.plantId}@${t.dueDate.slice(0, 4)}`);
     }
   }
 
@@ -196,11 +257,10 @@ export function buildCarePlan(input: BuildCarePlanInput): CarePlanResult {
         `variety-unmapped: ${plant.species} variety "${plant.variety}" is not mapped to a variety group; only rules for all varieties apply`,
       );
     }
-    const age = plant.plantedYear === null ? null : year - plant.plantedYear;
-
     for (const rule of file.rules) {
       if (typeFilter && !typeFilter.has(rule.taskType)) continue;
 
+      // Region and variety group do not depend on the year: judged (and skipped) once.
       if (!rule.appliesTo.regions.includes(garden.region)) {
         skip(
           plant,
@@ -221,82 +281,103 @@ export function buildCarePlan(input: BuildCarePlanInput): CarePlanResult {
         );
         continue;
       }
-      const limit = rule.appliesTo.ageYears;
-      if (limit) {
-        if (age === null) {
-          skip(plant, rule.id, "age-unknown", "Rule has an age limit and plantedYear is unknown");
+
+      for (let planYear = year; planYear <= lastYear; planYear++) {
+        // The planning year is always judged (today's behaviour); a later year
+        // only when the requested period reaches into it.
+        if (
+          planYear > year &&
+          !(hasPeriod && from <= `${planYear}-12-31` && to >= `${planYear}-01-01`)
+        ) {
           continue;
         }
-        if (
-          (limit.min !== undefined && age < limit.min) ||
-          (limit.max !== undefined && age > limit.max)
-        ) {
+        const yearStart = `${planYear}-01-01`;
+        const planYearEnd = `${planYear}-12-31`;
+        // The plant's age is its age in the year of the task.
+        const age = plant.plantedYear === null ? null : planYear - plant.plantedYear;
+
+        const limit = rule.appliesTo.ageYears;
+        if (limit) {
+          if (age === null) {
+            skip(plant, rule.id, "age-unknown", "Rule has an age limit and plantedYear is unknown");
+            continue;
+          }
+          if (
+            (limit.min !== undefined && age < limit.min) ||
+            (limit.max !== undefined && age > limit.max)
+          ) {
+            skip(
+              plant,
+              rule.id,
+              "age-out-of-range",
+              `Plant age is ${age} years${planYear === year ? "" : ` in ${planYear}`}; rule needs ${limit.min ?? 0}-${limit.max ?? "any"}`,
+            );
+            continue;
+          }
+        }
+        if (planned.has(`${rule.id}@${plant.id}@${planYear}`)) {
           skip(
             plant,
             rule.id,
-            "age-out-of-range",
-            `Plant age is ${age} years; rule needs ${limit.min ?? 0}-${limit.max ?? "any"}`,
+            "already-planned",
+            `A task for this rule already exists in ${planYear}`,
           );
           continue;
         }
-      }
-      if (planned.has(`${rule.id}@${plant.id}`)) {
-        skip(plant, rule.id, "already-planned", `A task for this rule already exists in ${year}`);
-        continue;
-      }
 
-      // Window in the planning year, shifted as a whole, clamped to the year.
-      const shift = rule.springShiftable ? springOffsetDays : 0;
-      const rawStart = addDays(`${year}-${rule.window.from}`, shift);
-      const rawEnd = addDays(`${year}-${rule.window.to}`, shift);
-      // A window shifted entirely out of the year is not fabricated into a
-      // one-day window. Partial overlap clamps only the side that spills over.
-      if (rawStart > yearEnd || rawEnd < `${year}-01-01`) {
-        warnings.add(
-          `shift-out-of-year: rule "${rule.id}" moves entirely outside ${year} with springOffsetDays ${springOffsetDays}`,
-        );
-        skip(
-          plant,
-          rule.id,
-          "shift-out-of-year",
-          `Shifted window ${rawStart}..${rawEnd} is outside ${year}`,
-        );
-        continue;
-      }
-      const start = clampToYear(rawStart, year);
-      const end = clampToYear(rawEnd, year);
+        // Window in the year being planned, shifted as a whole, clamped to the year.
+        const shift = rule.springShiftable ? springOffsetDays : 0;
+        const rawStart = addDays(`${planYear}-${rule.window.from}`, shift);
+        const rawEnd = addDays(`${planYear}-${rule.window.to}`, shift);
+        // A window shifted entirely out of the year is not fabricated into a
+        // one-day window. Partial overlap clamps only the side that spills over.
+        if (rawStart > planYearEnd || rawEnd < yearStart) {
+          warnings.add(
+            `shift-out-of-year: rule "${rule.id}" moves entirely outside ${planYear} with springOffsetDays ${springOffsetDays}`,
+          );
+          skip(
+            plant,
+            rule.id,
+            "shift-out-of-year",
+            `Shifted window ${rawStart}..${rawEnd} is outside ${planYear}`,
+          );
+          continue;
+        }
+        const start = clampToYear(rawStart, planYear);
+        const end = clampToYear(rawEnd, planYear);
 
-      if (end < today) {
-        skip(plant, rule.id, "window-passed", `Window ended ${end}`);
-        continue;
-      }
-      const dueDate = maxDate(maxDate(start, today), from);
-      if (dueDate > end) continue; // scope.from is past the window: out of scope
-      if (dueDate > to) {
-        excludedAfterTo++;
-        continue;
-      }
+        if (end < today) {
+          skip(plant, rule.id, "window-passed", `Window ended ${end}`);
+          continue;
+        }
+        const dueDate = maxDate(maxDate(start, today), from);
+        if (dueDate > end) continue; // scope.from is past the window: out of scope
+        if (dueDate > to) {
+          excludedAfterTo++;
+          continue;
+        }
 
-      const task: ProposedTask = {
-        proposalId: makeProposalId(rule.id, plant.id, dueDate),
-        ruleId: rule.id,
-        plantId: plant.id,
-        bedId: plant.bedId,
-        plantLabel: plantLabelOf(plant),
-        type: rule.taskType,
-        title: { ...rule.title },
-        notes: buildNotes(rule),
-        dueDate,
-        windowEnd: end,
-        recurrence: rule.recurrence ? structuredClone(rule.recurrence) : null,
-        recurrenceEndsAt: hasRepeatInsideWindow(rule) ? end : null,
-        safety: rule.safety,
-        source: { ...rule.source },
-      };
-      proposed.push({
-        item: task,
-        keys: [dueDate, plant.species, task.plantLabel, rule.id, plant.id],
-      });
+        const task: ProposedTask = {
+          proposalId: makeProposalId(rule.id, plant.id, dueDate),
+          ruleId: rule.id,
+          plantId: plant.id,
+          bedId: plant.bedId,
+          plantLabel: plantLabelOf(plant),
+          type: rule.taskType,
+          title: { ...rule.title },
+          notes: buildNotes(rule),
+          dueDate,
+          windowEnd: end,
+          recurrence: rule.recurrence ? structuredClone(rule.recurrence) : null,
+          recurrenceEndsAt: hasRepeatInsideWindow(rule) ? end : null,
+          safety: rule.safety,
+          source: { ...rule.source },
+        };
+        proposed.push({
+          item: task,
+          keys: [dueDate, plant.species, task.plantLabel, rule.id, plant.id],
+        });
+      }
     }
   }
 
@@ -306,13 +387,7 @@ export function buildCarePlan(input: BuildCarePlanInput): CarePlanResult {
 
   return {
     // Defaults are normalised first so `undefined` and `{}` / `0` hash alike.
-    planVersion: computePlanVersion({
-      today,
-      scope: scope ?? {},
-      springOffsetDays,
-      garden,
-      rules,
-    }),
+    planVersion: planVersionFor({ garden, rules, today, scope, springOffsetDays }),
     proposed: sortStable(proposed),
     skipped: sortStable(skipped),
     warnings: [...warnings].sort(cmp),

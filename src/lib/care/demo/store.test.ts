@@ -300,6 +300,32 @@ describe("plan version and applyPlan", () => {
     expect(shifted.ok && shifted.plan.planVersion).not.toBe(p.planVersion);
   });
 
+  it("the store's version always equals the engine's (none, in-year, crossing years, clamped)", () => {
+    const { state } = makeState();
+    const scopes: (object | undefined)[] = [
+      undefined,
+      {},
+      { to: "2026-09-30" },
+      { from: "2026-12-01", to: "2027-03-31" },
+      { to: "2027-06-10" },
+      { to: "2028-12-31" },
+      { from: "2028-01-01", to: "2028-12-31" },
+    ];
+    for (const scope of scopes) {
+      const direct = buildCarePlan({
+        garden: state.getSnapshot(),
+        rules,
+        today: TODAY,
+        scope,
+        resolveVariety,
+      });
+      expect(state.currentPlanVersion({ ...ctx, scope }), JSON.stringify(scope)).toEqual({
+        ok: true,
+        planVersion: direct.planVersion,
+      });
+    }
+  });
+
   it("the version changes with plants, tasks, status, dates, today and rules", () => {
     const { state, now, p } = planned();
     const v = () => (state.currentPlanVersion(ctx) as { planVersion: string }).planVersion;
