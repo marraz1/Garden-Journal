@@ -29,7 +29,9 @@
     "agent:check": "node scripts/build-agent.mjs --check && node scripts/agent-vendor-manifest.mjs --check && node scripts/agent-key-scan.mjs",
     "agent:test": "node --test \"agent/tests/*.test.mjs\"",
     "agent:conformance": "node agent/vendor/agentic-web/conformance/check_site.mjs",
-    "agent:scan": "node scripts/agent-key-scan.mjs"
+    "agent:scan": "node scripts/agent-key-scan.mjs",
+    "agent:live-check": "node scripts/agent-live-check.mjs",
+    "agent:upstream-diff": "node scripts/agent-upstream-diff.mjs"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.3",
