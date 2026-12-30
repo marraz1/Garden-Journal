@@ -212,3 +212,33 @@ Chrome profile folder: none left in the OS temp directory after the run.
 ## P4 `page.asks` needs a non-empty plan (AW-24)
 
 The check passes the `planVersion` from an earlier preview to `website_apply_care_plan`. When the preview is empty (nothing due in the plan window) the page refuses with "nothing to add" and opens no dialog, so the check reports INFO ("saw nothing either way"), not FAIL. With the default window that is the case from about November to December; from 1 January 2027 plans are non-empty and P4 is PASS. To test it earlier, serve a throwaway copy of `public/agent/` whose `page.js` has the date pinned (change the `new Date` default of the Vilnius-today helper to a spring date), run the check with `--local-site --scripted-only` against it, and delete the copy. Never commit the pinned copy.
+
+## Final-week runbook (AW-42, #84)
+
+Tooling is ready; the dated actions below are done on those dates, so AW-42 stays open until the last box is ticked.
+
+Commands (free: no key, no model call; both need the network and a `gh` login):
+- `npm run agent:live-check` is a dry run: checks that the latest Production deployment on GitHub is the tip of `main`,
+  runs the vendored checker on `https://garden-journal-delta.vercel.app/agent/` with `--scripted-only` (always), prints
+  the result and each non-PASS check. Exit 0 PASS, 1 FAIL, 2 refused (any `CONFORMANCE_*` variable is set, so a key can
+  never be used by accident), 3 PASS but production is not on the latest `main`. Add `-- --record` to append a dated
+  entry to `agent/LIVE-CHECKS.md`; a URL argument overrides the default. If `gh` cannot answer, the deploy check is
+  skipped with a notice and the check still runs.
+- `npm run agent:upstream-diff` lists upstream commits since the pinned commit `c108374`, and whether `conformance/`, a
+  README or the runtime changed. It only reads; it never touches `agent/vendor` or `public/agent/runtime`. Updating the
+  vendored copy is the owner's decision.
+
+Checklist:
+- [ ] 2027-01-05: run `npm run agent:upstream-diff`; re-read the upstream README and `conformance/` (and the spec file in
+      `app_requirements/`); if they changed, handle the differences (owner updates the vendored copy and the manifest).
+- [ ] 2027-01-05 to 2027-01-10, after every production deploy: wait until the deployment is `success`, then run
+      `npm run agent:live-check -- --record`. Target: zero FAIL, P4 PASS (expected from 2027-01-01), P2 INFO only.
+- [ ] Any new FAIL: triage the same day (fix, or open an issue with the check code), then re-run after the fix deploys.
+- [ ] 2027-01-09: repeat the upstream-diff and the re-read.
+- [ ] 2027-01-10: the unauthenticated check from AW-08 (curl list in "Live URL results", plus a note that previews stay
+      protected and production is not), recorded here.
+- [ ] On or after 2027-01-01: confirm P4 is PASS in a recorded run (see the AW-24 section).
+- [ ] Before submission: owner's real-key P2 run (by hand, key in the session only) and the Deployment Protection check.
+
+Not covered by the script: the real-key P2 run, the unauthenticated network check, and judging whether a diff upstream
+matters.
