@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { PlanFirstRunHint } from "./plan-first-run-hint";
 import { PlanFilters } from "./plan-filters";
 import { PlanLayerContext } from "./plan-layer-context";
+import { useReportPlanEditing } from "@/components/assistant/assistant-provider";
 import { PlanModeContext, type PlanMode } from "./plan-mode-context";
 import { mapControlButtonClass, PlanMapControls } from "./plan-map-controls";
 import { ImageViewport } from "./image-viewport";
@@ -83,6 +84,8 @@ export function PlanShell({
   // Quick mark (and the draw modes) own the screen: the plan is always shown
   // and the browse chrome (view switch, filters, background menu) steps aside.
   const placing = mode !== null;
+  // The shell hides the assistant button while the plan owns the screen (R1.2).
+  useReportPlanEditing(placing);
   // Kept after the background is switched off, so pan, zoom and objects carry on.
   const [imageCamera, setImageCamera] = useState<ImageCamera | null>(null);
   const map = imageCamera;
@@ -140,7 +143,7 @@ export function PlanShell({
               aria-label={t("listTitle")}
               data-testid="plan-list"
               className={cn(
-                "absolute inset-0 z-[25] overflow-y-auto overscroll-contain bg-background px-4 pb-6",
+                "absolute inset-0 z-[25] overflow-y-auto overscroll-contain bg-background px-4 pb-24",
                 // Chips end at 168px; without them the view switch row ends at 128px.
                 hasChips ? "pt-[11rem] md:pt-32" : "pt-32",
               )}

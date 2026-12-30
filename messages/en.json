@@ -35,6 +35,9 @@
     "settings": "Settings",
     "profile": "Profile"
   },
+  "assistant": {
+    "open": "Open the garden assistant"
+  },
   "agentDemo": {
     "link": "Try the AI demo"
   },
