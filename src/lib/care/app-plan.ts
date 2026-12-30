@@ -39,6 +39,7 @@ import {
   type CarePlanResult,
   type CareRuleSet,
   type GardenSnapshot,
+  type PlanScope,
   type ProposedTask,
   type VarietiesFile,
 } from "./schema";
@@ -82,9 +83,18 @@ export function getCareDataset(): { ruleSet: CareRuleSet; varieties: VarietiesFi
 
 // --- keys ------------------------------------------------------------------
 
-/** `ruleId@plantId`: one task series per rule and plant, per planning year. */
+/** `ruleId@plantId`: the stored series key (no year, so no migration). */
 export function careKey(ruleId: string, plantId: string): string {
   return `${ruleId}@${plantId}`;
+}
+
+/**
+ * `ruleId@plantId@yyyy`: the duplicate key. The year is the one of the task's due
+ * date, because the same rule next year is a new task. Never stored; derived on
+ * the fly from the stored series id plus the due date.
+ */
+export function careYearKey(ruleId: string, plantId: string, dueDate: string): string {
+  return `${careKey(ruleId, plantId)}@${dueDate.slice(0, 4)}`;
 }
 
 export function careSeriesId(ruleId: string, plantId: string): string {
@@ -100,11 +110,11 @@ export function parseCareSeriesId(
   return ruleId && plantId && rest.length === 0 ? { ruleId, plantId } : null;
 }
 
-/** `<ruleId>@<plantId>@<yyyy-MM-dd>` -> `ruleId@plantId`; null when malformed. */
+/** `<ruleId>@<plantId>@<yyyy-MM-dd>` -> `ruleId@plantId@yyyy` (year of the due date); null when malformed. */
 export function keyOfProposalId(proposalId: string): string | null {
   const parts = proposalId.split("@");
   return parts.length === 3 && parts[0] && parts[1] && /^\d{4}-\d{2}-\d{2}$/.test(parts[2])
-    ? `${parts[0]}@${parts[1]}`
+    ? careYearKey(parts[0], parts[1], parts[2])
     : null;
 }
 
@@ -203,24 +213,59 @@ export function mapGardenToSnapshot(
 }
 
 /**
- * `ruleId@plantId` of every care-made task due in the planning year or the
- * next one, any status. The engine itself only looks at the planning year; a
- * task moved (or spawned by a yearly series) into next year must still count.
+ * `ruleId@plantId@yyyy` of every care-made task, any status, year taken from the
+ * task's due date. A task planned this year does not hide next year's proposal;
+ * one already planned for next year (e.g. spawned by a yearly series) hides it.
  */
-export function existingCareKeys(tasks: GardenSnapshot["tasks"], today: string): Set<string> {
-  const year = Number(today.slice(0, 4));
+export function existingCareKeys(tasks: GardenSnapshot["tasks"]): Set<string> {
   const keys = new Set<string>();
   for (const t of tasks) {
-    const y = Number(t.dueDate.slice(0, 4));
-    if (t.ruleId && t.plantId && (y === year || y === year + 1)) {
-      keys.add(careKey(t.ruleId, t.plantId));
-    }
+    if (t.ruleId && t.plantId) keys.add(careYearKey(t.ruleId, t.plantId, t.dueDate));
   }
   return keys;
 }
 
 /**
- * AW-55: `ruleId@plantId` keys of the garden's plants that a task imported from a demo
+ * Latest due date of the OPEN care tasks of each series (`ruleId@plantId`). Used by
+ * `isCovered` for the rescheduled-forward rule.
+ */
+export function latestOpenDue(tasks: GardenSnapshot["tasks"]): Map<string, string> {
+  const latest = new Map<string, string>();
+  for (const t of tasks) {
+    if (!t.ruleId || !t.plantId || t.status !== "open") continue;
+    const key = careKey(t.ruleId, t.plantId);
+    const seen = latest.get(key);
+    if (seen === undefined || t.dueDate > seen) latest.set(key, t.dueDate);
+  }
+  return latest;
+}
+
+/**
+ * Whether a proposal (rule, plant, due date) is already covered by the garden. Exactly
+ * two rules, nothing else (suggest and accept both call this, so they agree):
+ *  1. SAME YEAR: a task of the series (open, done or skipped) is due in the year of the
+ *     proposal's due date (`yearKeys`, see `existingCareKeys`). The same rule next
+ *     year is a new task, so a task of another year does not count here.
+ *  2. RESCHEDULED FORWARD: an OPEN task of the series is due on or after the proposal's
+ *     own due date, in that year or any later one. A task moved from March 2026 to
+ *     5 January 2027 therefore still hides the 2026 proposal, but not the March 2027
+ *     one (5 January is before its due date). A done or skipped task never hides
+ *     another year, so a task done this year does not hide next year's proposal.
+ */
+export function isCovered(
+  ruleId: string,
+  plantId: string,
+  dueDate: string,
+  yearKeys: ReadonlySet<string>,
+  openLatest: ReadonlyMap<string, string>,
+): boolean {
+  if (yearKeys.has(careYearKey(ruleId, plantId, dueDate))) return true;
+  const latest = openLatest.get(careKey(ruleId, plantId));
+  return latest !== undefined && latest >= dueDate;
+}
+
+/**
+ * AW-55: `ruleId@plantId@yyyy` keys of the garden's plants that a task imported from a demo
  * plan (`series_id = import:<ruleId>@<plantHash>`) already covers, so Suggest does not
  * propose, and Accept does not create, a second copy.
  *
@@ -237,15 +282,16 @@ export async function importCoveredKeys(
   plantRows: GardenPlantRow[],
   snapshotPlants: GardenSnapshot["plants"],
   ruleSet: CareRuleSet,
-  today: string,
 ): Promise<Set<string>> {
-  const year = Number(today.slice(0, 4));
-  const wanted = new Map<string, Set<string>>(); // hash -> ruleIds
+  // plant hash -> "ruleId@yyyy" (year of the imported task's due date)
+  const wanted = new Map<string, Set<string>>();
   for (const t of importTasks) {
     const parsed = parseImportSeriesId(t.seriesId);
-    const y = Number(t.dueDate.slice(0, 4));
-    if (!parsed || (y !== year && y !== year + 1)) continue;
-    wanted.set(parsed.hash, (wanted.get(parsed.hash) ?? new Set()).add(parsed.ruleId));
+    if (!parsed) continue;
+    wanted.set(
+      parsed.hash,
+      (wanted.get(parsed.hash) ?? new Set()).add(`${parsed.ruleId}@${t.dueDate.slice(0, 4)}`),
+    );
   }
   const covered = new Set<string>();
   if (wanted.size === 0) return covered;
@@ -266,8 +312,10 @@ export async function importCoveredKeys(
       ].filter((n): n is string => typeof n === "string" && n.trim().length > 0),
     );
     for (const name of names) {
-      const ruleIds = wanted.get(await plantHash(name, plant.variety));
-      for (const ruleId of ruleIds ?? []) covered.add(careKey(ruleId, plant.id));
+      for (const ruleYear of wanted.get(await plantHash(name, plant.variety)) ?? []) {
+        const [ruleId, year] = ruleYear.split("@");
+        covered.add(`${careKey(ruleId, plant.id)}@${year}`);
+      }
     }
   }
   return covered;
@@ -278,18 +326,24 @@ export function planForSnapshot(
   snapshot: GardenSnapshot,
   today: string,
   alsoCovered: ReadonlySet<string> = new Set(),
+  /** Optional period / filters; default is today's behaviour (the rest of this year). */
+  scope?: PlanScope,
 ): CarePlanResult {
   const { ruleSet, varieties } = getCareDataset();
   const plan = buildCarePlan({
     garden: snapshot,
     rules: ruleSet,
     today,
+    scope,
     resolveVariety: createVarietyResolver(varieties),
   });
-  const existing = new Set([...existingCareKeys(snapshot.tasks, today), ...alsoCovered]);
+  const existing = new Set([...existingCareKeys(snapshot.tasks), ...alsoCovered]);
+  const openLatest = latestOpenDue(snapshot.tasks);
   return {
     ...plan,
-    proposed: plan.proposed.filter((p) => !existing.has(careKey(p.ruleId, p.plantId))),
+    proposed: plan.proposed.filter(
+      (p) => !isCovered(p.ruleId, p.plantId, p.dueDate, existing, openLatest),
+    ),
   };
 }
 
@@ -390,7 +444,7 @@ export type AcceptDecision =
 /**
  * Decides what an accept call does, in order:
  *  1. shape and cap of the selection (before any plan work matters);
- *  2. proposals whose `ruleId@plantId` already exists as a task this year are
+ *  2. proposals already covered by the garden (`isCovered`: same year, or an open task rescheduled forward) are
  *     dropped as `alreadyAdded` - this is what makes a second accept (double
  *     click, retry, two devices) a harmless no-op;
  *  3. anything left must be in the freshly recomputed plan AND the client's
@@ -401,15 +455,22 @@ export function decideAcceptance(args: {
   planVersion: string;
   proposalIds: string[];
   existingKeys: ReadonlySet<string>;
+  /** `latestOpenDue(tasks)`: the rescheduled-forward rule of `isCovered`. */
+  openLatest?: ReadonlyMap<string, string>;
 }): AcceptDecision {
   const ids = [...new Set(args.proposalIds)];
   if (ids.length === 0) return { kind: "error", error: "selectionEmpty" };
   if (ids.length > MAX_ACCEPT_PER_CALL) return { kind: "error", error: "selectionTooLarge" };
 
-  const keys = ids.map(keyOfProposalId);
-  if (keys.some((k) => k === null)) return { kind: "error", error: "selectionInvalid" };
+  if (ids.some((id) => keyOfProposalId(id) === null))
+    return { kind: "error", error: "selectionInvalid" };
 
-  const fresh = ids.filter((_, i) => !args.existingKeys.has(keys[i]!));
+  const openLatest = args.openLatest ?? new Map<string, string>();
+  // Shape was validated above, so every id splits into rule, plant and due date.
+  const fresh = ids.filter((id) => {
+    const [ruleId, plantId, dueDate] = id.split("@");
+    return !isCovered(ruleId, plantId, dueDate, args.existingKeys, openLatest);
+  });
   const alreadyAdded = ids.length - fresh.length;
   if (fresh.length === 0) return { kind: "nothing", alreadyAdded };
 

@@ -287,6 +287,24 @@ describe("apply_care_plan (irreversible)", () => {
   const preview = (page: ReturnType<typeof setup>["page"], scope: object = {}) =>
     asAny(page.previewCarePlan(scope));
 
+  it("previews and applies a plan whose period was clamped to 12 months (AI-18)", () => {
+    const { page, garden } = setup();
+    const p = preview(page, { to: "2028-12-31" });
+    expect(p.ok).toBe(true);
+    expect(p.warnings.some((w: string) => w.startsWith("scope-clamped"))).toBe(true);
+    const r = asAny(page.applyCarePlan({ planVersion: p.planVersion }));
+    expect(r.ok).toBe(true);
+    expect(r.createdCount).toBe(p.proposedCount);
+    expect(garden().tasks.filter((t) => t.proposalId !== null).length).toBe(p.proposedCount);
+  });
+
+  it("previews and applies a plan that crosses the year (AI-18)", () => {
+    const { page } = setup();
+    const p = preview(page, { to: "2027-04-30" });
+    expect(p.proposed.some((x: Any) => x.dueDate.startsWith("2027"))).toBe(true);
+    expect(asAny(page.applyCarePlan({ planVersion: p.planVersion })).ok).toBe(true);
+  });
+
   it("creates every proposal as a task with recurrence, reason, source and notice", () => {
     const { page, garden } = setup();
     const p = preview(page);
