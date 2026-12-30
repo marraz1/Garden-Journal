@@ -83,6 +83,8 @@ describe("public surface carries no coordinates", () => {
   // The blob token route is the one public-path file that legitimately reads
   // membership, and it does so through the guards before issuing any token.
   const EXTRA_IMPORTS: Record<string, RegExp[]> = {
+    // AI-01 trial (#327): serves two static JSON documents, no data access. Delete with the trial.
+    "app/api/dev/agent-trial/[file]/route.ts": [/^@\/lib\/agent-trial\/config$/],
     "app/api/blob/upload/route.ts": [
       /^@vercel\/blob\/client$/,
       /^@\/lib\/blob-upload$/,
