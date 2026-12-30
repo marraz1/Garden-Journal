@@ -37,6 +37,8 @@
   },
   "assistant": {
     "open": "Atidaryti sodo padėjėją",
+    "hint": "Nauja: klauskite sodo padėjėjo apie planą, darbus ir augalus.",
+    "hintDismiss": "Paslėpti užuominą",
     "windowTitle": "Sodo padėjėjas",
     "windowSubtitle": "Pokalbis netrukus",
     "newChat": "Naujas pokalbis",

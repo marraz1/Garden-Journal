@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { PLAN_FIRST_RUN_HINT_ATTR } from "@/lib/assistant-hint";
 
 const noopSubscribe = () => () => {};
 
@@ -51,6 +52,7 @@ export function PlanFirstRunHint({ show, onDismiss }: { show: boolean; onDismiss
       {visible && (
         <div
           data-testid="plan-first-run-hint"
+          {...{ [PLAN_FIRST_RUN_HINT_ATTR]: "" }}
           className="pointer-events-auto relative flex w-full max-w-[19rem] items-start gap-2 rounded-2xl bg-foreground py-3.5 pr-1 pl-4 text-background shadow-lg"
         >
           <div className="flex-1 pt-0.5">

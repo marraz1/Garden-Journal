@@ -37,6 +37,8 @@
   },
   "assistant": {
     "open": "Open the garden assistant",
+    "hint": "New: ask the garden assistant about your plan, tasks and plants.",
+    "hintDismiss": "Dismiss the hint",
     "windowTitle": "Garden assistant",
     "windowSubtitle": "Chat coming soon",
     "newChat": "New chat",
