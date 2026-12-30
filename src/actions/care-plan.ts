@@ -16,6 +16,8 @@ import {
   getCareDataset,
   mapGardenToSnapshot,
   planForSnapshot,
+  plantHeadings,
+  existingCareKeys,
   taskRowFor,
   toSuggestion,
   type CareLocale,
@@ -48,6 +50,7 @@ async function computePlan(reader: Reader, gardenId: string, today: string) {
         bedId: plants.bedId,
         objectId: plants.objectId,
         catalogNameLt: plantCatalog.nameLt,
+        catalogNameEn: plantCatalog.nameEn,
         freeformName: plants.freeformName,
         variety: plants.variety,
         plantedDate: plants.plantedDate,
@@ -84,7 +87,7 @@ async function computePlan(reader: Reader, gardenId: string, today: string) {
     { beds: bedRows, plants: plantRows, tasks: taskRows },
     ruleSet,
   );
-  return { plan: planForSnapshot(snapshot, today), snapshot, plantObjects };
+  return { plan: planForSnapshot(snapshot, today), snapshot, plantObjects, plantRows };
 }
 
 /**
@@ -100,8 +103,13 @@ export async function suggestCarePlan(
     await requireGardenAccess(gardenId, "view");
     const lang = localeSchema.parse(locale);
     const today = todayInAppZone();
-    const { plan, snapshot } = await computePlan(db, gardenId, today);
-    return ok(toSuggestion(plan, lang, today, snapshot.plants.length));
+    const { plan, snapshot, plantRows } = await computePlan(db, gardenId, today);
+    const matched = new Set(snapshot.plants.map((p) => p.id));
+    const headings = plantHeadings(
+      plantRows.filter((p) => matched.has(p.id)),
+      lang,
+    );
+    return ok(toSuggestion(plan, lang, today, snapshot.plants.length, headings));
   });
 }
 
@@ -127,7 +135,6 @@ export async function acceptCarePlan(
     if (!parsed.success) return fail("selectionInvalid");
     const lang = localeSchema.parse(parsed.data.locale);
     const today = todayInAppZone();
-    const year = today.slice(0, 4);
 
     const result = await db.transaction(async (tx) => {
       // Serialises accepts for this garden so two concurrent calls cannot both
@@ -135,12 +142,7 @@ export async function acceptCarePlan(
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`care-plan:${gardenId}`}))`);
 
       const { plan, snapshot, plantObjects } = await computePlan(tx, gardenId, today);
-      const existingKeys = new Set<string>();
-      for (const t of snapshot.tasks) {
-        if (t.ruleId && t.plantId && t.dueDate.startsWith(`${year}-`)) {
-          existingKeys.add(`${t.ruleId}@${t.plantId}`);
-        }
-      }
+      const existingKeys = existingCareKeys(snapshot.tasks, today);
 
       const decision = decideAcceptance({
         plan,

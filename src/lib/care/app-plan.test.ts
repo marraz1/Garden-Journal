@@ -4,6 +4,8 @@ import lt from "../../../messages/lt.json";
 import { nextDueDate } from "../recurrence";
 import {
   MAX_ACCEPT_PER_CALL,
+  existingCareKeys,
+  plantHeadings,
   careSeriesId,
   decideAcceptance,
   getCareDataset,
@@ -22,6 +24,7 @@ const plantRow = (
   bedId: "b1",
   objectId: null,
   catalogNameLt: "Obelis",
+  catalogNameEn: "Apple tree" as string | null,
   freeformName: null,
   variety: null,
   plantedDate: null,
@@ -188,6 +191,75 @@ describe("planForSnapshot and acceptance", () => {
         taskRowFor(p, { gardenId: "g", userId: "u", locale: "en", objectId: null }).notes,
       ).toContain("label");
     }
+  });
+});
+
+describe("plantHeadings", () => {
+  const rows = [
+    plantRow({ id: "a", variety: "Antonovka" }),
+    plantRow({ id: "b", catalogNameLt: "Pomidorai", catalogNameEn: "Tomato" }),
+    plantRow({ id: "c", catalogNameLt: null, catalogNameEn: null, freeformName: "red currant" }),
+    plantRow({ id: "d", catalogNameLt: "Pomidorai", catalogNameEn: "Tomato" }),
+    plantRow({ id: "e", catalogNameLt: "Pomidorai", catalogNameEn: "Tomato", variety: "Sungold" }),
+  ];
+  it("uses the plant's own name in the UI language, plus the variety", () => {
+    const lt = plantHeadings(rows, "lt");
+    const en = plantHeadings(rows, "en");
+    expect(lt.get("a")).toBe("Obelis · Antonovka");
+    expect(en.get("a")).toBe("Apple tree · Antonovka");
+    expect(lt.get("e")).toBe("Pomidorai · Sungold");
+    expect(en.get("e")).toBe("Tomato · Sungold");
+    expect(en.get("c")).toBe("Red currant");
+  });
+  it("numbers plants that would read the same, in id order", () => {
+    const en = plantHeadings(rows, "en");
+    expect(en.get("b")).toBe("Tomato (1)");
+    expect(en.get("d")).toBe("Tomato (2)");
+  });
+  it("never shows the engine's raw species slug", () => {
+    for (const h of plantHeadings(rows, "lt").values()) expect(h).not.toMatch(/^[a-z-]+$/);
+  });
+});
+
+describe("existingCareKeys", () => {
+  const t = (dueDate: string, ruleId = "r.a", plantId = "p1") => ({
+    id: dueDate,
+    title: "",
+    type: "other" as const,
+    dueDate,
+    status: "open" as const,
+    plantId,
+    ruleId,
+  });
+  it("counts the planning year and the next one, not older years", () => {
+    const keys = existingCareKeys(
+      [
+        t("2027-03-01", "r.a"),
+        t("2028-02-01", "r.b"),
+        t("2026-05-01", "r.c"),
+        t("2029-01-01", "r.d"),
+      ],
+      "2027-01-15",
+    );
+    expect([...keys].sort()).toEqual(["r.a@p1", "r.b@p1"]);
+  });
+  it("hides a proposal whose task was moved into next year", () => {
+    const snap = mapGardenToSnapshot(
+      {
+        beds: [],
+        plants: [plantRow({ catalogNameLt: "Pomidorai" })],
+        tasks: [],
+      },
+      ruleSet,
+    ).snapshot;
+    const plan = planForSnapshot(snap, "2027-01-15");
+    const first = plan.proposed[0];
+    const moved = {
+      ...snap,
+      tasks: [t("2028-01-10", first.ruleId, first.plantId)],
+    };
+    const after = planForSnapshot(moved, "2027-01-15");
+    expect(after.proposed.some((p) => p.ruleId === first.ruleId)).toBe(false);
   });
 });
 

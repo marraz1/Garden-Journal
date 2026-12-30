@@ -27,6 +27,7 @@ import tomato from "../../../data/care-rules/tomato.json";
 import varietiesJson from "../../../data/varieties.json";
 import type { RecurrenceRule } from "@/lib/recurrence";
 import { buildCarePlan } from "./plan";
+import { CARE_SERIES_PREFIX } from "./series";
 import { createVarietyResolver } from "./rules";
 import {
   DEFAULT_REGION,
@@ -49,7 +50,7 @@ export const MAX_ACCEPT_PER_CALL = 100;
 /** Upper bound of plants fed to the engine (a garden has far fewer; this bounds memory). */
 export const MAX_PLANTS = 1000;
 
-export const CARE_SERIES_PREFIX = "care:";
+export { CARE_SERIES_PREFIX };
 
 // --- dataset ---------------------------------------------------------------
 
@@ -114,6 +115,7 @@ export type GardenPlantRow = {
   objectId: string | null;
   /** Lithuanian catalog name (matches `catalogName` in the rule files). */
   catalogNameLt: string | null;
+  catalogNameEn: string | null;
   freeformName: string | null;
   variety: string | null;
   /** yyyy-MM-dd */
@@ -199,15 +201,69 @@ export function mapGardenToSnapshot(
   };
 }
 
+/**
+ * `ruleId@plantId` of every care-made task due in the planning year or the
+ * next one, any status. The engine itself only looks at the planning year; a
+ * task moved (or spawned by a yearly series) into next year must still count.
+ */
+export function existingCareKeys(tasks: GardenSnapshot["tasks"], today: string): Set<string> {
+  const year = Number(today.slice(0, 4));
+  const keys = new Set<string>();
+  for (const t of tasks) {
+    const y = Number(t.dueDate.slice(0, 4));
+    if (t.ruleId && t.plantId && (y === year || y === year + 1)) {
+      keys.add(careKey(t.ruleId, t.plantId));
+    }
+  }
+  return keys;
+}
+
 /** Runs the engine over a mapped garden. `today` is the Vilnius date from the caller. */
 export function planForSnapshot(snapshot: GardenSnapshot, today: string): CarePlanResult {
   const { ruleSet, varieties } = getCareDataset();
-  return buildCarePlan({
+  const plan = buildCarePlan({
     garden: snapshot,
     rules: ruleSet,
     today,
     resolveVariety: createVarietyResolver(varieties),
   });
+  const existing = existingCareKeys(snapshot.tasks, today);
+  return {
+    ...plan,
+    proposed: plan.proposed.filter((p) => !existing.has(careKey(p.ruleId, p.plantId))),
+  };
+}
+
+/**
+ * Group heading per plant, from the plant row (not the engine's label):
+ * the plant's name in the UI language plus its variety, e.g. "Obelis · Antonovka".
+ * Plants that would read the same get " (1)", " (2)" in a stable (id) order.
+ */
+export function plantHeadings(plants: GardenPlantRow[], locale: CareLocale): Map<string, string> {
+  const upper = (s: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
+  const base = new Map<string, string>();
+  for (const p of plants) {
+    const name =
+      (locale === "en" ? p.catalogNameEn : p.catalogNameLt) ?? p.catalogNameLt ?? p.freeformName;
+    if (!name) continue;
+    const variety = p.variety?.trim();
+    base.set(p.id, upper(variety ? `${name} · ${variety}` : name));
+  }
+  const counts = new Map<string, number>();
+  for (const h of base.values()) counts.set(h, (counts.get(h) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  const out = new Map<string, string>();
+  for (const id of [...base.keys()].sort()) {
+    const h = base.get(id)!;
+    if ((counts.get(h) ?? 0) < 2) {
+      out.set(id, h);
+      continue;
+    }
+    const n = (seen.get(h) ?? 0) + 1;
+    seen.set(h, n);
+    out.set(id, `${h} (${n})`);
+  }
+  return out;
 }
 
 // --- suggestion (what the UI sees) -----------------------------------------
@@ -240,6 +296,7 @@ export function toSuggestion(
   locale: CareLocale,
   today: string,
   matchedPlants: number,
+  headings: ReadonlyMap<string, string> = new Map(),
 ): CarePlanSuggestion {
   return {
     planVersion: plan.planVersion,
@@ -248,7 +305,7 @@ export function toSuggestion(
     tasks: plan.proposed.map((p) => ({
       proposalId: p.proposalId,
       plantId: p.plantId,
-      plantLabel: p.plantLabel,
+      plantLabel: headings.get(p.plantId) ?? p.plantLabel,
       type: p.type,
       title: p.title[locale],
       dueDate: p.dueDate,

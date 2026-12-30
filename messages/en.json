@@ -660,7 +660,7 @@
     "alreadyLinked": "This garden is already on the map.",
     "linkInvalid": "The plan placement is not valid. Check the cell size and position.",
     "metricOutOfRange": "Enter a valid, realistic number for harvest or height",
-    "planStale": "Your garden changed since this plan was made. Close it and suggest a new plan.",
+    "planStale": "Your garden changed, so the plan was refreshed. Check your selection and press Add again.",
     "selectionEmpty": "Select at least one task to add.",
     "selectionTooLarge": "Too many tasks selected at once. Add fewer and try again.",
     "selectionInvalid": "The selection is not valid. Close the plan and open it again."

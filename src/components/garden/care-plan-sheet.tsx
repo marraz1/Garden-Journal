@@ -18,6 +18,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import type { CarePlanSuggestion, SuggestedTask } from "@/lib/care/app-plan";
+import { formatCareDate } from "@/lib/care/format";
 import { describeRecurrence } from "@/lib/recurrence";
 
 type Load =
@@ -41,20 +42,26 @@ export function CarePlanSheet({ gardenId, canEdit }: { gardenId: string; canEdit
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [pending, startTransition] = useTransition();
 
-  const fetchPlan = useCallback(async () => {
-    setLoad({ state: "loading" });
-    try {
-      const result = await suggestCarePlan(gardenId, locale);
-      if (!result.ok) {
-        setLoad({ state: "error", error: result.error });
-        return;
+  const fetchPlan = useCallback(
+    async (keep?: ReadonlySet<string>) => {
+      setLoad({ state: "loading" });
+      try {
+        const result = await suggestCarePlan(gardenId, locale);
+        if (!result.ok) {
+          setLoad({ state: "error", error: result.error });
+          return;
+        }
+        // Fresh open: everything ticked. After a stale refresh: keep the user's
+        // ticks for proposals that still exist.
+        const all = result.data.tasks.map((x) => x.proposalId);
+        setPicked(new Set(keep ? all.filter((id) => keep.has(id)) : all));
+        setLoad({ state: "ready", plan: result.data });
+      } catch {
+        setLoad({ state: "error", error: "generic" });
       }
-      setPicked(new Set(result.data.tasks.map((x) => x.proposalId)));
-      setLoad({ state: "ready", plan: result.data });
-    } catch {
-      setLoad({ state: "error", error: "generic" });
-    }
-  }, [gardenId, locale]);
+    },
+    [gardenId, locale],
+  );
 
   function onOpenChange(next: boolean) {
     setOpen(next);
@@ -73,10 +80,7 @@ export function CarePlanSheet({ gardenId, canEdit }: { gardenId: string; canEdit
     return [...byPlant.entries()];
   }, [load]);
 
-  const date = (iso: string) =>
-    new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(
-      new Date(`${iso}T12:00:00Z`),
-    );
+  const date = (iso: string) => formatCareDate(iso, locale);
 
   function toggle(id: string, on: boolean) {
     setPicked((prev) => {
@@ -99,7 +103,7 @@ export function CarePlanSheet({ gardenId, canEdit }: { gardenId: string; canEdit
       if (!result.ok) {
         toast.error(tErr(result.error as "generic"));
         // A stale plan is fixed by looking again.
-        if (result.error === "planStale") void fetchPlan();
+        if (result.error === "planStale") void fetchPlan(picked);
         return;
       }
       if (result.data.created > 0) toast.success(t("added", { count: result.data.created }));

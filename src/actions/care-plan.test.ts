@@ -69,6 +69,7 @@ const tomato = {
   bedId: "b1",
   objectId: null,
   catalogNameLt: "Pomidorai",
+  catalogNameEn: "Tomato",
   freeformName: null,
   variety: null,
   plantedDate: null,
@@ -125,7 +126,7 @@ describe("suggestCarePlan", () => {
   });
 
   it("reports zero matched plants when nothing has rules", async () => {
-    h.rows.plants = [{ ...tomato, catalogNameLt: "Mėtos" }];
+    h.rows.plants = [{ ...tomato, catalogNameLt: "Mėtos", catalogNameEn: "Mint" }];
     const p = await plan();
     expect(p).toMatchObject({ tasks: [], matchedPlants: 0 });
   });
