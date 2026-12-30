@@ -106,6 +106,7 @@ function LoadingPanel({ error, onRetry }: { error: boolean; onRetry: () => void 
           <p className="text-base">{t("loadError")}</p>
           <Button
             type="button"
+            size="touch"
             className="self-start"
             data-testid="assistant-retry"
             onClick={onRetry}
