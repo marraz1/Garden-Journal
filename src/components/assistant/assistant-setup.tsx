@@ -27,11 +27,11 @@ import {
 } from "@/lib/assistant/ai-test-request";
 import { setConnectOutcome, useConnectOutcome } from "./ai-connect-outcome";
 
-type Translate = ReturnType<typeof useTranslations>;
+export type Translate = ReturnType<typeof useTranslations>;
 
 const OTHER_MODEL = "__other__";
 
-type FormError = "emptyKey" | "invalidUrl" | "emptyModel" | "storage" | TestFailure;
+export type FormError = "emptyKey" | "invalidUrl" | "emptyModel" | "storage" | TestFailure;
 
 export interface AssistantSetupProps {
   /** Called after a pasted key passed the test request and was saved. */
@@ -382,7 +382,7 @@ export function AssistantSetup({ onSaved, testDeps, connectDeps }: AssistantSetu
 }
 
 // Literal calls, so the unused-key scan can see every message.
-function reasonText(t: Translate, error: FormError): string {
+export function reasonText(t: Translate, error: FormError): string {
   switch (error) {
     case "emptyKey":
       return t("error.emptyKey");

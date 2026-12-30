@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
   type RefObject,
 } from "react";
+import type { MemberRole } from "@/db/schema";
 import { restoreFocus } from "@/lib/assistant-focus";
 import type { ConversationController } from "@/lib/assistant/conversation";
 import {
@@ -96,6 +97,7 @@ export interface AssistantState {
   getChat: (create: () => ConversationController) => ConversationController;
   /** The active garden, read when a message is sent. */
   getGardenId: () => string | null;
+  getRole: () => MemberRole | null;
   /** The viewport is wide enough to offer docking (AI-22). */
   canDock: boolean;
   /**
@@ -113,10 +115,13 @@ const AssistantContext = createContext<AssistantState | null>(null);
 export function AssistantProvider({
   children,
   gardenId = null,
+  role = null,
 }: {
   children: React.ReactNode;
   /** The active garden. A change stops any running work and starts a new chat (R3.7). */
   gardenId?: string | null;
+  /** The user's role in the active garden; decides which tools the assistant gets. */
+  role?: MemberRole | null;
 }) {
   const [open, setOpenState] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
@@ -142,6 +147,11 @@ export function AssistantProvider({
     return chatRef.current;
   }, []);
   const getGardenId = useCallback(() => gardenIdRef.current, []);
+  const roleRef = useRef<MemberRole | null>(role);
+  useEffect(() => {
+    roleRef.current = role;
+  }, [role]);
+  const getRole = useCallback(() => roleRef.current, []);
   const previousGarden = useRef(gardenId);
   useEffect(() => {
     gardenIdRef.current = gardenId;
@@ -173,6 +183,7 @@ export function AssistantProvider({
       setPlanEditing,
       getChat,
       getGardenId,
+      getRole,
       canDock,
       docked,
       setDocked,
@@ -186,6 +197,7 @@ export function AssistantProvider({
       planEditing,
       getChat,
       getGardenId,
+      getRole,
       canDock,
       docked,
       setDocked,

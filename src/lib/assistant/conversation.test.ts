@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MemberRole } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import {
   ConversationController,
@@ -59,6 +60,7 @@ let provider: FakeProvider;
 let handlers: Record<string, ReturnType<typeof handler>>;
 let gardenId: string | null;
 let setup: AiSetup | null;
+let role: MemberRole | null;
 let chat: ConversationController;
 let snapshots: ChatSnapshot[];
 
@@ -88,6 +90,7 @@ beforeEach(() => {
   globalThis.fetch = provider.fetch as typeof fetch;
   gardenId = "garden-1";
   setup = SETUP;
+  role = "editor";
   handlers = {
     get_garden_state: handler(async () => ({ ok: true, data: { garden: { name: "Orchard" } } })),
     list_care_rules: {
@@ -104,6 +107,7 @@ beforeEach(() => {
     loadRuntime: loadRuntimeFromDisk,
     getSetup: () => setup,
     getGardenId: () => gardenId,
+    getRole: () => role,
     originUrl: () => `${APP_ORIGIN}/api/assistant/agent`,
     loadHandlers: async () => handlers,
     tools: TOOLS,
@@ -190,6 +194,13 @@ describe("sending", () => {
     expect(provider.requests).toHaveLength(0);
   });
 
+  it("says the network is the problem when the provider cannot be reached (offline)", async () => {
+    script({ offline: true });
+    await chat.send("hi", { locale: "en" });
+    expect(last()).toMatchObject({ kind: "error", error: "network" });
+    expect(chat.getSnapshot().busy).toBe(false);
+  });
+
   it("maps a provider refusal to a kind, never to the provider's text", async () => {
     script({ status: 401, body: `bad key ${FAKE_KEY}` });
     await chat.send("hi", { locale: "en" });
@@ -202,6 +213,33 @@ describe("sending", () => {
     await chat.send("again", { locale: "en" });
     expect(last()).toMatchObject({ kind: "error", error: "generic" });
     expect(chat.getSnapshot().busy).toBe(false);
+  });
+});
+
+describe("tools by role", () => {
+  const offered = () =>
+    (JSON.parse(provider.modelCalls[0].body).tools as { function: { name: string } }[]).map(
+      (t) => t.function.name,
+    );
+
+  it("gives a viewer only the tools that do not change data", async () => {
+    role = "viewer";
+    script({ text: "ok" });
+    await chat.send("hi", { locale: "en" });
+    expect(offered()).toEqual(["website_get_garden_state", "website_list_care_rules"]);
+  });
+
+  it("treats an unknown role as a viewer", async () => {
+    role = null;
+    script({ text: "ok" });
+    await chat.send("hi", { locale: "en" });
+    expect(offered()).not.toContain("website_create_task");
+  });
+
+  it("gives an editor the saving tools too", async () => {
+    script({ text: "ok" });
+    await chat.send("hi", { locale: "en" });
+    expect(offered()).toContain("website_create_task");
   });
 });
 
@@ -300,6 +338,7 @@ describe("stop", () => {
       loadRuntime: loadRuntimeFromDisk,
       getSetup: () => setup,
       getGardenId: () => gardenId,
+      getRole: () => role,
       originUrl: () => `${APP_ORIGIN}/api/assistant/agent`,
       loadHandlers: async () => handlers,
       tools: TOOLS,
@@ -363,6 +402,7 @@ describe("new chat and garden switch", () => {
       loadRuntime: loadRuntimeFromDisk,
       getSetup: () => setup,
       getGardenId: () => gardenId,
+      getRole: () => role,
       originUrl: () => `${APP_ORIGIN}/api/assistant/agent`,
       loadHandlers: async () => handlers,
       tools: TOOLS,

@@ -3,7 +3,8 @@ import { APP_AGENT_BASE_PATH } from "./network";
 import type { AssistantToolHandler } from "./handlers";
 import { withLanguageInstruction } from "./language";
 import { loadSetup, type AiSetup } from "./ai-storage";
-import { ASSISTANT_TOOLS, implementedTools, type AssistantToolSpec } from "./tools";
+import type { MemberRole } from "@/db/schema";
+import { ASSISTANT_TOOLS, toolsForRole, type AssistantToolSpec } from "./tools";
 import { toModelResult, unknownOutcomeResult } from "./tool-result";
 
 /**
@@ -69,6 +70,8 @@ export interface ConversationDeps {
   loadRuntime: () => Promise<RuntimeModules>;
   getSetup: () => AiSetup | null;
   getGardenId: () => string | null;
+  /** The user's role in the active garden. Unknown is treated as a viewer: read tools only. */
+  getRole: () => MemberRole | null;
   /** Folder the engine reads `agent-manifest.json` from. */
   originUrl: () => string;
   /** Loaded on the first message: the handlers pull in the server actions. */
@@ -128,6 +131,8 @@ function classifyError(error: unknown): ChatErrorKind {
   const status = (error as { status?: unknown } | null)?.status;
   if (status === 401 || status === 403) return "keyRejected";
   if (status === 429) return "rateLimited";
+  // The runtime wraps a failed fetch in a ProviderError with this code; a bare TypeError is the same failure.
+  if ((error as { code?: unknown } | null)?.code === "LLM_NETWORK_ERROR") return "network";
   if (error instanceof TypeError) return "network";
   return "generic";
 }
@@ -147,6 +152,7 @@ export class ConversationController {
     this.deps = {
       loadRuntime: loadBrowserRuntime,
       getSetup: () => loadSetup(),
+      getRole: () => null,
       originUrl: () => `${location.origin}${APP_AGENT_BASE_PATH}`,
       loadHandlers: async () => (await import("./handlers")).ASSISTANT_HANDLERS,
       tools: ASSISTANT_TOOLS,
@@ -332,7 +338,7 @@ export class ConversationController {
   private registerTools(session: Session, handlers: Record<string, AssistantToolHandler>) {
     const { engine } = session;
     const scope = { base: engine.top.base, network: engine.top.network.name };
-    for (const tool of implementedTools(this.deps.tools)) {
+    for (const tool of toolsForRole(this.deps.getRole() ?? "viewer", this.deps.tools)) {
       const handler = handlers[tool.name];
       if (!handler) continue; // a test pins that this cannot happen
       engine.actions.register(scope, {

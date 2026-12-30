@@ -1,10 +1,12 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
   useRef,
+  useState,
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
@@ -28,6 +30,7 @@ import { assistantWindowMode } from "@/lib/assistant-window";
 import { cn } from "@/lib/utils";
 import { useAssistant } from "./assistant-provider";
 import { ConversationLog } from "./assistant-conversation";
+import { AssistantSettings } from "./assistant-settings";
 import { AssistantSetup } from "./assistant-setup";
 import { useAiSetup } from "./use-ai-setup";
 import { useChat } from "./use-chat";
@@ -62,6 +65,20 @@ export default function AssistantWindow() {
   const nonModal = mode !== "sheet";
   const sheetBox = useSheetBox(mode === "sheet" && open);
   const contentRef = useRef<HTMLDivElement>(null);
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  const confirmingRef = useRef(false);
+  const setConfirming = useCallback((v: boolean) => {
+    confirmingRef.current = v;
+  }, []);
+  // AI-06: the settings screen replaces the chat while open; the chat stays mounted (hidden) so back returns to it unchanged.
+  const [view, setView] = useState<"chat" | "settings">("chat");
+  const showSettings = view === "settings" && setup !== null;
+  // Closing the window ends the settings visit (adjusted during render, not in an effect).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (!open) setView("chat");
+  }
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const locale = useLocale() as Locale;
   const { snapshot, controller } = useChat();
@@ -147,6 +164,10 @@ export default function AssistantWindow() {
                 }
               : undefined
           }
+          // Esc while the delete confirmation is open cancels only the confirmation.
+          onEscapeKeyDown={(e) => {
+            if (confirmingRef.current) e.preventDefault();
+          }}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             // Web: straight into the message box. Phone: the window itself, so the keyboard does not pop up unasked.
@@ -205,12 +226,13 @@ export default function AssistantWindow() {
             </button>
             {/* Settings arrives with AI-06; aria-disabled keeps it focusable so the reason is reachable. */}
             <button
+              ref={settingsButtonRef}
               type="button"
-              aria-disabled="true"
+              disabled={!setup}
               aria-label={t("windowSettings")}
-              title={t("comingSoon")}
-              aria-describedby={soonId}
-              className={cn(HEADER_BUTTON, "cursor-not-allowed opacity-60")}
+              aria-pressed={showSettings}
+              onClick={() => setView("settings")}
+              className={cn(HEADER_BUTTON, "disabled:cursor-not-allowed disabled:opacity-60")}
             >
               <Settings className="size-5" aria-hidden />
             </button>
@@ -241,8 +263,23 @@ export default function AssistantWindow() {
             </DialogPrimitive.Close>
           </header>
 
+          {showSettings && (
+            <AssistantSettings
+              setup={setup}
+              onConfirmingChange={setConfirming}
+              onBack={() => {
+                setView("chat");
+                // The settings screen unmounts with the focused back button; hand focus to the gear.
+                requestAnimationFrame(() => settingsButtonRef.current?.focus());
+              }}
+              onDeleted={() => {
+                setView("chat");
+                requestAnimationFrame(() => contentRef.current?.focus());
+              }}
+            />
+          )}
           {setup ? (
-            <>
+            <div className={cn("min-h-0 flex-1 flex-col", showSettings ? "hidden" : "flex")}>
               <ConversationLog snapshot={snapshot} />
 
               <div className="shrink-0 border-t border-border bg-card px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -269,7 +306,15 @@ export default function AssistantWindow() {
                   {/* One button for both states, so keyboard focus stays on it when Send becomes Stop. */}
                   <button
                     type={busy ? "button" : "submit"}
-                    onClick={busy ? () => controller.stop() : undefined}
+                    onClick={
+                      busy
+                        ? () => {
+                            controller.stop();
+                            // The Stop button turns into a disabled Send; keep keyboard focus in the window.
+                            inputRef.current?.focus();
+                          }
+                        : undefined
+                    }
                     disabled={!busy && draft.trim() === ""}
                     aria-label={busy ? t("stop") : t("send")}
                     title={busy ? t("stop") : t("send")}
@@ -287,7 +332,7 @@ export default function AssistantWindow() {
                   </button>
                 </form>
               </div>
-            </>
+            </div>
           ) : (
             <AssistantSetup />
           )}

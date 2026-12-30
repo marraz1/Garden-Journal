@@ -17,7 +17,9 @@ export type ScriptedReply =
   | { tools: { tool: string; args?: Record<string, unknown> }[] }
   /** Never answers until the request is aborted (a slow model). */
   | { hang: true }
-  | { status: number; body?: string };
+  | { status: number; body?: string }
+  /** The request fails before any answer, as when the device is offline. */
+  | { offline: true };
 
 export interface RecordedRequest {
   url: string;
@@ -106,6 +108,7 @@ export class FakeProvider {
         else signal?.addEventListener("abort", abort, { once: true });
       });
     }
+    if ("offline" in reply) throw new TypeError("Failed to fetch");
     if ("status" in reply) return new Response(reply.body ?? "error", { status: reply.status });
     const payload =
       "text" in reply

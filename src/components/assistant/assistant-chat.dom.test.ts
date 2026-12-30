@@ -32,6 +32,13 @@ async function loadRuntimeFromDisk(): Promise<RuntimeModules> {
   return { Engine: engine.Engine, TraceBus: trace.TraceBus } as unknown as RuntimeModules;
 }
 
+// Radix Switch (settings) measures itself; jsdom has no ResizeObserver.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 let container: HTMLDivElement;
 let root: Root;
 let provider: FakeProvider;
@@ -334,6 +341,41 @@ describe("stop", () => {
     expect(stopButton()).toBe(button);
     expect(document.activeElement).toBe(button);
     act(() => button.click());
+  });
+});
+
+describe("keyboard focus and settings", () => {
+  it("puts focus in the message box after Stop is pressed, not on the page", async () => {
+    script({ hang: true });
+    render();
+    await openWindow();
+    type("hi");
+    act(() => sendButton()!.click());
+    await until(() => provider.modelCalls.length === 1, "model call");
+    const stop = stopButton()!;
+    act(() => stop.focus());
+    act(() => stop.click());
+    expect(document.activeElement).toBe(input());
+  });
+
+  it("the gear opens settings and back returns to the same chat and draft", async () => {
+    script({ text: "Kept answer" });
+    render();
+    await openWindow();
+    type("first");
+    act(() => sendButton()!.click());
+    await until(() => assistantMessages().length === 1, "answer");
+    type("half-written");
+    act(() =>
+      document.querySelector<HTMLButtonElement>('[aria-label="Assistant settings"]')!.click(),
+    );
+    expect(q("assistant-settings")).not.toBeNull();
+    act(() => q("assistant-settings-back")!.click());
+    await settle();
+    expect(q("assistant-settings")).toBeNull();
+    expect(userMessages()).toHaveLength(1);
+    expect(assistantMessages()[0].textContent).toContain("Kept answer");
+    expect(input().value).toBe("half-written");
   });
 });
 

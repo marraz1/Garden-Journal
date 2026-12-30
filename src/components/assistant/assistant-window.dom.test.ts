@@ -320,16 +320,4 @@ describe("focus handling", () => {
     expect(ev.defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(last);
   });
-
-  it("describes the one inert control (Settings, AI-06) with visually hidden text", async () => {
-    mockViewport(true);
-    render();
-    await openWindow();
-    for (const name of ["Assistant settings"]) {
-      const b = win()!.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
-      const desc = document.getElementById(b.getAttribute("aria-describedby")!);
-      expect(desc?.textContent).toBe("Available in a later update");
-      expect(desc?.className).toContain("sr-only");
-    }
-  });
 });
