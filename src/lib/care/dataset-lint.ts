@@ -106,6 +106,49 @@ const L = String.raw`(?<![\p{L}\p{N}])`;
 const R = String.raw`(?![\p{L}\p{N}])`;
 const re = (src: string) => new RegExp(src, "iu");
 
+/** Spelled-out numbers, English and Lithuanian (stems), used by the interval patterns. */
+const NUM_WORDS_EXACT = [
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+  "fourteen",
+  "fifteen",
+  "twenty",
+  "thirty",
+  "vien\\p{L}*",
+  "du",
+  "dvi",
+  "dviej\\p{L}*",
+  "dviem",
+  "trys",
+  "trij\\p{L}*",
+  "trim",
+  "keturi\\p{L}*",
+  "penk\\p{L}*",
+  "šeš\\p{L}*",
+  "sept\\p{L}*",
+  "aštu\\p{L}*",
+  "devyn\\p{L}*",
+  "dešimt\\p{L}*",
+  "dvylik\\p{L}*",
+  "trylik\\p{L}*",
+  "dvidešimt\\p{L}*",
+].join("|");
+/**
+ * Vague quantities ("a few days", "kelias dienas") are only an interval where something is being sprayed:
+ * "check ripeness every few days" is ordinary harvest advice.
+ */
+const NUM_WORDS = `${NUM_WORDS_EXACT}|a|an|couple\\s+of|few|several|kelet\\p{L}*|kelias|keli|kelių`;
+
 /**
  * Dose, concentration and re-treatment patterns. These never belong in rule
  * text, in any task type: doses are product-label territory (spec section 6.2).
@@ -146,6 +189,58 @@ export const DOSE_PATTERNS: readonly { name: string; re: RegExp; sprayingOnly?: 
     name: "po N dienų",
     sprayingOnly: true,
     re: re(String.raw`${L}po\s+\d+(?:\s*[-\u2013]\s*\d+)?\s*(?:d\.|dien\p{L}*)`),
+  },
+  // --- AW-16 follow-up (#296): spelled-out and paraphrased variants -----------------------
+  {
+    name: "every <spelled number> days/weeks (every two weeks, kas dvi savaites)",
+    re: re(
+      String.raw`${L}(?:every|each|kas)\s+(?:(?:other|antr\p{L}*|kit\p{L}*)\s+)?(?:${NUM_WORDS_EXACT})(?:\s*[-\u2013]\s*(?:${NUM_WORDS_EXACT}))?\s*(?:days?|weeks?|fortnights?|d\.|dien\p{L}*|savait\p{L}*)${R}`,
+    ),
+  },
+  {
+    name: "N days/weeks, digits or spelled out (after 10 days, 7-day intervals, in two weeks)",
+    sprayingOnly: true,
+    re: re(
+      String.raw`${L}(?:\d+(?:[.,]\d+)?|${NUM_WORDS})(?:\s*[-\u2013]\s*(?:\d+|${NUM_WORDS}))?[-\s]*(?:days?|weeks?|fortnights?|d\.|dien\p{L}*|savait\p{L}*)${R}`,
+    ),
+  },
+  {
+    name: "recurring or single-week interval word (weekly, every other week, kas savaitę, po savaitės)",
+    sprayingOnly: true,
+    re: re(
+      String.raw`${L}(?:weekly|bi-?weekly|fortnight\p{L}*|(?:a|one|another|next|every|each|every\s+other)\s+(?:week|day)|kas\s+(?:antr\p{L}*\s+)?(?:savait\p{L}*|dien\p{L}*)|(?:po|per)\s+(?:savait\p{L}*|dien\p{L}*)|savaitini\p{L}*)${R}`,
+    ),
+  },
+  {
+    name: "repeat/re-treatment wording",
+    sprayingOnly: true,
+    re: re(
+      String.raw`${L}(?:repeat\p{L}*|re-?apply\p{L}*|re-?applic\p{L}*|re-?treat\p{L}*|re-?spray\p{L}*|second\s+(?:spray|treatment|application)|pakartok\p{L}*|pakartot\p{L}*|pakartojam\p{L}*|pakartotin\p{L}*|interval\p{L}*)`,
+    ),
+  },
+  {
+    name: "ml, spoons and other household measures, spelled out (mililitrai, šaukštai, tablespoon)",
+    re: re(
+      String.raw`${L}(?:milli?-?lit\p{L}*|mili-?lit\p{L}*|šaukšt\p{L}*|saukst\p{L}*|(?:table|tea|dessert)?spoon(?:ful)?s?|tbsp|tsp|kibir\p{L}*|buckets?)${R}`,
+    ),
+  },
+  {
+    name: "gram/litre words without a digit (a litre of water, keli gramai)",
+    sprayingOnly: true,
+    re: re(String.raw`${L}(?:litr\p{L}*|liters?|litres?|gram\p{L}*|kilogram\p{L}*|grams?)${R}`),
+  },
+  {
+    name: "dilution ratio (1:10, 1 to 10 dilution, 1 part to 10 parts)",
+    re: re(
+      String.raw`(?<![\p{L}\p{N}:-])\d{1,3}\s*:\s*\d{1,4}(?![\p{N}:])|${L}\d+\s*(?:to|į)\s*\d+\s*(?:dilution|skiedim\p{L}*|ratio|santyk\p{L}*)|${L}\d+\s*parts?\s+(?:\p{L}+\s+){0,3}to\s+\d+\s*parts?`,
+    ),
+  },
+  {
+    name: "dilution/mixing wording",
+    sprayingOnly: true,
+    re: re(
+      String.raw`${L}(?:dilut\p{L}*|(?:pra)?skied\p{L}*|(?:pra)?skiest\p{L}*|tank[-\s]?mix\p{L}*|ratio|santyk\p{L}*)`,
+    ),
   },
   {
     name: "concentration/dose word",
@@ -194,7 +289,21 @@ export const PRODUCT_NAME_PATTERNS: readonly { name: string; re: RegExp }[] = [
     "phosphonate/dithianon",
     String.raw`fosetyl\p{L}*|dithianon\p{L}*|ditianon\p{L}*|fluopicolid\p{L}*|cymoxanil\p{L}*|cimoksanil\p{L}*`,
   ],
-].map(([name, src]) => ({ name, re: re(`${L}(?:${src})`) }));
+  // Brand names (#296). Only names with no everyday meaning: ambiguous ones (Score, Switch,
+  // Topaz, Runner, Match) are left out so ordinary agronomy words and cultivars do not trip the lint.
+  [
+    "brand: fungicides",
+    String.raw`topsin\p{L}*|teldor\p{L}*|scala|signum|switch\s+\d|ridomil\p{L}*|cabrio\p{L}*|merpan|delan|polyram|kumulus|cuprozin\p{L}*|previcur|tiovit\p{L}*|rovral|amistar|aliette|dithane|antracol|folicur|horus|chorus|vivando|teppeki|infinito|revus|ortus|nissorun`,
+  ],
+  [
+    "brand: insecticides",
+    String.raw`karate(?:\s+zeon)?|decis|mospilan|calypso|confidor|fastac|nurelle|actara|aktara|fitoverm|vertimec|envidor|movento|sivanto|mavrik|cyperkill|karbofos|bi-?\s?58|pyrinex|sumi-?alpha|biscaya|talstar`,
+  ],
+].map(([name, src]) => ({
+  name,
+  // Brands must match as whole words; the older substance stems rely on a following inflection.
+  re: re(name.startsWith("brand:") ? `${L}(?:${src})${R}` : `${L}(?:${src})`),
+}));
 
 /**
  * Generic class words. Policy: allowed only in `spraying` rules, where
@@ -204,6 +313,37 @@ export const PRODUCT_NAME_PATTERNS: readonly { name: string; re: RegExp }[] = [
 export const CLASS_WORD_PATTERN = re(
   String.raw`${L}(?:fungicid\p{L}*|insecticid\p{L}*|herbicid\p{L}*|pesticid\p{L}*|acaricid\p{L}*|molluscicid\p{L}*|insekticid\p{L}*|pesticid\p{L}*|akaricid\p{L}*|moliuskicid\p{L}*)`,
 );
+
+/**
+ * Paraphrases of the fixed label notice ("Always follow the product label"). Verb plus
+ * label/manufacturer within a few words, so "the engine adds the label notice" stays legal.
+ */
+export const LABEL_NOTICE_PARAPHRASES: readonly { name: string; re: RegExp }[] = [
+  {
+    name: "follow the label/instructions",
+    re: re(
+      String.raw`${L}(?:follow\p{L}*|read|obey|observe|adher\p{L}*|consult|comply\p{L}*|abide)\s+(?:\p{L}+\s+){0,4}(?:label\p{L}*|manufacturer\p{L}*|directions)${R}`,
+    ),
+  },
+  {
+    name: "laikytis etiketės",
+    re: re(
+      String.raw`${L}(?:laikyk\p{L}*|laikyt\p{L}*|vadovauk\p{L}*|vadovaut\p{L}*|skaitykit\p{L}*|perskaityk\p{L}*)\s+(?:\p{L}+\s+){0,4}(?:etiket\p{L}*|gamintoj\p{L}*|instrukcij\p{L}*)`,
+    ),
+  },
+  {
+    name: "registered product",
+    re: re(
+      String.raw`${L}registered\s+(?:\p{L}+\s+){0,2}(?:product|preparation|pesticide)\p{L}*|${L}registruot\p{L}*\s+(?:\p{L}+\s+){0,2}(?:produkt|preparat)\p{L}*`,
+    ),
+  },
+  {
+    name: "pre-harvest/waiting interval",
+    re: re(
+      String.raw`${L}(?:pre-?harvest|withholding|waiting)\s+(?:interval|period)|${L}laukimo\s+(?:laikotarp|terminą|terminas)\p{L}*|${L}karencij\p{L}*`,
+    ),
+  },
+];
 
 const PLACEHOLDER = re(String.raw`${L}(?:todo|tbd|fixme|lorem|ipsum|xxx)${R}|\?\?\?`);
 const LT_DIACRITIC = /[ąčęėįšųūžĄČĘĖĮŠŲŪŽ]/;
@@ -459,6 +599,18 @@ export function lintSpeciesFile(file: string, json: unknown, ctx: LintContext): 
             );
         }
 
+        // Only spraying rules get the notice appended; "follow the fertilizer label" in a
+        // fertilizing rule is ordinary advice, not a duplicate.
+        for (const p of isSpraying ? LABEL_NOTICE_PARAPHRASES : []) {
+          const m = p.re.exec(text);
+          if (m)
+            add(
+              "label-notice-text",
+              id,
+              m[0],
+              `${where} paraphrases the label notice ("${p.name}"); the engine appends it`,
+            );
+        }
         // The engine appends the notice; authors must not paste it (it would show twice and drift).
         for (const notice of Object.values(SPRAYING_LABEL_NOTICE)) {
           const head = notice.slice(0, 40).toLowerCase();

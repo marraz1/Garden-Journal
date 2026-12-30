@@ -62,8 +62,13 @@ yearly windows are `MM-DD`.
    the plan engine appends the notice, authors do not write it.
 4. Where sources disagree or guidance is regional, use the conservative window
    and say so in `reason`.
-5. AW-16 adds the lint: denylist for dose patterns (`ml/l`, `g/10 l`, `%`) and
-   product names in spraying text.
+5. AW-16 adds the lint (`src/lib/care/dataset-lint.ts`): denylist for dose patterns
+   (`ml/l`, `g/10 l`, `%`, `1:10` dilutions, spoons, spelled-out units), re-treatment
+   intervals (digits or spelled out in en/lt: "after 10 days", "7-day intervals",
+   "every two weeks", "kas dvi savaites", "repeat in two weeks"; spraying rules only,
+   except `every/kas <number> days/weeks`), product and brand names, and paraphrases of the
+   label notice in spraying text. `LINT_TODAY` is a fixed constant: bump it when you add a
+   `source.retrieved` date later than it (a test says so).
 
 ## Species list (13: the 12 below plus carrot added by AW-13)
 

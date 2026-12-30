@@ -189,6 +189,29 @@ describe("dataset lint: every lint id rejects a bad fixture (mutation tests)", (
       "Laikytis dozės",
       "Laikytis normos",
       "Purkšti 2 proc. tirpalu",
+      // #296: spelled-out and paraphrased variants
+      "Repeat in two weeks",
+      "Apply again after 10 days",
+      "Use 7-day intervals",
+      "Respray after ten days",
+      "Spray every two weeks",
+      "Spray every other week",
+      "Spray weekly",
+      "Pakartoti po dviejų savaičių",
+      "Purkšti kas dvi savaites",
+      "Purkšti kas antrą savaitę",
+      "Purkšti kas savaitę",
+      "Purkšti po savaitės",
+      "Naudoti 7 dienų intervalais",
+      "Add five mililitrai to the tank",
+      "Pilti du šaukštus",
+      "One tablespoon per bucket",
+      "Mix a litre of water",
+      "Skiesti 1:10",
+      "Mix 1 : 100",
+      "Dilute 1 to 10",
+      "Dilute before use",
+      "Skiesti vandeniu",
     ].map((text): Case => ({
       lint: "dose-pattern",
       name: `dose text: ${text}`,
@@ -226,6 +249,14 @@ describe("dataset lint: every lint id rejects a bad fixture (mutation tests)", (
       "rapsų aliejus",
       "soap solution",
       "muilo tirpalas",
+      // #296: brand names
+      "Topsin M",
+      "Karate Zeon",
+      "Scala",
+      "Decis",
+      "Teldor",
+      "Mospilan",
+      "Signum",
     ].map((text): Case => ({
       lint: "product-name",
       name: `product name: ${text}`,
@@ -320,6 +351,27 @@ describe("dataset lint: every lint id rejects a bad fixture (mutation tests)", (
         (r) => ((r.reason.lt = `${SPRAYING_LABEL_NOTICE.lt}`), SPRAYING_LABEL_NOTICE.lt),
       ),
     },
+    ...(
+      [
+        ["Always follow the product label.", "follow the product label"],
+        ["Read the label before use", "Read the label"],
+        ["Use a registered product", "registered product"],
+        ["Observe the pre-harvest interval", "pre-harvest interval"],
+        ["Visada laikykitės produkto etiketės.", "laikykitės produkto etiketės"],
+        ["Naudokite registruotą produktą", "registruotą produktą"],
+        ["Paisykite laukimo laikotarpio", "laukimo laikotarp"],
+      ] as const
+    ).map(([text, fragment]): Case => ({
+      lint: "label-notice-text",
+      name: `paraphrased notice: ${text}`,
+      species: "tomato",
+      mutate: (f) => {
+        const r = ruleOf(f, "spraying");
+        r.reason.en = text;
+        r.reason.lt = `${text} ąž`;
+        return { ruleId: r.id, text: fragment };
+      },
+    })),
     {
       lint: "source-attribution",
       name: "reason cites RHS, source is another site, source never named",
@@ -486,13 +538,80 @@ describe("dataset lint: policy details", () => {
       "Sodinti balandį, kai dirva įšilusi",
       "Sow in spring after the last frost, 3 weeks before planting out",
       "Prune the 3 strongest canes",
+      "Plan version pv1-0a1b2c3d4e5f90: 3 tasks",
       "Ripens in the second decade of October",
     ];
     for (const text of ok) {
-      for (const d of [...DOSE_PATTERNS, ...PRODUCT_NAME_PATTERNS]) {
+      // Spraying-only patterns are exercised in their own test below; they would (rightly) flag "3 weeks" in a spraying rule.
+      for (const d of [...DOSE_PATTERNS.filter((x) => !x.sprayingOnly), ...PRODUCT_NAME_PATTERNS]) {
         expect(d.re.test(text), `${d.name} on "${text}"`).toBe(false);
       }
     }
+  });
+
+  it("negative controls: legitimate spraying and non-spraying text stays clean (#296)", () => {
+    const spray = [
+      [
+        "After petal fall the guidelines list protection against scab.",
+        "Krintant vainiklapiams gairėse nurodyta apsauga nuo rauplių.",
+      ],
+      [
+        "Before buds swell, a preventive treatment targets mites; the engine adds the label notice.",
+        "Prieš pumpurų brinkimą atliekamas apdorojimas; etiketės pastabą prideda sistema.",
+      ],
+      [
+        "Treat only if monitoring shows need, as leaves unfold in late June.",
+        "Apdorokite tik jei stebėsena rodo poreikį, lapams skleidžiantis.",
+      ],
+    ];
+    for (const [en, lt] of spray) {
+      const f = fixture("tomato");
+      const r = ruleOf(f, "spraying");
+      r.reason.en = en;
+      r.reason.lt = lt;
+      const v = lintSpeciesFile("tomato.json", f, ctx).violations.filter((x) =>
+        ["dose-pattern", "product-name", "label-notice-text", "class-word"].includes(x.lint),
+      );
+      expect(v.map(formatViolation)).toEqual([]);
+    }
+    // Non-spraying: durations, harvest checks, pots and a fertilizer-label pointer are ordinary advice.
+    const f = fixture("tomato");
+    const plain = (f.rules as Obj[]).find((r) => r.taskType !== "spraying")!;
+    plain.reason.en =
+      "Seedlings need about 25-30 days; sow into pots and check every few days. Follow the fertilizer label.";
+    plain.reason.lt =
+      "Daigai auga apie 25-30 dienų; sėkite į puodelius ir tikrinkite kas kelias dienas. Laikykitės trąšų etiketės.";
+    const v = lintSpeciesFile("tomato.json", f, ctx).violations;
+    expect(v.map(formatViolation)).toEqual([]);
+  });
+
+  it("spelled-out repeating intervals are rejected outside spraying rules too, like their digit forms", () => {
+    const f = fixture("tomato");
+    const plain = (f.rules as Obj[]).find((r) => r.taskType !== "spraying")!;
+    plain.reason.en = "Repeat every two weeks.";
+    plain.reason.lt = "Kartoti kas dvi savaites.";
+    const hits = lintSpeciesFile("tomato.json", f, ctx).violations.filter(
+      (x) => x.lint === "dose-pattern",
+    );
+    expect(hits.length).toBe(2);
+  });
+
+  it("the dataset contains at least one spraying rule, so the spraying-only lints are exercised", () => {
+    const spraying = files.flatMap((f) =>
+      ((f.json as Obj).rules as Obj[]).filter((r) => r.taskType === "spraying"),
+    );
+    expect(spraying.length).toBeGreaterThan(0);
+  });
+
+  it("LINT_TODAY is not behind the newest retrieval date in the data (bump it when adding sources)", () => {
+    const newest = files
+      .flatMap((f) => ((f.json as Obj).rules as Obj[]).map((r) => r.source.retrieved as string))
+      .sort()
+      .at(-1)!;
+    expect(
+      LINT_TODAY >= newest,
+      `LINT_TODAY (${LINT_TODAY}) is older than the newest source.retrieved (${newest}); bump LINT_TODAY in dataset-lint.ts`,
+    ).toBe(true);
   });
 
   it("uses a fixed reference date, not the clock", () => {
