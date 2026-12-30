@@ -11,6 +11,8 @@
 |---|---|---|
 | 2026-12-30 | **The API key is stored only in the browser.** | The key never appears in the DB, in server actions or in logs. It has to be entered separately on each device. |
 | 2026-12-30 | **The key stays in the browser after sign-out.** | The user removes it in the assistant settings (R2.7). The shared-computer risk is accepted (R7.6). |
+| 2026-12-30 | **The app's key is separate from the `/agent/` demo.** | The app has its own store in the browser and does not use the demo's `byok.js` (R7.5). |
+| 2026-12-30 | **The assistant is shown in V1 gardens too.** | Tasks, plants and plans work; there are no plan objects there. |
 | 2026-12-30 | The assistant opens from a **chat button**, not on a separate page. | The public demo at `/agent/` stays as it is. |
 
 The other choices in this document are proposals. Open questions are listed in section 9.
@@ -141,7 +143,7 @@ Browser: chat window ── key, messages ──► AI provider
       └── tools (no key) ──► server actions ──► requireGardenAccess ──► DB
 ```
 
-- **Runtime.** The proposal is to use the existing `public/agent/runtime/` unchanged, taking only the engine (`engine.js`) and the key functions (`byok.js`), and to build the interface with React components. The runtime's own interface (`ui.js`) does not fit: its texts are in English and its message box has a single line.
+- **Runtime.** The proposal is to use the existing `public/agent/runtime/` unchanged, taking only the engine (`engine.js`), and to build the interface and the key storage ourselves. The engine receives the key, provider address and model through its constructor, so it does not need `byok.js`. The runtime's own interface (`ui.js`) does not fit: its texts are in English and its message box has a single line.
 - **The first task is a technical trial.** It has to prove that the engine works without `ui.js`, with a separate app manifest and the app's tools. If it does not, choose between a thin client of our own and a library.
 - **Separate network.** The app's agent network and manifest are kept apart from `/agent/`, so the competition demo does not change.
 - **Loading.** The runtime is loaded only when the window is opened for the first time.
@@ -154,7 +156,7 @@ Browser: chat window ── key, messages ──► AI provider
 - **R7.2** Any script running on the page can read `localStorage`. So model replies are shown as text or sanitised Markdown, without raw HTML, and only `https` and in-app links are allowed.
 - **R7.3** A `Content-Security-Policy` that restricts `script-src` is proposed. A strict `connect-src` list is hard to keep if a free-form provider address is allowed; decide this during implementation.
 - **R7.4** Task titles, notes and object names written by other members are passed to the model as data, not as instructions. Instructions to the model are not enough on their own, so R4.2–R4.3 and the server permissions apply.
-- **R7.5** The demo and the app run on the same domain, and `byok.js` uses one store. A key entered in `/agent/` is visible in the app and the other way round. See section 9.
+- **R7.5** The demo and the app run on the same domain, but their keys are kept apart: the app uses its own `localStorage` and `sessionStorage` names and neither reads nor changes the `nsweb-byok-*` entries. `otari-connect.js` and `openrouter-connect.js` save the key to the demo's store, so connecting as in R2.3 needs our own code. Separate names are not a security boundary: a script running on the same domain can read both.
 - **R7.6** The key belongs to the browser, not to the account. It stays after sign-out, so on a shared computer another signed-in person could use it. This risk is accepted; R2.7 removes the key.
 - **R7.7** The privacy text states that the data of a shared garden is sent to the provider chosen by the member who is chatting.
 
@@ -169,8 +171,7 @@ Browser: chat window ── key, messages ──► AI provider
 
 ## 9. Open questions
 
-1. **One key shared with the demo?** Proposal: keep it shared, so one entry works in both places. Alternative: a separate store.
-2. **Show the assistant in V1 gardens?** Proposal: yes, because tasks and plants are the same there; only plan objects will be missing.
+None at the moment. All were answered on 2026-12-30; see section 0.
 
 ## 10. Stages
 
