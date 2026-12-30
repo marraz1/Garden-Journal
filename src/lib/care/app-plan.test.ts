@@ -16,6 +16,7 @@ import {
   mapGardenToSnapshot,
   parseCareSeriesId,
   planForSnapshot,
+  scopeFromFilters,
   taskRowFor,
 } from "./app-plan";
 
@@ -405,5 +406,60 @@ describe("message catalogs", () => {
   );
   it("has identical carePlan keys", () => {
     expect(Object.keys(lt.carePlan).sort()).toEqual(Object.keys(en.carePlan).sort());
+  });
+});
+
+describe("scopeFromFilters and planForSnapshot with filters (AI-19)", () => {
+  const snap = () =>
+    mapGardenToSnapshot(
+      {
+        beds: [{ id: "b1", name: "A" }],
+        plants: [plantRow(), plantRow({ id: "p2" })],
+        tasks: [],
+      },
+      ruleSet,
+    ).snapshot;
+
+  it("no filters means no scope; arrays are de-duplicated and sorted", () => {
+    expect(scopeFromFilters(undefined, "2027-01-15")).toBeUndefined();
+    expect(scopeFromFilters({}, "2027-01-15")).toBeUndefined();
+    expect(
+      scopeFromFilters(
+        { plantIds: ["b", "a", "b"], taskTypes: ["watering", "pruning"] },
+        "2027-01-15",
+      ),
+    ).toEqual({ plantIds: ["a", "b"], taskTypes: ["pruning", "watering"] });
+  });
+
+  it("closes an open-ended `from` at the end of its year (or of this year if from is past)", () => {
+    expect(scopeFromFilters({ from: "2028-03-01" }, "2027-01-15")).toEqual({
+      from: "2028-03-01",
+      to: "2028-12-31",
+    });
+    expect(scopeFromFilters({ from: "2026-03-01" }, "2027-01-15")).toEqual({
+      from: "2026-03-01",
+      to: "2027-12-31",
+    });
+    expect(scopeFromFilters({ from: "2027-03-01", to: "2027-04-01" }, "2027-01-15")).toEqual({
+      from: "2027-03-01",
+      to: "2027-04-01",
+    });
+  });
+
+  it("plans only the requested plant and period, and is stable for the same request", () => {
+    const s = snap();
+    const scope = scopeFromFilters(
+      { plantIds: ["p2"], from: "2027-03-01", to: "2027-05-31" },
+      "2027-01-15",
+    );
+    const a = planForSnapshot(s, "2027-01-15", new Set(), scope);
+    const b = planForSnapshot(s, "2027-01-15", new Set(), scope);
+    expect(a.proposed.length).toBeGreaterThan(0);
+    expect(a.proposed.every((p) => p.plantId === "p2")).toBe(true);
+    expect(a.proposed.every((p) => p.dueDate >= "2027-03-01" && p.dueDate <= "2027-05-31")).toBe(
+      true,
+    );
+    expect(a.planVersion).toBe(b.planVersion);
+    expect(planForSnapshot(s, "2027-01-15").planVersion).not.toBe(a.planVersion);
   });
 });

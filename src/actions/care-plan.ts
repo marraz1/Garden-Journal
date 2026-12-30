@@ -8,6 +8,8 @@ import { beds, gardenObjects, plantCatalog, plants, tasks } from "@/db/schema";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 import { todayInAppZone } from "@/lib/dates";
 import { requireGardenAccess } from "@/lib/guards";
+import { carePlanFiltersSchema } from "@/lib/validation";
+import type { PlanScope } from "@/lib/care/schema";
 import { IMPORT_SERIES_PREFIX } from "@/lib/care/plan-export";
 import {
   CARE_LOCALES,
@@ -19,6 +21,7 @@ import {
   mapGardenToSnapshot,
   planForSnapshot,
   plantHeadings,
+  scopeFromFilters,
   existingCareKeys,
   latestOpenDue,
   taskRowFor,
@@ -36,10 +39,21 @@ const selectionSchema = z.object({
   planVersion: z.string().min(1).max(200),
   proposalIds: z.array(z.string().min(1).max(300)).max(1000),
   locale: z.string().optional(),
+  /** Must be the filters of the preview; the plan is recomputed with them. */
+  filters: z.unknown().optional(),
 });
 
+/** `undefined` filters mean "none"; anything else must pass the schema. */
+function parseFilters(raw: unknown) {
+  if (raw === undefined || raw === null) return { ok: true as const, filters: undefined };
+  const parsed = carePlanFiltersSchema.safeParse(raw);
+  return parsed.success
+    ? { ok: true as const, filters: parsed.data }
+    : { ok: false as const, filters: undefined };
+}
+
 /** Loads the garden through garden-scoped queries and runs the engine. */
-async function computePlan(reader: Reader, gardenId: string, today: string) {
+async function computePlan(reader: Reader, gardenId: string, today: string, scope?: PlanScope) {
   const [bedRows, plantRows, taskRows] = await Promise.all([
     reader
       .select({ id: beds.id, name: beds.name })
@@ -101,7 +115,7 @@ async function computePlan(reader: Reader, gardenId: string, today: string) {
   );
   const importCovered = await importCoveredKeys(taskRows, plantRows, snapshot.plants, ruleSet);
   return {
-    plan: planForSnapshot(snapshot, today, importCovered),
+    plan: planForSnapshot(snapshot, today, importCovered, scope),
     snapshot,
     plantObjects,
     plantRows,
@@ -113,16 +127,30 @@ async function computePlan(reader: Reader, gardenId: string, today: string) {
  * Read-only preview of the care plan for the garden's plants. Viewers may call
  * it (they can read the garden); it writes nothing. Empty in the dormant season
  * (no rule window left in the planning year): that is `ok` with no tasks.
+ *
+ * AI-19: optional `filters` ({from, to, plantIds, taskTypes}); invalid ones give
+ * `planFiltersInvalid`. `from` without `to` ends at the end of that year (see
+ * `scopeFromFilters`). Plant ids are only ever matched against this garden's own
+ * plants, so an id of another garden behaves exactly like an unknown id: no tasks
+ * and nothing in the response that tells the two apart. No filters = unchanged.
  */
 export async function suggestCarePlan(
   gardenId: string,
   locale?: string,
+  filters?: unknown,
 ): Promise<ActionResult<CarePlanSuggestion>> {
   return withAction(async () => {
     await requireGardenAccess(gardenId, "view");
     const lang = localeSchema.parse(locale);
+    const f = parseFilters(filters);
+    if (!f.ok) return fail("planFiltersInvalid");
     const today = todayInAppZone();
-    const { plan, snapshot, plantRows } = await computePlan(db, gardenId, today);
+    const { plan, snapshot, plantRows } = await computePlan(
+      db,
+      gardenId,
+      today,
+      scopeFromFilters(f.filters, today),
+    );
     const matched = new Set(snapshot.plants.map((p) => p.id));
     const headings = plantHeadings(
       plantRows.filter((p) => matched.has(p.id)),
@@ -136,8 +164,11 @@ export async function suggestCarePlan(
  * Creates the selected proposals as tasks, in one transaction.
  *
  * - editor+ only (`editContent`, the same action `createTask` checks);
- * - the plan is recomputed server-side and the client's `planVersion` must
- *   match, so a garden that changed since the preview is refused (`planStale`);
+ * - the plan is recomputed server-side WITH THE SAME `filters` as the preview and the
+ *   client's `planVersion` must match (it covers the filters), so a garden that
+ *   changed since the preview, or filters that differ from it, are refused
+ *   (`planStale`) - unless every selected proposal already exists as a task, which
+ *   is the harmless `alreadyAdded` no-op;
  * - at most `MAX_ACCEPT_PER_CALL` tasks per call;
  * - idempotent: a per-garden advisory lock serialises concurrent accepts, and a
  *   proposal whose `ruleId@plantId@year` (year of its due date) already exists as a task is
@@ -153,7 +184,10 @@ export async function acceptCarePlan(
     const parsed = selectionSchema.safeParse(selection);
     if (!parsed.success) return fail("selectionInvalid");
     const lang = localeSchema.parse(parsed.data.locale);
+    const f = parseFilters(parsed.data.filters);
+    if (!f.ok) return fail("planFiltersInvalid");
     const today = todayInAppZone();
+    const scope = scopeFromFilters(f.filters, today);
 
     const result = await db.transaction(async (tx) => {
       // Serialises accepts for this garden so two concurrent calls cannot both
@@ -164,6 +198,7 @@ export async function acceptCarePlan(
         tx,
         gardenId,
         today,
+        scope,
       );
       const existingKeys = new Set([...existingCareKeys(snapshot.tasks), ...importCovered]);
 

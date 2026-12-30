@@ -290,3 +290,149 @@ describe("AW-55: tasks imported from a demo plan cover proposals", () => {
     }
   });
 });
+
+describe("AI-19: period and filters", () => {
+  const filtered = async (filters: unknown) => {
+    const r = await suggestCarePlan("g1", "en", filters);
+    if (!r.ok) throw new Error(r.error);
+    return r.data;
+  };
+
+  it("narrows the preview by task type and period, and omits nothing for the no-filter call", async () => {
+    const all = await plan();
+    const type = all.tasks[0].type;
+    const byType = await filtered({ taskTypes: [type] });
+    expect(byType.tasks.length).toBeGreaterThan(0);
+    expect(byType.tasks.every((t) => t.type === type)).toBe(true);
+    expect(byType.tasks.length).toBeLessThanOrEqual(all.tasks.length);
+    expect(byType.planVersion).not.toBe(all.planVersion);
+
+    const period = await filtered({ from: "2027-04-01", to: "2027-05-31" });
+    expect(period.tasks.length).toBeGreaterThan(0);
+    expect(period.tasks.every((t) => t.dueDate >= "2027-04-01" && t.dueDate <= "2027-05-31")).toBe(
+      true,
+    );
+    // Explicitly empty filters behave like none.
+    expect((await filtered({})).planVersion).toBe(all.planVersion);
+    expect((await filtered(undefined)).planVersion).toBe(all.planVersion);
+  });
+
+  it("filtered preview, then accepting part of it, then accepting again adds nothing", async () => {
+    const filters = { from: "2027-03-01", to: "2027-06-30", plantIds: ["p1"] };
+    const p = await filtered(filters);
+    expect(p.tasks.length).toBeGreaterThan(1);
+    const part = p.tasks.slice(0, 1).map((t) => t.proposalId);
+    const r = await acceptCarePlan("g1", {
+      planVersion: p.planVersion,
+      proposalIds: part,
+      filters,
+    });
+    expect(r).toEqual({ ok: true, data: { created: 1, alreadyAdded: 0 } });
+    expect(h.inserted).toHaveLength(1);
+    const row = h.inserted[0][0];
+    expect(row).toMatchObject({ plantId: "p1", dueDate: p.tasks[0].dueDate });
+
+    // The created task now exists; the same accept again is a harmless no-op.
+    h.rows.tasks = [
+      {
+        id: "t1",
+        title: String(row.title),
+        type: row.type,
+        dueDate: row.dueDate,
+        status: "open",
+        plantId: "p1",
+        seriesId: row.seriesId,
+      },
+    ];
+    const again = await acceptCarePlan("g1", {
+      planVersion: p.planVersion,
+      proposalIds: part,
+      filters,
+    });
+    expect(again).toEqual({ ok: true, data: { created: 0, alreadyAdded: 1 } });
+    expect(h.inserted).toHaveLength(1);
+  });
+
+  it("refuses to accept with filters different from the preview (planStale)", async () => {
+    const preview = { from: "2027-03-01", to: "2027-06-30" };
+    const p = await filtered(preview);
+    const ids = [p.tasks[0].proposalId];
+    for (const other of [
+      undefined,
+      { ...preview, to: "2027-07-31" },
+      { ...preview, taskTypes: ["watering"] },
+    ]) {
+      const r = await acceptCarePlan("g1", {
+        planVersion: p.planVersion,
+        proposalIds: ids,
+        filters: other,
+      });
+      expect(r).toEqual({ ok: false, error: "planStale" });
+    }
+    expect(h.inserted).toEqual([]);
+  });
+
+  it("gives plant ids of another garden the same empty answer as unknown ids", async () => {
+    // The loader only returns this garden's plants, so a foreign id matches nothing.
+    const foreign = await filtered({ plantIds: ["plant-of-another-garden"] });
+    const unknown = await filtered({ plantIds: ["does-not-exist"] });
+    expect(foreign.tasks).toEqual([]);
+    expect(unknown.tasks).toEqual([]);
+    expect({ ...foreign, planVersion: "" }).toEqual({ ...unknown, planVersion: "" });
+    // Mixing in an own plant yields only the own plant's tasks.
+    const mixed = await filtered({ plantIds: ["plant-of-another-garden", "p1"] });
+    expect(mixed.tasks.length).toBeGreaterThan(0);
+    expect(mixed.tasks.every((t) => t.plantId === "p1")).toBe(true);
+    // And accepting a foreign plant's proposal is refused, nothing written.
+    const r = await acceptCarePlan("g1", {
+      planVersion: foreign.planVersion,
+      proposalIds: ["tomato.x@plant-of-another-garden@2027-03-01"],
+      filters: { plantIds: ["plant-of-another-garden"] },
+    });
+    expect(r).toEqual({ ok: false, error: "planStale" });
+    expect(h.inserted).toEqual([]);
+  });
+
+  it("refuses invalid filters with an error key and never throws, before reading the database", async () => {
+    const bad: unknown[] = [
+      "x",
+      { from: "2027-13-40" },
+      { from: "01/03/2027" },
+      { from: "2027-06-01", to: "2027-03-01" },
+      { taskTypes: ["nonsense"] },
+      { taskTypes: [] },
+      { plantIds: [] },
+      { plantIds: ["bad id!"] },
+      { plantIds: [42] },
+      { surprise: 1 },
+    ];
+    for (const filters of bad) {
+      h.order = [];
+      expect(await suggestCarePlan("g1", "en", filters)).toEqual({
+        ok: false,
+        error: "planFiltersInvalid",
+      });
+      expect(h.order).not.toContain("db");
+    }
+    const r = await acceptCarePlan("g1", {
+      planVersion: "x",
+      proposalIds: ["a@b@2027-03-01"],
+      filters: { from: "nope" },
+    });
+    expect(r).toEqual({ ok: false, error: "planFiltersInvalid" });
+    expect(h.inserted).toEqual([]);
+  });
+
+  it("a next-year `from` without `to` plans that whole year (to defaults to its end)", async () => {
+    h.today = "2026-12-30";
+    expect((await plan()).tasks).toEqual([]); // the trap: without a `to`, nothing is left this year
+    const p = await filtered({ from: "2027-03-01" });
+    expect(p.tasks.length).toBeGreaterThan(0);
+    expect(p.tasks.every((t) => t.dueDate >= "2027-03-01" && t.dueDate <= "2027-12-31")).toBe(true);
+  });
+
+  it("still lets a viewer preview with filters", async () => {
+    h.role = "viewer";
+    expect((await suggestCarePlan("g1", "en", { plantIds: ["p1"] })).ok).toBe(true);
+  });
+});
