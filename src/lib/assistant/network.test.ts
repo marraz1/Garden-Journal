@@ -97,7 +97,7 @@ describe("app agent network", () => {
     const published = JSON.stringify(appAgentFiles());
     expect(published).not.toMatch(/sk-[A-Za-z0-9]{8,}|api[_-]?key\s*[:=]\s*["'][^"']{8,}/i);
     expect(published).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
-    expect(published).not.toMatch(/[A-Za-z]:\\|\/Users\/|file:\/\//);
+    expect(published).not.toMatch(/[A-Za-z]:\\\\|\/Users\/|file:\/\//);
     expect(published).not.toMatch(/\b\d{4}-\d{2}-\d{2}\b/);
   });
 });
