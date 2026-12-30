@@ -252,3 +252,18 @@ submission text. This section is the how-to.
 Not decided yet. The recommendation, the check of the sources and the open decision are in
 [`agent/OPEN-ASSETS.md`](../../agent/OPEN-ASSETS.md). Until a licence file is added to the repository, no
 reuse licence is granted.
+
+## Postgres import (AW-53)
+
+The JSON stays the source of truth; the database holds a read-only mirror for the signed-in app.
+
+```bash
+npm run db:migrate     # creates care_species, care_variety_group, care_source, care_rule, care_variety
+npm run db:seed:care   # loads data/care-rules/*.json + data/varieties.json
+```
+
+- `db:seed:care` is separate from `db:seed` (plant catalog) and is not part of the build or the production deploy; nobody is seeded until someone runs it against a chosen database.
+- Loader: `src/lib/care/db-loader.ts` (script `src/db/seed-care.ts`). It validates every file with the same Zod schemas as CI (`careRuleSetSchema`, `varietiesFileSchema`, `checkVarietyGroups`) first. Any problem throws, the script exits non-zero, and nothing is written. Valid data is written in one transaction.
+- Idempotent: upserts (`ON CONFLICT DO UPDATE`) keyed by stable ids: species id, `(species, group)`, rule id, `<species>:<normalised variety name>`, and a hash of `(url, title, retrieved)` for sources (rules with an identical source share one row). Running twice gives identical row counts and no duplicates.
+- Mirror semantics: rows whose id is no longer in the JSON are deleted in the same transaction (removing a species cascades to its groups, rules and varieties; unused sources are removed). Never rename a published rule id: the rename would delete and recreate the row.
+- Column mapping: `appliesTo` becomes `variety_groups`, `age_min_years`, `age_max_years`, `regions`; `window` becomes `window_from`/`window_to` (`MM-DD`); `recurrence` is `jsonb`; bilingual text is `_en`/`_lt` columns; `taskType` uses the existing `task_type` enum.
