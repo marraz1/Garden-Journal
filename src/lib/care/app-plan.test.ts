@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import en from "../../../messages/en.json";
 import lt from "../../../messages/lt.json";
 import { nextDueDate } from "../recurrence";
+import { plantHash } from "./plan-export";
 import {
   MAX_ACCEPT_PER_CALL,
   existingCareKeys,
@@ -9,6 +10,7 @@ import {
   careSeriesId,
   decideAcceptance,
   getCareDataset,
+  importCoveredKeys,
   keyOfProposalId,
   mapGardenToSnapshot,
   parseCareSeriesId,
@@ -87,7 +89,7 @@ describe("keys", () => {
     });
     expect(parseCareSeriesId("x")).toBeNull();
     expect(parseCareSeriesId("care:a@b@c")).toBeNull();
-    expect(keyOfProposalId("apple.prune@p1@2027-03-01")).toBe("apple.prune@p1");
+    expect(keyOfProposalId("apple.prune@p1@2027-03-01")).toBe("apple.prune@p1@2027");
     expect(keyOfProposalId("apple.prune@p1")).toBeNull();
   });
 });
@@ -231,19 +233,16 @@ describe("existingCareKeys", () => {
     plantId,
     ruleId,
   });
-  it("counts the planning year and the next one, not older years", () => {
-    const keys = existingCareKeys(
-      [
-        t("2027-03-01", "r.a"),
-        t("2028-02-01", "r.b"),
-        t("2026-05-01", "r.c"),
-        t("2029-01-01", "r.d"),
-      ],
-      "2027-01-15",
-    );
-    expect([...keys].sort()).toEqual(["r.a@p1", "r.b@p1"]);
+  it("keys every task by the year of its due date, whatever the year", () => {
+    const keys = existingCareKeys([
+      t("2027-03-01", "r.a"),
+      t("2028-02-01", "r.b"),
+      t("2026-05-01", "r.c"),
+      t("2029-01-01", "r.d"),
+    ]);
+    expect([...keys].sort()).toEqual(["r.a@p1@2027", "r.b@p1@2028", "r.c@p1@2026", "r.d@p1@2029"]);
   });
-  it("hides a proposal whose task was moved into next year", () => {
+  it("a task of this year does not hide next year's proposal, and the reverse", () => {
     const snap = mapGardenToSnapshot(
       {
         beds: [],
@@ -252,14 +251,101 @@ describe("existingCareKeys", () => {
       },
       ruleSet,
     ).snapshot;
-    const plan = planForSnapshot(snap, "2027-01-15");
+    const period = { to: "2028-03-26" };
+    const both = planForSnapshot(snap, "2027-03-26", new Set(), period);
+    const first2028 = both.proposed.find(
+      (p) =>
+        p.dueDate.startsWith("2028") &&
+        both.proposed.some((q) => q.ruleId === p.ruleId && q.dueDate.startsWith("2027")),
+    )!;
+    const first2027 = both.proposed.find(
+      (p) => p.ruleId === first2028?.ruleId && p.dueDate.startsWith("2027"),
+    )!;
+    expect(first2027).toBeDefined();
+    expect(first2028).toBeDefined();
+
+    const key = (p: typeof first2027) => p.ruleId + "@" + p.plantId;
+    const onlyThisYear = planForSnapshot(
+      { ...snap, tasks: [t(first2027.dueDate, first2027.ruleId, first2027.plantId)] },
+      "2027-03-26",
+      new Set(),
+      period,
+    );
+    expect(
+      onlyThisYear.proposed.some((p) => key(p) === key(first2027) && p.dueDate.startsWith("2027")),
+    ).toBe(false);
+    expect(
+      onlyThisYear.proposed.some((p) => key(p) === key(first2027) && p.dueDate.startsWith("2028")),
+    ).toBe(true);
+
+    const onlyNextYear = planForSnapshot(
+      { ...snap, tasks: [t(first2028.dueDate, first2028.ruleId, first2028.plantId)] },
+      "2027-03-26",
+      new Set(),
+      period,
+    );
+    expect(
+      onlyNextYear.proposed.some((p) => key(p) === key(first2028) && p.dueDate.startsWith("2028")),
+    ).toBe(false);
+    expect(
+      onlyNextYear.proposed.some((p) => key(p) === key(first2028) && p.dueDate.startsWith("2027")),
+    ).toBe(true);
+  });
+  it("an alsoCovered (imported) key is year-aware too", () => {
+    const snap = mapGardenToSnapshot(
+      { beds: [], plants: [plantRow({ catalogNameLt: "Pomidorai" })], tasks: [] },
+      ruleSet,
+    ).snapshot;
+    const period = { to: "2028-03-26" };
+    const plan = planForSnapshot(snap, "2027-03-26", new Set(), period);
+    const p28 = plan.proposed.find(
+      (p) =>
+        p.dueDate.startsWith("2028") &&
+        plan.proposed.some((q) => q.ruleId === p.ruleId && q.dueDate.startsWith("2027")),
+    )!;
+    const p27 = plan.proposed.find((p) => p.ruleId === p28.ruleId && p.dueDate.startsWith("2027"))!;
+    const covered = new Set([`${p27.ruleId}@${p27.plantId}@2027`]);
+    const out = planForSnapshot(snap, "2027-03-26", covered, period);
+    const same = out.proposed.filter((p) => p.ruleId === p27.ruleId);
+    expect(same.some((p) => p.dueDate.startsWith("2027"))).toBe(false);
+    expect(same.some((p) => p.dueDate.startsWith("2028"))).toBe(true);
+  });
+  it("a task moved into next year hides next year's proposal, not this year's", () => {
+    const snap = mapGardenToSnapshot(
+      {
+        beds: [],
+        plants: [plantRow({ catalogNameLt: "Pomidorai" })],
+        tasks: [],
+      },
+      ruleSet,
+    ).snapshot;
+    const plan = planForSnapshot(snap, "2027-03-26");
     const first = plan.proposed[0];
     const moved = {
       ...snap,
       tasks: [t("2028-01-10", first.ruleId, first.plantId)],
     };
-    const after = planForSnapshot(moved, "2027-01-15");
-    expect(after.proposed.some((p) => p.ruleId === first.ruleId)).toBe(false);
+    const after = planForSnapshot(moved, "2027-03-26");
+    expect(after.proposed.some((p) => p.ruleId === first.ruleId)).toBe(true);
+    const next = planForSnapshot(moved, "2027-03-26", new Set(), { to: "2028-03-26" });
+    expect(
+      next.proposed.some((p) => p.ruleId === first.ruleId && p.dueDate.startsWith("2028")),
+    ).toBe(false);
+  });
+});
+
+describe("importCoveredKeys", () => {
+  it("covers the year of the imported task's due date, not the other years", async () => {
+    const rows = [plantRow({ id: "p1", catalogNameLt: "Pomidorai" })];
+    const snap = mapGardenToSnapshot({ beds: [], plants: rows, tasks: [] }, ruleSet).snapshot;
+    const hash = await plantHash("Pomidorai", null);
+    const covered = await importCoveredKeys(
+      [{ seriesId: `import:tomato.sow@${hash}`, dueDate: "2028-04-01" }],
+      rows,
+      snap.plants,
+      ruleSet,
+    );
+    expect([...covered]).toEqual(["tomato.sow@p1@2028"]);
   });
 });
 

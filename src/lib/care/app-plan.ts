@@ -39,6 +39,7 @@ import {
   type CarePlanResult,
   type CareRuleSet,
   type GardenSnapshot,
+  type PlanScope,
   type ProposedTask,
   type VarietiesFile,
 } from "./schema";
@@ -82,9 +83,18 @@ export function getCareDataset(): { ruleSet: CareRuleSet; varieties: VarietiesFi
 
 // --- keys ------------------------------------------------------------------
 
-/** `ruleId@plantId`: one task series per rule and plant, per planning year. */
+/** `ruleId@plantId`: the stored series key (no year, so no migration). */
 export function careKey(ruleId: string, plantId: string): string {
   return `${ruleId}@${plantId}`;
+}
+
+/**
+ * `ruleId@plantId@yyyy`: the duplicate key. The year is the one of the task's due
+ * date, because the same rule next year is a new task. Never stored; derived on
+ * the fly from the stored series id plus the due date.
+ */
+export function careYearKey(ruleId: string, plantId: string, dueDate: string): string {
+  return `${careKey(ruleId, plantId)}@${dueDate.slice(0, 4)}`;
 }
 
 export function careSeriesId(ruleId: string, plantId: string): string {
@@ -100,11 +110,11 @@ export function parseCareSeriesId(
   return ruleId && plantId && rest.length === 0 ? { ruleId, plantId } : null;
 }
 
-/** `<ruleId>@<plantId>@<yyyy-MM-dd>` -> `ruleId@plantId`; null when malformed. */
+/** `<ruleId>@<plantId>@<yyyy-MM-dd>` -> `ruleId@plantId@yyyy` (year of the due date); null when malformed. */
 export function keyOfProposalId(proposalId: string): string | null {
   const parts = proposalId.split("@");
   return parts.length === 3 && parts[0] && parts[1] && /^\d{4}-\d{2}-\d{2}$/.test(parts[2])
-    ? `${parts[0]}@${parts[1]}`
+    ? careYearKey(parts[0], parts[1], parts[2])
     : null;
 }
 
@@ -203,24 +213,20 @@ export function mapGardenToSnapshot(
 }
 
 /**
- * `ruleId@plantId` of every care-made task due in the planning year or the
- * next one, any status. The engine itself only looks at the planning year; a
- * task moved (or spawned by a yearly series) into next year must still count.
+ * `ruleId@plantId@yyyy` of every care-made task, any status, year taken from the
+ * task's due date. A task planned this year does not hide next year's proposal;
+ * one already planned for next year (e.g. spawned by a yearly series) hides it.
  */
-export function existingCareKeys(tasks: GardenSnapshot["tasks"], today: string): Set<string> {
-  const year = Number(today.slice(0, 4));
+export function existingCareKeys(tasks: GardenSnapshot["tasks"]): Set<string> {
   const keys = new Set<string>();
   for (const t of tasks) {
-    const y = Number(t.dueDate.slice(0, 4));
-    if (t.ruleId && t.plantId && (y === year || y === year + 1)) {
-      keys.add(careKey(t.ruleId, t.plantId));
-    }
+    if (t.ruleId && t.plantId) keys.add(careYearKey(t.ruleId, t.plantId, t.dueDate));
   }
   return keys;
 }
 
 /**
- * AW-55: `ruleId@plantId` keys of the garden's plants that a task imported from a demo
+ * AW-55: `ruleId@plantId@yyyy` keys of the garden's plants that a task imported from a demo
  * plan (`series_id = import:<ruleId>@<plantHash>`) already covers, so Suggest does not
  * propose, and Accept does not create, a second copy.
  *
@@ -237,15 +243,16 @@ export async function importCoveredKeys(
   plantRows: GardenPlantRow[],
   snapshotPlants: GardenSnapshot["plants"],
   ruleSet: CareRuleSet,
-  today: string,
 ): Promise<Set<string>> {
-  const year = Number(today.slice(0, 4));
-  const wanted = new Map<string, Set<string>>(); // hash -> ruleIds
+  // plant hash -> "ruleId@yyyy" (year of the imported task's due date)
+  const wanted = new Map<string, Set<string>>();
   for (const t of importTasks) {
     const parsed = parseImportSeriesId(t.seriesId);
-    const y = Number(t.dueDate.slice(0, 4));
-    if (!parsed || (y !== year && y !== year + 1)) continue;
-    wanted.set(parsed.hash, (wanted.get(parsed.hash) ?? new Set()).add(parsed.ruleId));
+    if (!parsed) continue;
+    wanted.set(
+      parsed.hash,
+      (wanted.get(parsed.hash) ?? new Set()).add(`${parsed.ruleId}@${t.dueDate.slice(0, 4)}`),
+    );
   }
   const covered = new Set<string>();
   if (wanted.size === 0) return covered;
@@ -266,8 +273,10 @@ export async function importCoveredKeys(
       ].filter((n): n is string => typeof n === "string" && n.trim().length > 0),
     );
     for (const name of names) {
-      const ruleIds = wanted.get(await plantHash(name, plant.variety));
-      for (const ruleId of ruleIds ?? []) covered.add(careKey(ruleId, plant.id));
+      for (const ruleYear of wanted.get(await plantHash(name, plant.variety)) ?? []) {
+        const [ruleId, year] = ruleYear.split("@");
+        covered.add(`${careKey(ruleId, plant.id)}@${year}`);
+      }
     }
   }
   return covered;
@@ -278,18 +287,23 @@ export function planForSnapshot(
   snapshot: GardenSnapshot,
   today: string,
   alsoCovered: ReadonlySet<string> = new Set(),
+  /** Optional period / filters; default is today's behaviour (the rest of this year). */
+  scope?: PlanScope,
 ): CarePlanResult {
   const { ruleSet, varieties } = getCareDataset();
   const plan = buildCarePlan({
     garden: snapshot,
     rules: ruleSet,
     today,
+    scope,
     resolveVariety: createVarietyResolver(varieties),
   });
-  const existing = new Set([...existingCareKeys(snapshot.tasks, today), ...alsoCovered]);
+  const existing = new Set([...existingCareKeys(snapshot.tasks), ...alsoCovered]);
   return {
     ...plan,
-    proposed: plan.proposed.filter((p) => !existing.has(careKey(p.ruleId, p.plantId))),
+    proposed: plan.proposed.filter(
+      (p) => !existing.has(careYearKey(p.ruleId, p.plantId, p.dueDate)),
+    ),
   };
 }
 
@@ -390,7 +404,7 @@ export type AcceptDecision =
 /**
  * Decides what an accept call does, in order:
  *  1. shape and cap of the selection (before any plan work matters);
- *  2. proposals whose `ruleId@plantId` already exists as a task this year are
+ *  2. proposals whose `ruleId@plantId@year` already exists as a task are
  *     dropped as `alreadyAdded` - this is what makes a second accept (double
  *     click, retry, two devices) a harmless no-op;
  *  3. anything left must be in the freshly recomputed plan AND the client's

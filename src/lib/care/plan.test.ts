@@ -76,6 +76,8 @@ function run(over: Partial<BuildCarePlanInput> = {}) {
   return out;
 }
 
+const clampWarnings = (r: ReturnType<typeof run>) =>
+  r.warnings.filter((w) => w.startsWith("scope-clamped"));
 const dueOf = (r: ReturnType<typeof run>) => r.proposed.map((p) => p.dueDate);
 const reasons = (r: ReturnType<typeof run>) => r.skipped.map((s) => s.reason);
 
@@ -502,9 +504,11 @@ describe("scope", () => {
   it("a from in the past never proposes past dates", () => {
     expect(dueOf(run({ scope: { from: "2020-01-01" } }))).toEqual(["2026-03-01"]);
   });
-  it("clamps scope.to to the planning year with a warning", () => {
-    const out = run({ scope: { to: "2027-06-01" } });
-    expect(out.warnings[0]).toMatch(/^scope-clamped/);
+  it("limits scope.to to 12 months from today with a warning (AI-18)", () => {
+    const out = run({ scope: { to: "2027-01-31" } });
+    expect(clampWarnings(out)).toEqual([]); // within 12 months of 2026-02-10
+    const far = run({ scope: { to: "2028-06-01" } });
+    expect(far.warnings[0]).toMatch(/^scope-clamped:.*2027-02-10/);
   });
   it("rejects an inverted or malformed scope and malformed today", () => {
     expect(() => run({ scope: { from: "2026-05-01", to: "2026-04-01" } })).toThrow();
@@ -898,5 +902,175 @@ describe("seeded invariants", () => {
         expect(p.windowEnd <= `${year}-12-31`).toBe(true);
       }
     }
+  });
+});
+
+describe("planning into the next year (AI-18)", () => {
+  const SPRING: CareRuleSet = [
+    file("apple", [
+      rule({ id: "apple.prune.main", window: { from: "03-01", to: "03-31" } }),
+      rule({
+        id: "apple.spray.spring",
+        taskType: "spraying",
+        window: { from: "04-15", to: "05-15" },
+      }),
+    ]),
+  ];
+  const task = (over: Partial<SnapshotTask> & { id: string; dueDate: string }): SnapshotTask => ({
+    title: "t",
+    type: "pruning",
+    status: "open",
+    plantId: "p1",
+    ruleId: "apple.prune.main",
+    ...over,
+  });
+  const ids = (r: ReturnType<typeof run>) => r.proposed.map((p) => `${p.ruleId}:${p.dueDate}`);
+
+  it("on 30 December, March-May of next year yields the spring tasks", () => {
+    const out = run({
+      rules: SPRING,
+      today: "2026-12-30",
+      scope: { from: "2027-03-01", to: "2027-05-31" },
+    });
+    expect(ids(out)).toEqual(["apple.prune.main:2027-03-01", "apple.spray.spring:2027-04-15"]);
+    expect(clampWarnings(out)).toEqual([]);
+    // Without a period the same day plans nothing: the year is over.
+    expect(run({ rules: SPRING, today: "2026-12-30" }).proposed).toEqual([]);
+  });
+
+  it("a period may cross 31 December and hold tasks of both years", () => {
+    const winter: CareRuleSet = [
+      file("apple", [
+        rule({ id: "apple.dec", window: { from: "12-15", to: "12-31" } }),
+        rule({ id: "apple.jan", window: { from: "01-10", to: "01-31" } }),
+        rule({ id: "apple.jul", window: { from: "07-01", to: "07-31" } }),
+      ]),
+    ];
+    const out = run({
+      rules: winter,
+      today: "2026-12-20",
+      scope: { to: "2027-02-28" },
+    });
+    expect(ids(out)).toEqual(["apple.dec:2026-12-20", "apple.jan:2027-01-10"]);
+    expect(clampWarnings(out)).toEqual([]);
+  });
+
+  it("limits the period to 12 months from today and warns", () => {
+    const out = run({ rules: SPRING, today: "2026-12-30", scope: { to: "2028-06-01" } });
+    expect(clampWarnings(out)).toEqual([
+      "scope-clamped: a period may end at most 12 months from today; scope.to was limited to 2027-12-30",
+    ]);
+    expect(out.proposed.every((p) => p.dueDate <= "2027-12-30")).toBe(true);
+    // Exactly 12 months is allowed.
+    expect(
+      clampWarnings(run({ rules: SPRING, today: "2026-12-30", scope: { to: "2027-12-30" } })),
+    ).toEqual([]);
+  });
+
+  it("handles a leap day: 29 Feb + 12 months is 28 Feb", () => {
+    const out = run({ rules: SPRING, today: "2028-02-29", scope: { to: "2029-03-01" } });
+    expect(clampWarnings(out)[0]).toContain("limited to 2029-02-28");
+    expect(
+      clampWarnings(run({ rules: SPRING, today: "2028-02-29", scope: { to: "2029-02-28" } })),
+    ).toEqual([]);
+    // 28 Feb in a common year + 12 months stays 28 Feb of a leap year (29 is one day more).
+    expect(clampWarnings(run({ today: "2027-02-28", scope: { to: "2028-02-29" } }))[0]).toContain(
+      "limited to 2028-02-28",
+    );
+    // A leap February window is planned in the leap year.
+    const feb: CareRuleSet = [
+      file("apple", [rule({ id: "apple.feb", window: { from: "02-28", to: "03-02" } })]),
+    ];
+    const leap = run({
+      rules: feb,
+      today: "2027-12-30",
+      scope: { from: "2028-02-29", to: "2028-03-31" },
+    });
+    expect(leap.proposed.map((p) => [p.dueDate, p.windowEnd])).toEqual([
+      ["2028-02-29", "2028-03-02"],
+    ]);
+  });
+
+  it("does not propose again a rule already planned for the same year", () => {
+    const g = garden([plant({ id: "p1" })], [task({ id: "t1", dueDate: "2027-03-20" })]);
+    const out = run({
+      rules: SPRING,
+      garden: g,
+      today: "2026-12-30",
+      scope: { from: "2027-03-01", to: "2027-05-31" },
+    });
+    expect(ids(out)).toEqual(["apple.spray.spring:2027-04-15"]);
+    expect(out.skipped.filter((s) => s.reason === "already-planned")).toEqual([
+      expect.objectContaining({
+        ruleId: "apple.prune.main",
+        reason: "already-planned",
+        detail: "A task for this rule already exists in 2027",
+      }),
+    ]);
+  });
+
+  it("proposes again for next year a rule already planned this year", () => {
+    const g = garden(
+      [plant({ id: "p1" })],
+      [task({ id: "t1", dueDate: "2026-12-30", status: "done" })],
+    );
+    const out = run({
+      rules: SPRING,
+      garden: g,
+      today: "2026-12-30",
+      scope: { from: "2027-03-01", to: "2027-05-31" },
+    });
+    expect(ids(out)).toContain("apple.prune.main:2027-03-01");
+  });
+
+  it("computes the plant's age for the year of the task", () => {
+    const aged: CareRuleSet = [
+      file("apple", [
+        rule({
+          id: "apple.mature",
+          window: { from: "02-01", to: "12-31" },
+          appliesTo: { varietyGroups: ["*"], regions: ["LT-central"], ageYears: { min: 2 } },
+        }),
+      ]),
+    ];
+    const out = run({
+      rules: aged,
+      garden: garden([plant({ id: "p1", plantedYear: 2025 })]),
+      today: "2026-12-30",
+      scope: { to: "2027-06-30" },
+    });
+    // 2026: age 1 (too young), 2027: age 2 (fine).
+    expect(ids(out)).toEqual(["apple.mature:2027-02-01"]);
+    expect(out.skipped).toEqual([
+      expect.objectContaining({
+        reason: "age-out-of-range",
+        detail: expect.stringContaining("1 years"),
+      }),
+    ]);
+  });
+
+  it("gives the same planVersion for the same garden, rules, date and period", () => {
+    const input = {
+      rules: SPRING,
+      today: "2026-12-30",
+      scope: { from: "2027-03-01", to: "2027-05-31" },
+    };
+    expect(run(input).planVersion).toBe(run({ ...input }).planVersion);
+    expect(run(input).planVersion).not.toBe(
+      run({ ...input, scope: { from: "2027-03-01", to: "2027-06-30" } }).planVersion,
+    );
+    // Clamped periods hash with the clamp, so they are stable and distinct from the unclamped one.
+    const clamped = { rules: SPRING, today: "2026-12-30", scope: { to: "2029-01-01" } };
+    expect(run(clamped).planVersion).toBe(run({ ...clamped }).planVersion);
+    expect(run(clamped).planVersion).toBe(
+      computePlanVersion({
+        today: "2026-12-30",
+        scope: { to: "2029-01-01" },
+        clampedTo: "2027-12-30",
+        springOffsetDays: 0,
+        garden: garden([plant({ id: "p1" })]),
+        rules: SPRING,
+      }),
+    );
   });
 });

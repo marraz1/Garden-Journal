@@ -98,13 +98,7 @@ async function computePlan(reader: Reader, gardenId: string, today: string) {
     { beds: bedRows, plants: plantRows, tasks: taskRows },
     ruleSet,
   );
-  const importCovered = await importCoveredKeys(
-    taskRows,
-    plantRows,
-    snapshot.plants,
-    ruleSet,
-    today,
-  );
+  const importCovered = await importCoveredKeys(taskRows, plantRows, snapshot.plants, ruleSet);
   return {
     plan: planForSnapshot(snapshot, today, importCovered),
     snapshot,
@@ -145,7 +139,7 @@ export async function suggestCarePlan(
  *   match, so a garden that changed since the preview is refused (`planStale`);
  * - at most `MAX_ACCEPT_PER_CALL` tasks per call;
  * - idempotent: a per-garden advisory lock serialises concurrent accepts, and a
- *   proposal whose `ruleId@plantId` already exists as a task this year is
+ *   proposal whose `ruleId@plantId@year` (year of its due date) already exists as a task is
  *   counted as `alreadyAdded` instead of inserted again.
  */
 export async function acceptCarePlan(
@@ -170,7 +164,7 @@ export async function acceptCarePlan(
         gardenId,
         today,
       );
-      const existingKeys = new Set([...existingCareKeys(snapshot.tasks, today), ...importCovered]);
+      const existingKeys = new Set([...existingCareKeys(snapshot.tasks), ...importCovered]);
 
       const decision = decideAcceptance({
         plan,
