@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   GARDEN_STATE_LIMITS,
+  scopeReferences,
   GARDEN_STATE_NOTICE,
   cleanText,
   trimGardenState,
@@ -337,6 +338,134 @@ describe("trimGardenState", () => {
       );
       expect(s.tasks.filter((t) => t.overdue)).toHaveLength(40);
       expect(size(s)).toBeLessThanOrEqual(GARDEN_STATE_LIMITS.maxBytes);
+    });
+  });
+
+  describe("overdue tasks and the structure under a tight budget (QA D1)", () => {
+    const long = "ž".repeat(500);
+    const structure = () => ({
+      objects: Array.from({ length: 300 }, (_, i) => ({
+        id: `o${i}`,
+        kind: "tree" as const,
+        name: long,
+        plant: long,
+        variety: long,
+      })),
+      beds: Array.from({ length: 300 }, (_, i) => ({
+        id: `b${i}`,
+        name: long,
+        objectId: `o${i}`,
+        sunExposure: "full",
+        notes: long,
+      })),
+      plants: Array.from({ length: 600 }, (_, i) => ({
+        id: `p${i}`,
+        name: long,
+        nameEn: long,
+        variety: long,
+        quantity: 9,
+        status: "planted" as const,
+        bedId: `b${i % 300}`,
+        objectId: null,
+        plantedDate: "2026-05-01",
+        expectedHarvestDate: "2026-09-01",
+      })),
+    });
+
+    it("scenario 1: 100 overdue tasks with long multi-byte text + 200 upcoming: all 100 overdue kept, structure present", () => {
+      const overdue = Array.from({ length: 100 }, (_, i) =>
+        task(i, day(-200 + i), { title: long, notes: long }),
+      );
+      const upcoming = Array.from({ length: 200 }, (_, i) =>
+        task(1000 + i, day(i), { title: long, notes: long }),
+      );
+      const s = trimGardenState(
+        raw({
+          ...structure(),
+          tasks: [...overdue, ...upcoming],
+          totals: { objects: 300, beds: 300, plants: 600, tasks: 300 },
+        }),
+      );
+      expect(s.tasks.filter((t) => t.overdue)).toHaveLength(100);
+      expect(s.objects.length).toBeGreaterThan(0);
+      expect(s.beds.length).toBeGreaterThan(0);
+      expect(s.plants.length).toBeGreaterThan(0);
+      expect(size(s)).toBeLessThanOrEqual(GARDEN_STATE_LIMITS.maxBytes);
+      expect(s.omitted.tasks).toBe(300 - s.tasks.length);
+    });
+
+    it("scenario 2: 450 overdue + 20 upcoming: overdue are cut last, structure is not wiped, omitted is accurate", () => {
+      const overdue = Array.from({ length: 450 }, (_, i) => task(i, day(-500 + i)));
+      const upcoming = Array.from({ length: 20 }, (_, i) => task(1000 + i, day(i)));
+      const s = trimGardenState(
+        raw({
+          ...structure(),
+          tasks: [...overdue, ...upcoming],
+          totals: { objects: 300, beds: 300, plants: 600, tasks: 470 },
+        }),
+      );
+      const keptOverdue = s.tasks.filter((t) => t.overdue);
+      expect(keptOverdue.length).toBeGreaterThanOrEqual(100);
+      // Upcoming tasks go first: none stays while an overdue task was dropped.
+      expect(s.tasks.filter((t) => !t.overdue)).toHaveLength(0);
+      // The oldest overdue tasks are the ones kept.
+      expect(keptOverdue[0].id).toBe("t0");
+      expect(s.objects.length).toBeGreaterThan(0);
+      expect(s.beds.length).toBeGreaterThan(0);
+      expect(s.plants.length).toBeGreaterThan(0);
+      expect(s.omitted.tasks).toBe(470 - s.tasks.length);
+      expect(s.truncated).toBe(true);
+      expect(size(s)).toBeLessThanOrEqual(GARDEN_STATE_LIMITS.maxBytes);
+    });
+
+    it("guarantee: 100 overdue tasks with the longest allowed Lithuanian titles always fit, whatever else is large", () => {
+      const overdue = Array.from({ length: 100 }, (_, i) =>
+        task(i, day(-300 + i), {
+          title: long,
+          notes: long,
+          bedId: `b${i}`,
+          plantId: `p${i}`,
+          objectId: `o${i}`,
+        }),
+      );
+      const s = trimGardenState(
+        raw({
+          ...structure(),
+          tasks: overdue,
+          totals: { objects: 300, beds: 300, plants: 600, tasks: 100 },
+        }),
+      );
+      expect(s.tasks).toHaveLength(100);
+      expect(s.omitted.tasks).toBe(0);
+    });
+  });
+
+  describe("scopeReferences (QA O1)", () => {
+    it("keeps references to this garden's records and nulls the rest", () => {
+      const scoped = scopeReferences(
+        raw({
+          beds: [{ id: "b1", name: "b", objectId: "o-x", sunExposure: null, notes: null }],
+          plants: [
+            {
+              id: "p1",
+              name: "n",
+              nameEn: null,
+              variety: null,
+              quantity: null,
+              status: "planted",
+              bedId: "b-x",
+              objectId: "o1",
+              plantedDate: null,
+              expectedHarvestDate: null,
+            },
+          ],
+          tasks: [task(1, TODAY, { bedId: "b1", plantId: "p-x", objectId: "o-x" })],
+        }),
+        { beds: new Set(["b1"]), objects: new Set(["o1"]), plants: new Set(["p1"]) },
+      );
+      expect(scoped.beds[0].objectId).toBeNull();
+      expect(scoped.plants[0]).toMatchObject({ bedId: null, objectId: "o1" });
+      expect(scoped.tasks[0]).toMatchObject({ bedId: "b1", plantId: null, objectId: null });
     });
   });
 });

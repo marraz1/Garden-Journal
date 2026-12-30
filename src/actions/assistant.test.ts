@@ -54,6 +54,10 @@ function queue(over: Partial<Record<string, unknown[]>> = {}) {
     over.nPlantBed ?? [{ n: 0 }],
     over.nPlantObject ?? [{ n: 0 }],
     over.nTasks ?? [{ n: 0 }],
+    over.ownObjects ?? (over.objects ?? []).map((o) => ({ id: (o as { id: string }).id })),
+    over.ownBeds ?? (over.beds ?? []).map((b) => ({ id: (b as { id: string }).id })),
+    over.ownBedPlants ?? (over.plantBed ?? []).map((p) => ({ id: (p as { id: string }).id })),
+    over.ownObjectPlants ?? (over.plantObject ?? []).map((p) => ({ id: (p as { id: string }).id })),
   ];
 }
 
@@ -241,5 +245,61 @@ describe("getAssistantGardenState", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(await getAssistantGardenState("g1")).toMatchObject({ ok: false, error: "generic" });
     spy.mockRestore();
+  });
+
+  it("drops a task, plant or bed reference that points at another garden's record", async () => {
+    queue({
+      objects: [{ id: "o1", kind: "tree", name: "x", plant: null, attributes: {} }],
+      beds: [{ id: "b1", name: "L", objectId: "o-foreign", sunExposure: null, notes: null }],
+      plantBed: [
+        {
+          id: "p1",
+          name: "M",
+          nameEn: null,
+          variety: null,
+          quantity: 1,
+          status: "planted",
+          bedId: "b1",
+          objectId: "o-foreign",
+          plantedDate: null,
+          expectedHarvestDate: null,
+        },
+      ],
+      tasks: [
+        {
+          id: "t1",
+          title: "a",
+          notes: null,
+          type: "other",
+          dueDate: "2999-01-01",
+          recurrence: null,
+          bedId: "b-foreign",
+          plantId: "p-foreign",
+          objectId: "o-foreign",
+        },
+        {
+          id: "t2",
+          title: "b",
+          notes: null,
+          type: "other",
+          dueDate: "2999-01-02",
+          recurrence: null,
+          bedId: "b1",
+          plantId: "p1",
+          objectId: "o1",
+        },
+      ],
+      nObjects: [{ n: 1 }],
+      nBeds: [{ n: 1 }],
+      nPlantBed: [{ n: 1 }],
+      nTasks: [{ n: 2 }],
+    });
+    const r = await getAssistantGardenState("g1");
+    if (!r.ok) throw new Error(r.error);
+    expect(JSON.stringify(r)).not.toContain("foreign");
+    expect(r.data.tasks[0]).toMatchObject({ id: "t1", bedId: null, plantId: null, objectId: null });
+    expect(r.data.tasks[1]).toMatchObject({ id: "t2", bedId: "b1", plantId: "p1", objectId: "o1" });
+    expect(r.data.beds[0].objectId).toBeNull();
+    expect(r.data.plants[0]).toMatchObject({ bedId: "b1", objectId: null });
   });
 });

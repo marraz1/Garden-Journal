@@ -7,6 +7,7 @@ import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 import { todayInAppZone } from "@/lib/dates";
 import { requireGardenAccess } from "@/lib/guards";
 import {
+  scopeReferences,
   trimGardenState,
   type AssistantGardenState,
   type GardenStateRaw,
@@ -14,7 +15,7 @@ import {
 
 // How many rows each query may fetch. Above the trimming limits so the cut is made (and counted)
 // in one place; below "unbounded" so a huge garden cannot load the whole table.
-const FETCH = { objects: 200, beds: 200, plants: 400, tasks: 400 } as const;
+const FETCH = { objects: 200, beds: 200, plants: 400, tasks: 1100, ids: 5000 } as const;
 
 /**
  * The assistant's `get_garden_state` tool (AI-08, #334): today's date plus the garden's objects,
@@ -49,6 +50,10 @@ export async function getAssistantGardenState(
       [plantBedCount],
       [plantObjectCount],
       [taskCount],
+      ownObjectIds,
+      ownBedIds,
+      ownBedPlantIds,
+      ownObjectPlantIds,
     ] = await Promise.all([
       db
         .select({ id: gardens.id, name: gardens.name })
@@ -123,6 +128,26 @@ export async function getAssistantGardenState(
         .innerJoin(gardens, eq(gardens.id, gardenObjects.gardenId))
         .where(objectPlant),
       db.select({ n: count() }).from(tasks).where(openTask),
+      // This garden's own ids, so a corrupt row that names another garden's bed, plant or object
+      // never has that id echoed to the model (see `scopeReferences`).
+      db
+        .select({ id: gardenObjects.id })
+        .from(gardenObjects)
+        .where(eq(gardenObjects.gardenId, gardenId))
+        .limit(FETCH.ids),
+      db.select({ id: beds.id }).from(beds).where(eq(beds.gardenId, gardenId)).limit(FETCH.ids),
+      db
+        .select({ id: plants.id })
+        .from(plants)
+        .innerJoin(beds, eq(beds.id, plants.bedId))
+        .where(eq(beds.gardenId, gardenId))
+        .limit(FETCH.ids),
+      db
+        .select({ id: plants.id })
+        .from(plants)
+        .innerJoin(gardenObjects, eq(gardenObjects.id, plants.objectId))
+        .where(and(eq(gardenObjects.gardenId, gardenId), isNull(plants.bedId)))
+        .limit(FETCH.ids),
     ]);
     if (!garden) return fail("notFound");
 
@@ -148,7 +173,16 @@ export async function getAssistantGardenState(
         tasks: taskCount?.n ?? 0,
       },
     };
-    return ok(trimGardenState(raw));
+    const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
+    return ok(
+      trimGardenState(
+        scopeReferences(raw, {
+          objects: new Set(ids(ownObjectIds)),
+          beds: new Set(ids(ownBedIds)),
+          plants: new Set([...ids(ownBedPlantIds), ...ids(ownObjectPlantIds)]),
+        }),
+      ),
+    );
   });
 }
 

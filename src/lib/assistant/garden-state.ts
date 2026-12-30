@@ -20,10 +20,14 @@ export const GARDEN_STATE_LIMITS = {
   plants: 150,
   /** Open tasks that are not overdue. Overdue tasks are counted separately and kept first. */
   upcomingTasks: 60,
-  /** Safety ceiling for overdue tasks only. See `trimGardenState`. */
-  overdueTasks: 200,
-  /** Serialised size of the whole result, in UTF-8 bytes. */
-  maxBytes: 40_000,
+  /** Safety ceiling for overdue tasks only; the byte budget decides first. See `trimGardenState`. */
+  overdueTasks: 1000,
+  /** Serialised size of the whole result, in UTF-8 bytes (the runtime caps a result at 64 KB). */
+  maxBytes: 56_000,
+  /** Bytes each structure list may always use, whatever the tasks need: objects, beds, plants. */
+  reserve: { objects: 4_000, beds: 4_000, plants: 8_000 },
+  /** Overdue tasks are written short so that many fit: no notes, and a shorter title. */
+  overdueTitle: 60,
   name: 80,
   title: 120,
   notes: 200,
@@ -124,12 +128,45 @@ export function cleanText(value: string | null | undefined, max: number): string
 const bytes = (v: unknown) => new TextEncoder().encode(JSON.stringify(v)).length;
 
 /**
- * Cuts the raw state to the limits. Order of cuts when the byte budget is tight: upcoming tasks,
- * plants, objects, beds, and only then overdue tasks. Within a list the latest records go first.
+ * References (bed, plant, object ids) a task, plant or bed holds are kept only when they point at a
+ * record of this garden. A corrupt row that names another garden's id has the reference removed, so
+ * the result never echoes an id from elsewhere. `own` holds this garden's ids.
+ */
+export function scopeReferences(
+  raw: GardenStateRaw,
+  own: { beds: ReadonlySet<string>; objects: ReadonlySet<string>; plants: ReadonlySet<string> },
+): GardenStateRaw {
+  const pick = (id: string | null, set: ReadonlySet<string>) =>
+    id !== null && set.has(id) ? id : null;
+  return {
+    ...raw,
+    beds: raw.beds.map((b) => ({ ...b, objectId: pick(b.objectId, own.objects) })),
+    plants: raw.plants.map((p) => ({
+      ...p,
+      bedId: pick(p.bedId, own.beds),
+      objectId: pick(p.objectId, own.objects),
+    })),
+    tasks: raw.tasks.map((t) => ({
+      ...t,
+      bedId: pick(t.bedId, own.beds),
+      plantId: pick(t.plantId, own.plants),
+      objectId: pick(t.objectId, own.objects),
+    })),
+  };
+}
+
+/**
+ * Cuts the raw state to the limits.
  *
- * Overdue tasks are never cut in favour of anything else. The one exception is the safety ceiling
- * `overdueTasks` (and the byte budget as the very last resort): a result must stay bounded even for
- * a garden with thousands of overdue tasks, and in that case `omitted.tasks` says so.
+ * Byte budget, in this order: (1) objects, beds and plants each get a reserved share, so the
+ * structure the task ids point at is always present; (2) overdue tasks take the rest, written short
+ * (no notes, title cut to `overdueTitle`); (3) upcoming tasks take what is left; (4) any space still
+ * free goes back to more objects, beds and plants. So overdue tasks are cut only after every
+ * upcoming task is gone, and never to make room for a plant, bed or object beyond its reserve.
+ *
+ * Guarantee: at least 100 overdue tasks with titles of the longest allowed length in Lithuanian
+ * letters always fit (tested). Beyond what fits, or beyond the safety ceiling `overdueTasks`, the
+ * oldest overdue tasks are kept and `omitted.tasks` says how many were left out.
  */
 export function trimGardenState(
   raw: GardenStateRaw,
@@ -164,8 +201,8 @@ export function trimGardenState(
 
   const toTask = (t: GardenStateRaw["tasks"][number], overdue: boolean): GardenStateTask => ({
     id: t.id,
-    title: cleanText(t.title, limits.title) ?? "",
-    notes: cleanText(t.notes, limits.notes),
+    title: cleanText(t.title, overdue ? limits.overdueTitle : limits.title) ?? "",
+    notes: overdue ? null : cleanText(t.notes, limits.notes),
     type: t.type,
     dueDate: t.dueDate,
     overdue,
@@ -175,50 +212,65 @@ export function trimGardenState(
     objectId: t.objectId,
   });
   // `yyyy-MM-dd` compares correctly as text.
-  const overdue = raw.tasks
+  const overdueAll = raw.tasks
     .filter((t) => t.dueDate < raw.today)
     .slice(0, limits.overdueTasks)
     .map((t) => toTask(t, true));
-  const upcoming = raw.tasks
+  const upcomingAll = raw.tasks
     .filter((t) => t.dueDate >= raw.today)
     .slice(0, limits.upcomingTasks)
     .map((t) => toTask(t, false));
 
-  // Byte budget: drop the tail of the least important list until the whole result fits.
+  const gardenOut = { id: raw.garden.id, name: cleanText(raw.garden.name, limits.name) ?? "" };
   const skeleton = bytes({
     notice: GARDEN_STATE_NOTICE,
     today: raw.today,
     truncated: true,
     omitted: { objects: 99999, beds: 99999, plants: 99999, tasks: 99999 },
-    garden: { id: raw.garden.id, name: cleanText(raw.garden.name, limits.name) ?? "" },
+    garden: gardenOut,
     objects: [],
     beds: [],
     plants: [],
     tasks: [],
   });
-  const sizes = (list: unknown[]) => list.map((r) => bytes(r) + 1);
-  const lists = {
-    upcoming: { items: upcoming, sizes: sizes(upcoming) },
-    plants: { items: plants, sizes: sizes(plants) },
-    objects: { items: objects, sizes: sizes(objects) },
-    beds: { items: beds, sizes: sizes(beds) },
-    overdue: { items: overdue, sizes: sizes(overdue) },
-  };
-  const order = ["upcoming", "plants", "objects", "beds", "overdue"] as const;
-  const total = () =>
-    skeleton + order.reduce((n, k) => n + lists[k].sizes.reduce((a, b) => a + b, 0), 0);
-  for (const key of order) {
-    const l = lists[key];
-    while (total() > limits.maxBytes && l.items.length > 0) {
-      l.items.pop();
-      l.sizes.pop();
+  let free = limits.maxBytes - skeleton;
+
+  /** Takes records from `from` while they fit in `room`; returns how many, and spends the bytes. */
+  const take = (list: readonly unknown[], from: number, room: number) => {
+    let n = from;
+    let used = 0;
+    while (n < list.length) {
+      const size = bytes(list[n]) + 1; // + the comma
+      if (used + size > room) break;
+      used += size;
+      n += 1;
     }
-  }
+    free -= used;
+    return n;
+  };
+
+  // (1) reserved share of each structure list
+  let nObjects = take(objects, 0, Math.min(limits.reserve.objects, free));
+  let nBeds = take(beds, 0, Math.min(limits.reserve.beds, free));
+  let nPlants = take(plants, 0, Math.min(limits.reserve.plants, free));
+  // (2) overdue tasks, then (3) upcoming
+  const nOverdue = take(overdueAll, 0, Math.max(0, free));
+  const nUpcoming = take(upcomingAll, 0, Math.max(0, free));
+  // (4) leftover space back to the structure
+  nPlants = take(plants, nPlants, Math.max(0, free));
+  nObjects = take(objects, nObjects, Math.max(0, free));
+  nBeds = take(beds, nBeds, Math.max(0, free));
+
+  const keptObjects = objects.slice(0, nObjects);
+  const keptBeds = beds.slice(0, nBeds);
+  const keptPlants = plants.slice(0, nPlants);
+  const overdue = overdueAll.slice(0, nOverdue);
+  const upcoming = upcomingAll.slice(0, nUpcoming);
 
   const omitted = {
-    objects: Math.max(0, raw.totals.objects - objects.length),
-    beds: Math.max(0, raw.totals.beds - beds.length),
-    plants: Math.max(0, raw.totals.plants - plants.length),
+    objects: Math.max(0, raw.totals.objects - keptObjects.length),
+    beds: Math.max(0, raw.totals.beds - keptBeds.length),
+    plants: Math.max(0, raw.totals.plants - keptPlants.length),
     tasks: Math.max(0, raw.totals.tasks - overdue.length - upcoming.length),
   };
 
@@ -227,10 +279,10 @@ export function trimGardenState(
     today: raw.today,
     truncated: Object.values(omitted).some((n) => n > 0),
     omitted,
-    garden: { id: raw.garden.id, name: cleanText(raw.garden.name, limits.name) ?? "" },
-    objects,
-    beds,
-    plants,
+    garden: gardenOut,
+    objects: keptObjects,
+    beds: keptBeds,
+    plants: keptPlants,
     tasks: [...overdue, ...upcoming],
   };
 }
