@@ -26,6 +26,7 @@ import strawberry from "../../../data/care-rules/strawberry.json";
 import tomato from "../../../data/care-rules/tomato.json";
 import varietiesJson from "../../../data/varieties.json";
 import type { RecurrenceRule } from "@/lib/recurrence";
+import type { CarePlanFilters } from "@/lib/validation";
 import { parseImportSeriesId, plantHash } from "./plan-export";
 import { buildCarePlan } from "./plan";
 import { CARE_SERIES_PREFIX } from "./series";
@@ -319,6 +320,30 @@ export async function importCoveredKeys(
     }
   }
   return covered;
+}
+
+/**
+ * AI-19: validated filters -> engine scope. Arrays are de-duplicated and sorted so the same
+ * request always yields the same `planVersion`. `from` without `to` is closed at the end of
+ * the year of `max(from, today)`: the engine would otherwise plan only the current year and
+ * a next-year `from` would silently give an empty plan. No filters at all -> undefined, which
+ * is exactly today's behaviour (the care plan sheet).
+ */
+export function scopeFromFilters(
+  filters: CarePlanFilters | undefined,
+  today: string,
+): PlanScope | undefined {
+  if (!filters) return undefined;
+  const scope: PlanScope = {};
+  if (filters.from !== undefined) scope.from = filters.from;
+  if (filters.to !== undefined) scope.to = filters.to;
+  else if (filters.from !== undefined) {
+    const start = filters.from > today ? filters.from : today;
+    scope.to = `${start.slice(0, 4)}-12-31`;
+  }
+  if (filters.plantIds) scope.plantIds = [...new Set(filters.plantIds)].sort();
+  if (filters.taskTypes) scope.taskTypes = [...new Set(filters.taskTypes)].sort();
+  return Object.keys(scope).length > 0 ? scope : undefined;
 }
 
 /** Runs the engine over a mapped garden. `today` is the Vilnius date from the caller. */

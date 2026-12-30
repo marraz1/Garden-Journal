@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ObjectKind } from "@/db/schema";
 import { TASK_TYPES } from "@/lib/task-types";
+import { CARE_TASK_TYPES, SAFE_ID, dateOnlySchema } from "@/lib/care/schema";
 
 /** Shared between the client forms (React Hook Form) and the server actions. */
 
@@ -356,3 +357,26 @@ export const attributeSchemas = {
   water: noAttributes,
   other: noAttributes,
 } as const satisfies Record<ObjectKind, z.ZodType>;
+
+// ---------------------------------------------------------------------------
+// AI-19: care plan filters (suggestCarePlan / acceptCarePlan)
+// ---------------------------------------------------------------------------
+
+/**
+ * Optional period and filters of a care plan request. Every field is optional;
+ * an array that is present must be non-empty (an empty list would otherwise be
+ * ambiguous: "nothing" or "no filter"). Unknown keys are refused. Plant ids are
+ * only shape-checked here: an id that is well-formed but not in the garden is
+ * handled by the engine exactly like any unknown id.
+ */
+export const carePlanFiltersSchema = z
+  .strictObject({
+    from: dateOnlySchema.optional(),
+    to: dateOnlySchema.optional(),
+    plantIds: z.array(z.string().regex(SAFE_ID)).min(1).max(500).optional(),
+    taskTypes: z.array(z.enum(CARE_TASK_TYPES)).min(1).max(CARE_TASK_TYPES.length).optional(),
+  })
+  .refine((f) => f.from === undefined || f.to === undefined || f.from <= f.to, {
+    message: "from is after to",
+  });
+export type CarePlanFilters = z.infer<typeof carePlanFiltersSchema>;
