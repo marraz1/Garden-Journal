@@ -1049,6 +1049,24 @@ describe("planning into the next year (AI-18)", () => {
     ]);
   });
 
+  it("warns when scope.from is after the end of the period, even a clamped one", () => {
+    const beyond = run({
+      rules: SPRING,
+      today: "2026-12-30",
+      scope: { from: "2028-06-01", to: "2028-09-01" },
+    });
+    expect(beyond.proposed).toEqual([]);
+    expect(beyond.warnings.some((w) => w.startsWith("scope-outside-horizon"))).toBe(true);
+    const noTo = run({ rules: SPRING, today: "2026-12-30", scope: { from: "2027-03-01" } });
+    expect(noTo.warnings.some((w) => w.startsWith("scope-outside-horizon"))).toBe(true);
+    const fine = run({
+      rules: SPRING,
+      today: "2026-12-30",
+      scope: { from: "2027-03-01", to: "2027-05-31" },
+    });
+    expect(fine.warnings.some((w) => w.startsWith("scope-outside-horizon"))).toBe(false);
+  });
+
   it("gives the same planVersion for the same garden, rules, date and period", () => {
     const input = {
       rules: SPRING,

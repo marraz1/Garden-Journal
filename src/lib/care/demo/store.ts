@@ -9,14 +9,12 @@
  * composition root wires to `todayInAppZone` (Vilnius), never the device clock.
  */
 import * as z from "zod";
-import { buildCarePlan } from "../plan";
+import { buildCarePlan, planVersionFor } from "../plan";
 import type { VarietyResolver } from "../rules";
 import {
-  computePlanVersion,
   dateOnlySchema,
   planScopeSchema,
   planVersionSchema,
-  springOffsetDaysSchema,
   type CarePlanResult,
   type CareRuleSet,
   type GardenSnapshot,
@@ -210,19 +208,16 @@ export function createDemoState(options: DemoStateOptions) {
   const snapshot = (): GardenSnapshot => ops.toSnapshot(garden);
 
   /**
-   * The plan version for the CURRENT state. Hashes exactly what
-   * `buildCarePlan` hashes:
-   *   computePlanVersion({ today, scope: scope ?? {}, springOffsetDays (default 0),
-   *                        garden: snapshot(), rules })
-   * so it changes when the garden (plants, task ids/dates/status/ruleId), the
+   * The plan version for the CURRENT state, computed by the engine's own
+   * `planVersionFor` (never by hand: the clamp of a long period is part of it), so it changes when the garden (plants, task ids/dates/status/ruleId), the
    * date, the scope, the spring offset or the rules change. `resolveVariety`
    * is not hashed (same as the engine).
    */
   const currentPlanVersion = (ctx: PlanContext): string =>
-    computePlanVersion({
+    planVersionFor({
       today: todayNow(),
-      scope: ctx.scope ?? {},
-      springOffsetDays: springOffsetDaysSchema.parse(ctx.springOffsetDays),
+      scope: ctx.scope,
+      springOffsetDays: ctx.springOffsetDays,
       garden: snapshot(),
       rules: ctx.rules,
     });

@@ -9341,6 +9341,24 @@ function addMonths2(iso, months) {
   return `${pad(ty, 4)}-${pad(tm + 1, 2)}-${pad(Math.min(d, lastDay), 2)}`;
 }
 var MAX_PLAN_MONTHS = 12;
+function clampedPeriodEnd(today, scopeTo) {
+  if (scopeTo === void 0) return null;
+  const horizon = addMonths2(today, MAX_PLAN_MONTHS);
+  return scopeTo > horizon ? horizon : null;
+}
+function planVersionFor(input) {
+  const { today, scope } = input;
+  const scopeParsed = planScopeSchema.parse(scope ?? {});
+  const clampedTo = clampedPeriodEnd(today, scopeParsed.to);
+  return computePlanVersion({
+    today,
+    scope: scope ?? {},
+    ...clampedTo === null ? {} : { clampedTo },
+    springOffsetDays: springOffsetDaysSchema.parse(input.springOffsetDays),
+    garden: input.garden,
+    rules: input.rules
+  });
+}
 var maxDate = (a, b) => a > b ? a : b;
 var minDate = (a, b) => a < b ? a : b;
 function plantLabelOf(plant) {
@@ -9384,14 +9402,18 @@ function buildCarePlan(input) {
   const yearEnd = `${year}-12-31`;
   const warnings = /* @__PURE__ */ new Set();
   const from = maxDate(scopeParsed.from ?? today, today);
-  const horizon = addMonths2(today, MAX_PLAN_MONTHS);
   const hasPeriod = scopeParsed.from !== void 0 || scopeParsed.to !== void 0;
-  const to = scopeParsed.to === void 0 ? yearEnd : minDate(scopeParsed.to, horizon);
-  const clampedTo = scopeParsed.to !== void 0 && scopeParsed.to > horizon ? horizon : null;
+  const clampedTo = clampedPeriodEnd(today, scopeParsed.to);
+  const to = scopeParsed.to === void 0 ? yearEnd : minDate(scopeParsed.to, clampedTo ?? scopeParsed.to);
   let excludedAfterTo = 0;
   if (clampedTo !== null) {
     warnings.add(
       `scope-clamped: a period may end at most ${MAX_PLAN_MONTHS} months from today; scope.to was limited to ${clampedTo}`
+    );
+  }
+  if (scopeParsed.from !== void 0 && scopeParsed.from > to) {
+    warnings.add(
+      `scope-outside-horizon: scope.from ${scopeParsed.from} is after the end of the period (${to}); nothing can be planned`
     );
   }
   const lastYear = Number(to.slice(0, 4));
@@ -9549,15 +9571,7 @@ function buildCarePlan(input) {
   }
   return {
     // Defaults are normalised first so `undefined` and `{}` / `0` hash alike.
-    planVersion: computePlanVersion({
-      today,
-      scope: scope ?? {},
-      // Only present when the period was cut, so plans without clamping hash as before.
-      ...clampedTo === null ? {} : { clampedTo },
-      springOffsetDays,
-      garden,
-      rules
-    }),
+    planVersion: planVersionFor({ garden, rules, today, scope, springOffsetDays }),
     proposed: sortStable(proposed),
     skipped: sortStable(skipped),
     warnings: [...warnings].sort(cmp)
@@ -9671,10 +9685,10 @@ function createDemoState(options) {
     }
   };
   const snapshot = () => toSnapshot(garden);
-  const currentPlanVersion = (ctx) => computePlanVersion({
+  const currentPlanVersion = (ctx) => planVersionFor({
     today: todayNow(),
-    scope: ctx.scope ?? {},
-    springOffsetDays: springOffsetDaysSchema.parse(ctx.springOffsetDays),
+    scope: ctx.scope,
+    springOffsetDays: ctx.springOffsetDays,
     garden: snapshot(),
     rules: ctx.rules
   });

@@ -85,6 +85,40 @@ function addMonths(iso: string, months: number): string {
 }
 /** A period may end at most this many months after `today`. */
 export const MAX_PLAN_MONTHS = 12;
+
+/** The date `scope.to` is limited to, or null when it is absent or within the limit. */
+function clampedPeriodEnd(today: string, scopeTo: string | undefined): string | null {
+  if (scopeTo === undefined) return null;
+  const horizon = addMonths(today, MAX_PLAN_MONTHS);
+  return scopeTo > horizon ? horizon : null;
+}
+
+/**
+ * The one definition of `planVersion`. `buildCarePlan` reports it and every caller
+ * that must predict it (the demo store's stale-plan check) calls this, so the two
+ * cannot drift. Defaults are normalised first so `undefined` and `{}` / `0` hash
+ * alike; `clampedTo` is present only when the period was cut, so plans without
+ * clamping hash as they always did.
+ */
+export function planVersionFor(input: {
+  garden: GardenSnapshot;
+  rules: CareRuleSet;
+  today: string;
+  scope?: PlanScope;
+  springOffsetDays?: number;
+}): string {
+  const { today, scope } = input;
+  const scopeParsed = planScopeSchema.parse(scope ?? {});
+  const clampedTo = clampedPeriodEnd(today, scopeParsed.to);
+  return computePlanVersion({
+    today,
+    scope: scope ?? {},
+    ...(clampedTo === null ? {} : { clampedTo }),
+    springOffsetDays: springOffsetDaysSchema.parse(input.springOffsetDays),
+    garden: input.garden,
+    rules: input.rules,
+  });
+}
 const maxDate = (a: string, b: string) => (a > b ? a : b);
 const minDate = (a: string, b: string) => (a < b ? a : b);
 
@@ -146,14 +180,19 @@ export function buildCarePlan(input: BuildCarePlanInput): CarePlanResult {
   const from = maxDate(scopeParsed.from ?? today, today);
   // Default horizon is the end of the planning year ("plan my year"). An explicit
   // `scope.to` may run into next year, but never past today + 12 months.
-  const horizon = addMonths(today, MAX_PLAN_MONTHS);
   const hasPeriod = scopeParsed.from !== undefined || scopeParsed.to !== undefined;
-  const to = scopeParsed.to === undefined ? yearEnd : minDate(scopeParsed.to, horizon);
-  const clampedTo = scopeParsed.to !== undefined && scopeParsed.to > horizon ? horizon : null;
+  const clampedTo = clampedPeriodEnd(today, scopeParsed.to);
+  const to =
+    scopeParsed.to === undefined ? yearEnd : minDate(scopeParsed.to, clampedTo ?? scopeParsed.to);
   let excludedAfterTo = 0;
   if (clampedTo !== null) {
     warnings.add(
       `scope-clamped: a period may end at most ${MAX_PLAN_MONTHS} months from today; scope.to was limited to ${clampedTo}`,
+    );
+  }
+  if (scopeParsed.from !== undefined && scopeParsed.from > to) {
+    warnings.add(
+      `scope-outside-horizon: scope.from ${scopeParsed.from} is after the end of the period (${to}); nothing can be planned`,
     );
   }
   const lastYear = Number(to.slice(0, 4));
@@ -348,15 +387,7 @@ export function buildCarePlan(input: BuildCarePlanInput): CarePlanResult {
 
   return {
     // Defaults are normalised first so `undefined` and `{}` / `0` hash alike.
-    planVersion: computePlanVersion({
-      today,
-      scope: scope ?? {},
-      // Only present when the period was cut, so plans without clamping hash as before.
-      ...(clampedTo === null ? {} : { clampedTo }),
-      springOffsetDays,
-      garden,
-      rules,
-    }),
+    planVersion: planVersionFor({ garden, rules, today, scope, springOffsetDays }),
     proposed: sortStable(proposed),
     skipped: sortStable(skipped),
     warnings: [...warnings].sort(cmp),

@@ -20,6 +20,7 @@ import {
   planForSnapshot,
   plantHeadings,
   existingCareKeys,
+  latestOpenDue,
   taskRowFor,
   toSuggestion,
   type CareLocale,
@@ -171,6 +172,7 @@ export async function acceptCarePlan(
         planVersion: parsed.data.planVersion,
         proposalIds: parsed.data.proposalIds,
         existingKeys,
+        openLatest: latestOpenDue(snapshot.tasks),
       });
       if (decision.kind === "error") return fail(decision.error);
       if (decision.kind === "nothing")

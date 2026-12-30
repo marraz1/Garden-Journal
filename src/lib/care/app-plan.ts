@@ -226,6 +226,45 @@ export function existingCareKeys(tasks: GardenSnapshot["tasks"]): Set<string> {
 }
 
 /**
+ * Latest due date of the OPEN care tasks of each series (`ruleId@plantId`). Used by
+ * `isCovered` for the rescheduled-forward rule.
+ */
+export function latestOpenDue(tasks: GardenSnapshot["tasks"]): Map<string, string> {
+  const latest = new Map<string, string>();
+  for (const t of tasks) {
+    if (!t.ruleId || !t.plantId || t.status !== "open") continue;
+    const key = careKey(t.ruleId, t.plantId);
+    const seen = latest.get(key);
+    if (seen === undefined || t.dueDate > seen) latest.set(key, t.dueDate);
+  }
+  return latest;
+}
+
+/**
+ * Whether a proposal (rule, plant, due date) is already covered by the garden. Exactly
+ * two rules, nothing else (suggest and accept both call this, so they agree):
+ *  1. SAME YEAR: a task of the series (open, done or skipped) is due in the year of the
+ *     proposal's due date (`yearKeys`, see `existingCareKeys`). The same rule next
+ *     year is a new task, so a task of another year does not count here.
+ *  2. RESCHEDULED FORWARD: an OPEN task of the series is due on or after the proposal's
+ *     own due date, in that year or any later one. A task moved from March 2026 to
+ *     5 January 2027 therefore still hides the 2026 proposal, but not the March 2027
+ *     one (5 January is before its due date). A done or skipped task never hides
+ *     another year, so a task done this year does not hide next year's proposal.
+ */
+export function isCovered(
+  ruleId: string,
+  plantId: string,
+  dueDate: string,
+  yearKeys: ReadonlySet<string>,
+  openLatest: ReadonlyMap<string, string>,
+): boolean {
+  if (yearKeys.has(careYearKey(ruleId, plantId, dueDate))) return true;
+  const latest = openLatest.get(careKey(ruleId, plantId));
+  return latest !== undefined && latest >= dueDate;
+}
+
+/**
  * AW-55: `ruleId@plantId@yyyy` keys of the garden's plants that a task imported from a demo
  * plan (`series_id = import:<ruleId>@<plantHash>`) already covers, so Suggest does not
  * propose, and Accept does not create, a second copy.
@@ -299,10 +338,11 @@ export function planForSnapshot(
     resolveVariety: createVarietyResolver(varieties),
   });
   const existing = new Set([...existingCareKeys(snapshot.tasks), ...alsoCovered]);
+  const openLatest = latestOpenDue(snapshot.tasks);
   return {
     ...plan,
     proposed: plan.proposed.filter(
-      (p) => !existing.has(careYearKey(p.ruleId, p.plantId, p.dueDate)),
+      (p) => !isCovered(p.ruleId, p.plantId, p.dueDate, existing, openLatest),
     ),
   };
 }
@@ -404,7 +444,7 @@ export type AcceptDecision =
 /**
  * Decides what an accept call does, in order:
  *  1. shape and cap of the selection (before any plan work matters);
- *  2. proposals whose `ruleId@plantId@year` already exists as a task are
+ *  2. proposals already covered by the garden (`isCovered`: same year, or an open task rescheduled forward) are
  *     dropped as `alreadyAdded` - this is what makes a second accept (double
  *     click, retry, two devices) a harmless no-op;
  *  3. anything left must be in the freshly recomputed plan AND the client's
@@ -415,15 +455,22 @@ export function decideAcceptance(args: {
   planVersion: string;
   proposalIds: string[];
   existingKeys: ReadonlySet<string>;
+  /** `latestOpenDue(tasks)`: the rescheduled-forward rule of `isCovered`. */
+  openLatest?: ReadonlyMap<string, string>;
 }): AcceptDecision {
   const ids = [...new Set(args.proposalIds)];
   if (ids.length === 0) return { kind: "error", error: "selectionEmpty" };
   if (ids.length > MAX_ACCEPT_PER_CALL) return { kind: "error", error: "selectionTooLarge" };
 
-  const keys = ids.map(keyOfProposalId);
-  if (keys.some((k) => k === null)) return { kind: "error", error: "selectionInvalid" };
+  if (ids.some((id) => keyOfProposalId(id) === null))
+    return { kind: "error", error: "selectionInvalid" };
 
-  const fresh = ids.filter((_, i) => !args.existingKeys.has(keys[i]!));
+  const openLatest = args.openLatest ?? new Map<string, string>();
+  // Shape was validated above, so every id splits into rule, plant and due date.
+  const fresh = ids.filter((id) => {
+    const [ruleId, plantId, dueDate] = id.split("@");
+    return !isCovered(ruleId, plantId, dueDate, args.existingKeys, openLatest);
+  });
   const alreadyAdded = ids.length - fresh.length;
   if (fresh.length === 0) return { kind: "nothing", alreadyAdded };
 

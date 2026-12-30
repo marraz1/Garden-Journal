@@ -12,6 +12,7 @@ import {
   getCareDataset,
   importCoveredKeys,
   keyOfProposalId,
+  latestOpenDue,
   mapGardenToSnapshot,
   parseCareSeriesId,
   planForSnapshot,
@@ -229,7 +230,7 @@ describe("existingCareKeys", () => {
     title: "",
     type: "other" as const,
     dueDate,
-    status: "open" as const,
+    status: "open" as "open" | "done" | "skipped",
     plantId,
     ruleId,
   });
@@ -287,9 +288,10 @@ describe("existingCareKeys", () => {
     expect(
       onlyNextYear.proposed.some((p) => key(p) === key(first2028) && p.dueDate.startsWith("2028")),
     ).toBe(false);
+    // An OPEN task already due later (rescheduled forward) still hides the earlier proposal.
     expect(
       onlyNextYear.proposed.some((p) => key(p) === key(first2028) && p.dueDate.startsWith("2027")),
-    ).toBe(true);
+    ).toBe(false);
   });
   it("an alsoCovered (imported) key is year-aware too", () => {
     const snap = mapGardenToSnapshot(
@@ -310,27 +312,71 @@ describe("existingCareKeys", () => {
     expect(same.some((p) => p.dueDate.startsWith("2027"))).toBe(false);
     expect(same.some((p) => p.dueDate.startsWith("2028"))).toBe(true);
   });
-  it("a task moved into next year hides next year's proposal, not this year's", () => {
+  describe("rescheduled forward (open task) vs done task", () => {
     const snap = mapGardenToSnapshot(
-      {
-        beds: [],
-        plants: [plantRow({ catalogNameLt: "Pomidorai" })],
-        tasks: [],
-      },
+      { beds: [], plants: [plantRow({ catalogNameLt: "Pomidorai" })], tasks: [] },
       ruleSet,
     ).snapshot;
-    const plan = planForSnapshot(snap, "2027-03-26");
-    const first = plan.proposed[0];
-    const moved = {
-      ...snap,
-      tasks: [t("2028-01-10", first.ruleId, first.plantId)],
-    };
-    const after = planForSnapshot(moved, "2027-03-26");
-    expect(after.proposed.some((p) => p.ruleId === first.ruleId)).toBe(true);
-    const next = planForSnapshot(moved, "2027-03-26", new Set(), { to: "2028-03-26" });
-    expect(
-      next.proposed.some((p) => p.ruleId === first.ruleId && p.dueDate.startsWith("2028")),
-    ).toBe(false);
+    const TODAY = "2026-03-26";
+    const period = { to: "2027-03-26" };
+    const RULE = "tomato.sow.indoors";
+    const base = planForSnapshot(snap, TODAY, new Set(), period);
+    const p26 = base.proposed.find((p) => p.ruleId === RULE && p.dueDate.startsWith("2026"))!;
+    const p27 = base.proposed.find((p) => p.ruleId === RULE && p.dueDate.startsWith("2027"))!;
+    const years = (tasks: ReturnType<typeof t>[]) =>
+      planForSnapshot({ ...snap, tasks }, TODAY, new Set(), period)
+        .proposed.filter((p) => p.ruleId === RULE)
+        .map((p) => p.dueDate.slice(0, 4));
+
+    it("has a proposal for both years to begin with", () => {
+      expect(p26).toBeDefined();
+      expect(p27).toBeDefined();
+      expect(years([])).toEqual(["2026", "2027"]);
+    });
+    it("an open task moved from March 2026 to 5 January 2027 hides 2026 (rescheduled forward)", () => {
+      expect(years([t("2027-01-05", RULE)]).includes("2026")).toBe(false);
+      // It is also the series' task of 2027 (same-year rule), so 2027 is covered too.
+      expect(years([t("2027-01-05", RULE)])).toEqual([]);
+      // A task of 2027 dated after the 2027 proposal's own date covers 2027 alike; one of
+      // another year that is NOT later does not.
+      expect(years([t("2025-11-01", RULE)])).toEqual(["2026", "2027"]);
+    });
+    it("a done 2026 task hides 2026 only: the rule is proposed again for 2027", () => {
+      expect(years([{ ...t("2026-03-30", RULE), status: "done" as const }])).toEqual(["2027"]);
+    });
+    it("an open task planned for the same year hides that year only", () => {
+      expect(years([t("2026-03-30", RULE)])).toEqual(["2027"]);
+    });
+    it("a done task moved into next year does not hide this year", () => {
+      expect(years([{ ...t("2027-01-05", RULE), status: "done" as const }])).toEqual(["2026"]);
+    });
+    it("an open task in a later year hides every earlier proposal", () => {
+      expect(years([t("2029-04-01", RULE)])).toEqual([]);
+    });
+    it("accept agrees with suggest: the hidden proposal counts as already added", () => {
+      const tasks = [t("2027-01-05", RULE)];
+      const plan = planForSnapshot(snap, TODAY, new Set(), period);
+      const decision = decideAcceptance({
+        plan: base,
+        planVersion: base.planVersion,
+        proposalIds: [p26.proposalId, p27.proposalId],
+        existingKeys: existingCareKeys(tasks),
+        openLatest: latestOpenDue(tasks),
+      });
+      const onlyOld = decideAcceptance({
+        plan: base,
+        planVersion: base.planVersion,
+        proposalIds: [p26.proposalId, p27.proposalId],
+        existingKeys: existingCareKeys([t("2026-03-30", RULE)]),
+        openLatest: latestOpenDue([t("2026-03-30", RULE)]),
+      });
+      expect(plan).toBeDefined();
+      expect(decision).toMatchObject({ kind: "nothing", alreadyAdded: 2 });
+      expect(onlyOld).toMatchObject({ kind: "create", alreadyAdded: 1 });
+      if (onlyOld.kind === "create") {
+        expect(onlyOld.tasks.map((x) => x.proposalId)).toEqual([p27.proposalId]);
+      }
+    });
   });
 });
 
