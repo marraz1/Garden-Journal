@@ -1,0 +1,97 @@
+import { normalizeRouter } from "./ai-providers";
+
+/**
+ * Why a test request failed. The setup screen maps each to a translated message; the
+ * provider's own reply text is never shown or logged (it can echo the key).
+ */
+export type TestFailure =
+  | "invalidUrl"
+  | "ownOrigin"
+  | "unauthorized"
+  | "forbidden"
+  | "notFound"
+  | "wrongRegion"
+  | "rateLimited"
+  | "serverError"
+  | "timeout"
+  | "network"
+  | "unexpected";
+
+export type TestResult = { ok: true } | { ok: false; reason: TestFailure; status?: number };
+
+export interface TestRequestInput {
+  router: string;
+  model: string;
+  key: string;
+}
+
+export interface TestRequestDeps {
+  /** Injectable for tests; defaults to the global fetch. */
+  fetch?: typeof fetch;
+  /** Our own origin; a key must never be sent there. Defaults to `location.origin`. */
+  ownOrigin?: string;
+  timeoutMs?: number;
+}
+
+export const TEST_TIMEOUT_MS = 20_000;
+
+/**
+ * The one-token chat call that proves router, model and key work together. Sent BEFORE
+ * anything is saved ("Save and start"). Same endpoint the engine uses later
+ * (`POST <router>/chat/completions`, Bearer key), so a pass here means a chat will work.
+ *
+ * The key goes only in the `Authorization` header to the provider: not in the URL, not in
+ * the body, no cookies (`credentials: "omit"`), no referrer. Nothing is logged.
+ */
+export async function testConnection(
+  input: TestRequestInput,
+  deps: TestRequestDeps = {},
+): Promise<TestResult> {
+  const router = normalizeRouter(input.router);
+  if (!router) return { ok: false, reason: "invalidUrl" };
+  const own = deps.ownOrigin ?? (typeof location !== "undefined" ? location.origin : "");
+  if (own && new URL(router).origin === own) return { ok: false, reason: "ownOrigin" };
+
+  const doFetch = deps.fetch ?? globalThis.fetch.bind(globalThis);
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${input.key}`,
+  };
+  // The runtime sets the same header for Anthropic (browser calls are otherwise refused).
+  if (new URL(router).hostname === "api.anthropic.com") {
+    headers["anthropic-dangerous-direct-browser-access"] = "true";
+  }
+  try {
+    const res = await doFetch(`${router}/chat/completions`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model: input.model,
+        max_tokens: 1,
+        stream: false,
+        messages: [{ role: "user", content: "ping" }],
+      }),
+      credentials: "omit",
+      cache: "no-store",
+      referrerPolicy: "no-referrer",
+      signal: AbortSignal.timeout(deps.timeoutMs ?? TEST_TIMEOUT_MS),
+    });
+    if (res.ok) return { ok: true };
+    return { ok: false, reason: reasonForStatus(res.status), status: res.status };
+  } catch (error) {
+    const name = (error as { name?: string } | null)?.name;
+    if (name === "TimeoutError" || name === "AbortError") return { ok: false, reason: "timeout" };
+    return { ok: false, reason: "network" };
+  }
+}
+
+function reasonForStatus(status: number): TestFailure {
+  if (status === 401) return "unauthorized";
+  if (status === 403) return "forbidden";
+  if (status === 404) return "notFound";
+  // Otari answers 421 when a key belongs to the other region.
+  if (status === 421) return "wrongRegion";
+  if (status === 429) return "rateLimited";
+  if (status >= 500) return "serverError";
+  return "unexpected";
+}

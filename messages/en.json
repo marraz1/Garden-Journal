@@ -36,7 +36,60 @@
     "profile": "Profile"
   },
   "assistant": {
-    "open": "Open the garden assistant"
+    "open": "Open the garden assistant",
+    "setup": {
+      "title": "Connect your AI",
+      "intro": "You only need to do this once. You can change everything later in the settings.",
+      "provider": "Provider",
+      "providerOtari": "Otari (recommended)",
+      "providerCustom": "Own or local model",
+      "customUrl": "Provider address",
+      "customUrlHint": "An https address of an OpenAI-compatible API, or http://localhost for a model on this computer.",
+      "key": "API key",
+      "keyPlaceholder": "Paste the key",
+      "getKey": "Where to get a key",
+      "showKey": "Show the key",
+      "hideKey": "Hide the key",
+      "model": "Model",
+      "otherModel": "Other model…",
+      "otherModelName": "Model name",
+      "modelHint": "The model must be able to use tools, otherwise it cannot do the work for you.",
+      "saveAndStart": "Save and start",
+      "checking": "Checking the connection…",
+      "connect": "Connect through {provider} without a key",
+      "opening": "Opening the provider…",
+      "connectUnavailable": "Connecting without a key needs this page to be open in its own browser tab over https. You can paste a key instead.",
+      "connectStorage": "This browser blocks storage for this site, so the connection cannot be started.",
+      "privacyKey": "The key stays in this browser and is sent only to the provider you choose. It is not sent to our server.",
+      "privacyData": "Your messages and the data of your garden, including a garden shared with other people, are sent to the chosen provider so that it can answer.",
+      "privacyCost": "You pay the provider for the usage, not us.",
+      "error": {
+        "emptyKey": "Enter the API key.",
+        "invalidKey": "The key must not contain spaces.",
+        "invalidUrl": "Enter a valid address: https, or http://localhost.",
+        "emptyModel": "Enter the model name.",
+        "storage": "This browser would not save the setup. Check that storage is allowed for this site.",
+        "ownOrigin": "That address is this app. Enter the provider's address.",
+        "unauthorized": "The provider did not accept the key (401). Check that it is copied in full and belongs to this provider.",
+        "forbidden": "The key has no access to this model (403). Check the key's permissions or billing.",
+        "notFound": "The provider did not find the address or the model (404). Check the model name.",
+        "wrongRegion": "The key belongs to another region (421). Choose Otari or Otari EU to match your account.",
+        "rateLimited": "The provider says there were too many requests or the limit is used up (429). Try again in a moment.",
+        "serverError": "The provider has a problem on its side. Try again later.",
+        "timeout": "The provider did not answer in time. Try again.",
+        "network": "Could not reach the provider. Check the connection and the address; some providers do not allow calls from a web page.",
+        "unexpected": "The provider refused the test request. Check the key and the model."
+      },
+      "outcome": {
+        "cancelled": "The sign-in was not finished. You can try again or paste a key.",
+        "stateMismatch": "The sign-in failed: the reply did not match the request this tab made. Try again.",
+        "wrongIssuer": "The sign-in failed: the reply did not come from the provider. Try again.",
+        "expired": "The sign-in took too long. Try again.",
+        "network": "The sign-in failed: could not reach the provider. Try again.",
+        "refused": "The provider did not give a key. Try again or paste a key.",
+        "storage": "The key was received but this browser would not save it. Check that storage is allowed for this site."
+      }
+    }
   },
   "agentDemo": {
     "link": "Try the AI demo"
