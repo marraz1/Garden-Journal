@@ -1,0 +1,396 @@
+import type { Locale } from "@/i18n/routing";
+import { APP_AGENT_BASE_PATH } from "./network";
+import type { AssistantToolHandler } from "./handlers";
+import { withLanguageInstruction } from "./language";
+import { loadSetup, type AiSetup } from "./ai-storage";
+import type { MemberRole } from "@/db/schema";
+import { ASSISTANT_TOOLS, toolsForRole, type AssistantToolSpec } from "./tools";
+import { toModelResult, unknownOutcomeResult } from "./tool-result";
+
+/**
+ * The assistant conversation (AI-10, #336): messages, progress steps, stop and new chat.
+ *
+ * Where it lives: one controller in `AssistantProvider` (the app shell), so the chat survives
+ * page changes and closing the window (and AI-22 docking). It is plain TypeScript with no React,
+ * so scripted conversations can be tested without a DOM.
+ *
+ * Privacy (R7): the conversation exists only in this object, in memory. It is never written to
+ * storage and never sent to our server. The model call goes from the browser straight to the
+ * provider the user chose, carrying the user's key (read through `ai-storage` only). The only
+ * requests to our own origin are the engine's GETs for the public manifest and network, and the
+ * tool server actions, which carry the model's tool arguments and the garden id, nothing else.
+ * `conversation.test.ts` pins this at the fetch level.
+ *
+ * Stop: the engine has no stop API (docs/decisions/ai-01-agent-engine.md). `llm.chat` is wrapped
+ * once per engine to merge our `AbortSignal`, as the demo does. After a stop the session is
+ * retired and the next message builds a fresh engine that inherits the finished turns, so a run
+ * that is still waiting for a server action can never act on the new turn.
+ */
+
+/** `stopped`: the turn ended (Stop, error) while the step was still running. */
+export type StepStatus = "running" | "done" | "failed" | "stopped";
+
+/** One thing the assistant did this turn. Only a tool name: no arguments, no JSON. */
+export interface ChatStep {
+  id: string;
+  /** Registry name such as `get_garden_state`. The UI turns it into a sentence in the app language. */
+  tool: string;
+  status: StepStatus;
+}
+
+/** Why the assistant could not answer. The UI maps each to a translated sentence. */
+export type ChatErrorKind =
+  "notConnected" | "noGarden" | "keyRejected" | "rateLimited" | "network" | "empty" | "generic";
+
+export type ChatMessage =
+  | { id: string; role: "user"; text: string }
+  | { id: string; role: "assistant"; kind: "text"; text: string; steps: ChatStep[] }
+  /** Said after Stop: what was already saved stays saved. */
+  | { id: string; role: "assistant"; kind: "stopped"; steps: ChatStep[] }
+  | { id: string; role: "assistant"; kind: "error"; error: ChatErrorKind; steps: ChatStep[] };
+
+export interface ChatSnapshot {
+  messages: readonly ChatMessage[];
+  /** A turn is running: the send button is a stop button. */
+  busy: boolean;
+  /** Steps of the running turn. Empty when idle. */
+  steps: readonly ChatStep[];
+}
+
+/** The two runtime classes the controller needs. Injectable so tests can load them from disk. */
+export interface RuntimeModules {
+  // The vendored runtime is untyped JavaScript.
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  Engine: new (options: Record<string, unknown>) => any;
+  TraceBus: new () => any;
+  /* eslint-enable @typescript-eslint/no-explicit-any */
+}
+
+export interface ConversationDeps {
+  loadRuntime: () => Promise<RuntimeModules>;
+  getSetup: () => AiSetup | null;
+  getGardenId: () => string | null;
+  /** The user's role in the active garden. Unknown is treated as a viewer: read tools only. */
+  getRole: () => MemberRole | null;
+  /** Folder the engine reads `agent-manifest.json` from. */
+  originUrl: () => string;
+  /** Loaded on the first message: the handlers pull in the server actions. */
+  loadHandlers: () => Promise<Record<string, AssistantToolHandler>>;
+  tools: readonly AssistantToolSpec[];
+}
+
+const RUNTIME_DIR = "/agent/runtime";
+
+/** The default loader: the runtime is a static asset the bundler must leave alone. Browser only. */
+export async function loadBrowserRuntime(): Promise<RuntimeModules> {
+  const [engine, trace] = await Promise.all([
+    import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${RUNTIME_DIR}/engine.js`),
+    import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${RUNTIME_DIR}/trace.js`),
+  ]);
+  return { Engine: engine.Engine, TraceBus: trace.TraceBus };
+}
+
+class StoppedError extends Error {
+  constructor() {
+    super("stopped");
+    this.name = "StoppedError";
+  }
+}
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+interface Session {
+  signature: string;
+  gardenId: string;
+  engine: any;
+  /** Aborted by Stop. Replaced for each turn; a retired session keeps its aborted one. */
+  stop: AbortController;
+  locale: Locale;
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+interface Run {
+  id: number;
+  session: Session | null;
+}
+
+/** Joins two abort signals; the first to fire wins. */
+function eitherSignal(a: AbortSignal | undefined, b: AbortSignal): AbortSignal {
+  if (!a) return b;
+  const either = new AbortController();
+  const follow = (s: AbortSignal) => either.abort(s.reason);
+  if (a.aborted) follow(a);
+  else if (b.aborted) follow(b);
+  else {
+    a.addEventListener("abort", () => follow(a), { once: true });
+    b.addEventListener("abort", () => follow(b), { once: true });
+  }
+  return either.signal;
+}
+
+function classifyError(error: unknown): ChatErrorKind {
+  const status = (error as { status?: unknown } | null)?.status;
+  if (status === 401 || status === 403) return "keyRejected";
+  if (status === 429) return "rateLimited";
+  // The runtime wraps a failed fetch in a ProviderError with this code; a bare TypeError is the same failure.
+  if ((error as { code?: unknown } | null)?.code === "LLM_NETWORK_ERROR") return "network";
+  if (error instanceof TypeError) return "network";
+  return "generic";
+}
+
+export class ConversationController {
+  private snapshot: ChatSnapshot = { messages: [], busy: false, steps: [] };
+  private listeners = new Set<() => void>();
+  private session: Session | null = null;
+  private run: Run | null = null;
+  private runSeq = 0;
+  private idSeq = 0;
+  /** Finished turns handed to the next engine after a stop or a change of setup. */
+  private carriedHistory: unknown[] = [];
+  private readonly deps: ConversationDeps;
+
+  constructor(deps: Partial<ConversationDeps> & Pick<ConversationDeps, "getGardenId">) {
+    this.deps = {
+      loadRuntime: loadBrowserRuntime,
+      getSetup: () => loadSetup(),
+      getRole: () => null,
+      originUrl: () => `${location.origin}${APP_AGENT_BASE_PATH}`,
+      loadHandlers: async () => (await import("./handlers")).ASSISTANT_HANDLERS,
+      tools: ASSISTANT_TOOLS,
+      ...deps,
+    };
+  }
+
+  // useSyncExternalStore contract: a stable snapshot object until something changes.
+  getSnapshot = (): ChatSnapshot => this.snapshot;
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  private update(patch: Partial<ChatSnapshot>) {
+    this.snapshot = { ...this.snapshot, ...patch };
+    for (const l of [...this.listeners]) l();
+  }
+
+  private nextId(prefix: string) {
+    return `${prefix}${++this.idSeq}`;
+  }
+
+  private append(message: ChatMessage) {
+    this.update({ messages: [...this.snapshot.messages, message] });
+  }
+
+  /**
+   * Sends a message. Returns false (and changes nothing) for an empty message or while a turn is
+   * running; otherwise the promise settles when the turn ends, is stopped or fails.
+   */
+  async send(text: string, options: { locale: Locale }): Promise<boolean> {
+    const message = text.trim();
+    if (message === "" || this.run) return false;
+
+    const run: Run = { id: ++this.runSeq, session: null };
+    this.run = run;
+    this.append({ id: this.nextId("u"), role: "user", text: message });
+    this.update({ busy: true, steps: [] });
+
+    try {
+      const setup = this.deps.getSetup();
+      if (!setup) return this.fail(run, "notConnected");
+      const gardenId = this.deps.getGardenId();
+      if (!gardenId) return this.fail(run, "noGarden");
+
+      const session = await this.ensureSession(setup, gardenId, run);
+      if (this.run !== run) return true; // stopped or reset while the engine loaded
+      session.stop = new AbortController();
+      session.locale = options.locale;
+      run.session = session;
+
+      const result = await session.engine.runTurn(withLanguageInstruction(options.locale, message));
+      if (this.run !== run) return true;
+      const answer = typeof result?.text === "string" ? result.text.trim() : "";
+      if (answer === "") return this.fail(run, "empty");
+      this.finish(run, {
+        id: this.nextId("a"),
+        role: "assistant",
+        kind: "text",
+        text: answer,
+        steps: [],
+      });
+    } catch (error) {
+      if (this.run !== run) return true;
+      this.fail(run, error instanceof StoppedError ? "generic" : classifyError(error));
+    }
+    return true;
+  }
+
+  private fail(run: Run, error: ChatErrorKind): boolean {
+    if (this.run === run) {
+      this.finish(run, {
+        id: this.nextId("a"),
+        role: "assistant",
+        kind: "error",
+        error,
+        steps: [],
+      });
+    }
+    return true;
+  }
+
+  /** Ends the turn: the steps move onto the final message and the box goes back to Send. */
+  private finish(run: Run, message: ChatMessage) {
+    if (this.run !== run) return;
+    this.run = null;
+    const steps = this.snapshot.steps.map((s) =>
+      s.status === "running" ? { ...s, status: "stopped" as const } : s,
+    );
+    this.update({
+      messages: [...this.snapshot.messages, { ...message, steps } as ChatMessage],
+      busy: false,
+      steps: [],
+    });
+  }
+
+  /**
+   * Stops the running turn at once: the model call is aborted, no further tool starts, and the
+   * assistant says what was already saved stays saved. A server action already in flight cannot be
+   * recalled; its result is ignored.
+   */
+  stop(): void {
+    const run = this.run;
+    if (!run) return;
+    this.retireSession(true);
+    this.finish(run, { id: this.nextId("a"), role: "assistant", kind: "stopped", steps: [] });
+  }
+
+  /** New chat, or the active garden changed: stops any work and forgets the conversation. */
+  reset(): void {
+    this.run = null;
+    this.retireSession(false);
+    this.carriedHistory = [];
+    this.update({ messages: [], busy: false, steps: [] });
+  }
+
+  private retireSession(keepHistory: boolean) {
+    const session = this.session;
+    this.session = null;
+    if (!session) return;
+    session.stop.abort(new StoppedError());
+    if (keepHistory && Array.isArray(session.engine.history)) {
+      this.carriedHistory = [...session.engine.history];
+    }
+  }
+
+  private async ensureSession(setup: AiSetup, gardenId: string, run: Run): Promise<Session> {
+    // A different key, model, provider or garden means a different engine; the finished turns carry over.
+    const signature = JSON.stringify([setup.router, setup.model, setup.key, gardenId]);
+    if (this.session && this.session.signature === signature) return this.session;
+    if (this.session) this.retireSession(true);
+
+    const { Engine, TraceBus } = await this.deps.loadRuntime();
+    const trace = new TraceBus();
+    const engine = new Engine({
+      originUrl: this.deps.originUrl(),
+      trace,
+      sandboxWorkerUrl: `${RUNTIME_DIR}/sandbox-worker.js`,
+      byokKey: setup.key,
+      routerOverride: setup.router,
+      modelOverride: setup.model,
+    });
+    const session: Session = {
+      signature,
+      gardenId,
+      engine,
+      stop: new AbortController(),
+      locale: "lt",
+    };
+    trace.addEventListener("event", (event: Event) =>
+      this.onTrace(session, (event as CustomEvent).detail),
+    );
+    const [handlers] = await Promise.all([this.deps.loadHandlers(), engine.loadTop()]);
+    this.wrapModelCalls(session);
+    this.registerTools(session, handlers);
+    if (this.run !== run) return session; // discarded by the caller; never stored
+    engine.history = [...this.carriedHistory];
+    this.carriedHistory = [];
+    this.session = session;
+    return session;
+  }
+
+  /** Merges our stop signal into every model call of the top agent. */
+  private wrapModelCalls(session: Session) {
+    const llm = session.engine.top?.llm;
+    if (!llm || typeof llm.chat !== "function") throw new Error("engine has no model client");
+    const chat = llm.chat.bind(llm);
+    llm.chat = async (args: { signal?: AbortSignal }) => {
+      const stop = session.stop;
+      if (stop.signal.aborted) throw new StoppedError();
+      try {
+        return await chat({ ...args, signal: eitherSignal(args?.signal, stop.signal) });
+      } catch (error) {
+        // A stop wins over whatever error the aborted request produced.
+        if (stop.signal.aborted) throw new StoppedError();
+        throw error;
+      }
+    };
+  }
+
+  /** Registers every implemented tool. The garden comes from the session, never from the model. */
+  private registerTools(session: Session, handlers: Record<string, AssistantToolHandler>) {
+    const { engine } = session;
+    const scope = { base: engine.top.base, network: engine.top.network.name };
+    for (const tool of toolsForRole(this.deps.getRole() ?? "viewer", this.deps.tools)) {
+      const handler = handlers[tool.name];
+      if (!handler) continue; // a test pins that this cannot happen
+      engine.actions.register(scope, {
+        name: tool.name,
+        description: tool.description,
+        effect: tool.effect,
+        inputSchema: handler.inputSchema,
+        execute: async (args: Record<string, unknown>) => {
+          // After Stop no further tool is started, even when the model's reply was already in.
+          if (session.stop.signal.aborted) throw new StoppedError();
+          let outcome;
+          try {
+            outcome = toModelResult(
+              await handler.execute(args, { gardenId: session.gardenId, locale: session.locale }),
+            );
+          } catch {
+            outcome = unknownOutcomeResult();
+          }
+          this.markToolOutcome(session, tool.name, outcome.ok);
+          return outcome;
+        },
+      });
+    }
+  }
+
+  private markToolOutcome(session: Session, tool: string, ok: boolean) {
+    if (this.run?.session !== session || session.stop.signal.aborted) return;
+    const steps = [...this.snapshot.steps];
+    const index = steps.findIndex((s) => s.tool === tool && s.status === "running");
+    if (index < 0) return;
+    steps[index] = { ...steps[index], status: ok ? "done" : "failed" };
+    this.update({ steps });
+  }
+
+  /** Trace events become steps. Only `website_*` tool calls are shown, by name only. */
+  private onTrace(
+    session: Session,
+    event: { phase?: string; kind?: string; id?: string; tool?: string; status?: string },
+  ) {
+    if (this.run?.session !== session || session.stop.signal.aborted) return;
+    if (event.kind !== "tool" || typeof event.tool !== "string") return;
+    if (!event.tool.startsWith("website_") || !event.id) return;
+    const tool = event.tool.slice("website_".length);
+    if (event.phase === "start") {
+      this.update({ steps: [...this.snapshot.steps, { id: event.id, tool, status: "running" }] });
+    } else if (event.phase === "end") {
+      const steps = this.snapshot.steps.map((s) =>
+        s.id === event.id && s.status === "running"
+          ? { ...s, status: (event.status === "error" ? "failed" : "done") as StepStatus }
+          : s,
+      );
+      this.update({ steps });
+    }
+  }
+}

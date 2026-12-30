@@ -11,7 +11,9 @@ import {
   useSyncExternalStore,
   type RefObject,
 } from "react";
+import type { MemberRole } from "@/db/schema";
 import { restoreFocus } from "@/lib/assistant-focus";
+import type { ConversationController } from "@/lib/assistant/conversation";
 import {
   ASSISTANT_DOCK_QUERY,
   ASSISTANT_DOCK_STORAGE_KEY,
@@ -76,16 +78,26 @@ export interface AssistantState {
   /** Puts focus back after the window closes: button, else prior element, else <main>. */
   returnFocus: () => void;
   /**
-   * The unsent text in the message box. Placeholder for the conversation
-   * state AI-10 adds; lives here so it survives closing the window and
-   * moving between pages (R1.6). It is global, not per garden: switching
-   * gardens keeps the text, as one conversation is shared across the app.
+   * The unsent text in the message box. Lives here (the conversation itself is
+   * `getChat`) so it survives closing the window and moving between pages (R1.6).
+   * It is not per garden: switching gardens starts a new chat but keeps what was
+   * being typed.
    */
   draft: string;
   setDraft: (draft: string) => void;
   /** Objects are being marked or drawn on the plan; the chat button steps aside. */
   planEditing: boolean;
   setPlanEditing: (editing: boolean) => void;
+  /**
+   * The conversation (AI-10). The window creates the controller the first time it opens (its
+   * code is not loaded before); it is kept here, so the chat survives closing the window and
+   * moving between pages, and AI-22 docking can reuse it. Returns the existing one, else makes
+   * it with `create`.
+   */
+  getChat: (create: () => ConversationController) => ConversationController;
+  /** The active garden, read when a message is sent. */
+  getGardenId: () => string | null;
+  getRole: () => MemberRole | null;
   /** The viewport is wide enough to offer docking (AI-22). */
   canDock: boolean;
   /**
@@ -100,7 +112,17 @@ export interface AssistantState {
 const AssistantContext = createContext<AssistantState | null>(null);
 
 /** Mounted once in `AppShell`, so the chat state outlives page navigation (R1.6). */
-export function AssistantProvider({ children }: { children: React.ReactNode }) {
+export function AssistantProvider({
+  children,
+  gardenId = null,
+  role = null,
+}: {
+  children: React.ReactNode;
+  /** The active garden. A change stops any running work and starts a new chat (R3.7). */
+  gardenId?: string | null;
+  /** The user's role in the active garden; decides which tools the assistant gets. */
+  role?: MemberRole | null;
+}) {
   const [open, setOpenState] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
   const [draft, setDraft] = useState("");
@@ -118,6 +140,26 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
     restoreFocus([buttonRef.current, openerRef.current]);
   }, []);
   const [planEditing, setPlanEditing] = useState(false);
+  const chatRef = useRef<ConversationController | null>(null);
+  const gardenIdRef = useRef<string | null>(gardenId);
+  const getChat = useCallback((create: () => ConversationController) => {
+    chatRef.current ??= create();
+    return chatRef.current;
+  }, []);
+  const getGardenId = useCallback(() => gardenIdRef.current, []);
+  const roleRef = useRef<MemberRole | null>(role);
+  useEffect(() => {
+    roleRef.current = role;
+  }, [role]);
+  const getRole = useCallback(() => roleRef.current, []);
+  const previousGarden = useRef(gardenId);
+  useEffect(() => {
+    gardenIdRef.current = gardenId;
+    if (previousGarden.current !== gardenId) {
+      previousGarden.current = gardenId;
+      chatRef.current?.reset();
+    }
+  }, [gardenId]);
   const canDock = useSyncExternalStore(subscribeDockQuery, dockQueryMatches, () => false);
   const dockPref = useSyncExternalStore<AssistantDockPreference>(
     subscribeDockPref,
@@ -139,11 +181,27 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
       setDraft,
       planEditing,
       setPlanEditing,
+      getChat,
+      getGardenId,
+      getRole,
       canDock,
       docked,
       setDocked,
     }),
-    [open, setOpen, hasOpened, returnFocus, draft, planEditing, canDock, docked, setDocked],
+    [
+      open,
+      setOpen,
+      hasOpened,
+      returnFocus,
+      draft,
+      planEditing,
+      getChat,
+      getGardenId,
+      getRole,
+      canDock,
+      docked,
+      setDocked,
+    ],
   );
   return <AssistantContext.Provider value={value}>{children}</AssistantContext.Provider>;
 }

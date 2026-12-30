@@ -72,9 +72,13 @@ const byText = (text: string) =>
   [...host.querySelectorAll("button")].find((b) => b.textContent?.trim() === text)!;
 const click = (el: Element) => act(() => (el as HTMLElement).click());
 
-function type(el: HTMLInputElement | HTMLSelectElement, value: string) {
+function type(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, value: string) {
   const proto =
-    el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    el instanceof HTMLSelectElement
+      ? HTMLSelectElement.prototype
+      : el instanceof HTMLTextAreaElement
+        ? HTMLTextAreaElement.prototype
+        : HTMLInputElement.prototype;
   act(() => {
     Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(el, value);
     el.dispatchEvent(
@@ -413,7 +417,7 @@ describe("settings inside the window", () => {
 
   it("gear opens settings, back returns to the same chat with the draft intact", async () => {
     await open();
-    const input = () => win()!.querySelector<HTMLInputElement>('input[type="text"]')!;
+    const input = () => win()!.querySelector<HTMLTextAreaElement>("textarea")!;
     type(input(), "half a sentence");
     act(() => gear().click());
     expect(win()!.querySelector('[data-testid="assistant-settings"]')).not.toBeNull();

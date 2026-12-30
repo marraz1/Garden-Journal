@@ -186,8 +186,8 @@ describe("assistant window", () => {
     mockViewport(true);
     render();
     await openWindow();
-    const input = win()!.querySelector<HTMLInputElement>("input")!;
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    const input = win()!.querySelector<HTMLTextAreaElement>("textarea")!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
     act(() => {
       setter.call(input, "hello");
       input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -196,7 +196,7 @@ describe("assistant window", () => {
     await settle();
     expect(win()).toBeNull();
     await openWindow();
-    expect(win()!.querySelector<HTMLInputElement>("input")!.value).toBe("hello");
+    expect(win()!.querySelector<HTMLTextAreaElement>("textarea")!.value).toBe("hello");
   });
 });
 
@@ -310,7 +310,7 @@ describe("focus handling", () => {
     mockViewport(true);
     render();
     await openWindow();
-    const items = [...win()!.querySelectorAll<HTMLElement>("button, input")];
+    const items = [...win()!.querySelectorAll<HTMLElement>("button:not([disabled]), textarea")];
     const last = items[items.length - 1];
     last.focus();
     const ev = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
@@ -319,17 +319,5 @@ describe("focus handling", () => {
     });
     expect(ev.defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(last);
-  });
-
-  it("describes the inert controls with visually hidden text", async () => {
-    mockViewport(true);
-    render();
-    await openWindow();
-    for (const name of ["New chat", "Send"]) {
-      const b = win()!.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
-      const desc = document.getElementById(b.getAttribute("aria-describedby")!);
-      expect(desc?.textContent).toBe("Available in a later update");
-      expect(desc?.className).toContain("sr-only");
-    }
   });
 });

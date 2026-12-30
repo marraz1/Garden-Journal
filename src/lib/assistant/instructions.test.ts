@@ -44,7 +44,11 @@ describe("assistant instructions", () => {
   it("keeps answers short and asks before changes", () => {
     expect(text).toMatch(/keep answers short/);
     expect(text).toMatch(/Ask before you change anything/);
-    expect(text).toMatch(/Never say that something is done until the tool result says ok is true/);
+    expect(text).toMatch(
+      /Never say that something is done or saved until the tool result says ok is true/,
+    );
+    expect(text).toMatch(/receipt status only says the call ran/);
+    expect(text).toMatch(/saved is false or unknown/);
   });
 
   it("holds no unresolved placeholder, email, key or date", () => {

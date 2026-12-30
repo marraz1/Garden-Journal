@@ -127,13 +127,50 @@
     "comingSoon": "Available in a later update",
     "messageList": "Conversation with the garden assistant",
     "welcome": "Hi! I'm the garden assistant. Here you will be able to ask about your garden and have work planned for you.",
-    "notReady": "The chat is not connected yet: sending messages arrives in a later update.",
     "messageLabel": "Your message to the garden assistant",
     "messagePlaceholder": "Ask or request…",
     "send": "Send",
     "loading": "Loading the garden assistant",
     "loadError": "Could not load the assistant. Check your connection and try again.",
     "retry": "Try again",
+    "working": "Working…",
+    "stop": "Stop",
+    "authorUser": "You:",
+    "authorAssistant": "Assistant:",
+    "stopped": "Stopped. Changes that were already saved stay saved.",
+    "step": {
+      "listLabel": "What the assistant is doing",
+      "thinking": "Thinking…",
+      "tools": {
+        "get_garden_state": {
+          "running": "Reading your garden…",
+          "done": "Read your garden",
+          "failed": "Could not read your garden",
+          "stopped": "Stopped while reading your garden"
+        },
+        "list_care_rules": {
+          "running": "Checking the care rules…",
+          "done": "Checked the care rules",
+          "failed": "Could not check the care rules",
+          "stopped": "Stopped while checking the care rules"
+        }
+      },
+      "generic": {
+        "running": "Working on it…",
+        "done": "Finished a step",
+        "failed": "A step did not work",
+        "stopped": "Stopped during a step"
+      }
+    },
+    "chatError": {
+      "notConnected": "The assistant is not connected to an AI provider yet. Connect one in the settings.",
+      "noGarden": "Choose a garden first, then ask again.",
+      "keyRejected": "The provider did not accept your key. Check the key in the settings.",
+      "rateLimited": "The provider says there were too many requests or the limit is used up. Try again in a moment.",
+      "network": "Could not reach the provider. Check your connection and try again.",
+      "empty": "The assistant gave no answer. Try asking again.",
+      "generic": "Something went wrong, so the assistant could not finish. Try again."
+    },
     "dock": "Dock the assistant at the side",
     "undock": "Return to the small window"
   },
