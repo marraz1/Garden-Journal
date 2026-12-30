@@ -135,6 +135,67 @@ Taken from spec section 9; the rows are the acceptance hints for epic E7.
 4. Partner URLs and `allowed_peers` must be the final https values.
 5. Re-run after every deploy in the last week; target zero FAIL and zero WARN.
 
+## Live URL results (2026-12-30, AW-08 #50 and AW-09 #51)
+
+Public URL decision: the default Vercel domain, `https://garden-journal-delta.vercel.app` (project `garden-journal`,
+team `mr-hobby`; no custom domain). Production deploys from `main`; the deployment checked was commit `66ef736`
+(PR #315), equal to `origin/main` at the time, so the live site was not outdated.
+
+### URL forms
+- Site folder (the URL to give the checker): `https://garden-journal-delta.vercel.app/agent/` (trailing slash; `/agent`
+  answers a 308 redirect to `/agent/`). The checker finds `agent-manifest.json` next to it.
+- Manifest: `https://garden-journal-delta.vercel.app/agent/agent-manifest.json`.
+- Network URL form: `https://garden-journal-delta.vercel.app/agent/garden_care.network.json` (the manifest's `hocon`
+  value `./garden_care.network.json`, resolved against the site folder). A network URL, a page URL or the folder all work
+  as the checker argument; we use the folder.
+- Command (no key, no model call; Chrome >= 120 needed for the page check; no `--local-site`, which is for loopback only):
+  `node agent/vendor/agentic-web/conformance/check_site.mjs https://garden-journal-delta.vercel.app/agent/ --scripted-only`
+  No `CONFORMANCE_*` variable was set, so P2 is skipped by design.
+
+### Unauthenticated fetch (this machine, not signed in to Vercel)
+| Path | Status | Content-Type | CORS | Cache-Control |
+| --- | --- | --- | --- | --- |
+| `/agent` | 308 to `/agent/` | text/plain | none | public, max-age=0, must-revalidate |
+| `/agent/` | 200 | text/html; charset=utf-8 | `*` | public, max-age=0, must-revalidate |
+| `/agent/agent-manifest.json` | 200 | application/json; charset=utf-8 | `*` | same |
+| `/agent/garden_care.network.json`, `agent-mcp.json`, `links.json` | 200 | application/json | `*` | same |
+| `/agent/.well-known/gardencare-agent.json`, `gardencare.json` | 200 | application/json | `*` | same |
+| `/agent/bridge/agent-manifest.json`, `bridge-actions.js` | 200 | application/json, application/javascript | `*` | same |
+| `/agent/runtime/remote.js` | 200 | application/javascript | `*` | same |
+| `/.well-known/agent-manifest.json`, `/.well-known/agent-card.json`, `/agent/.well-known/` | 404 | text/html | none | no-store |
+
+No login wall, no redirect to a Vercel SSO page on production. The 404 paths are not named by our manifest (the site-folder
+form is what the checker uses); they are noted only so nobody expects root-level well-known files.
+Caching is `max-age=0, must-revalidate`, so a new deploy is visible at once.
+
+### Deployment Protection, observed from outside
+- Production (`garden-journal-delta.vercel.app`): not protected (200 everywhere above).
+- Previews (example: `garden-journal-q8sraa423-mr-hobby.vercel.app`, PR #315's preview): protected. Every path,
+  including `/agent/agent-manifest.json`, answers 302 to `https://vercel.com/sso-api?...` (Vercel Authentication). So a
+  preview URL must never be given to the checker or to judges; only the production domain is public.
+- Nothing was changed in Vercel; this is the observed state only. The exact dashboard setting names were not read
+  (read-only, from outside).
+
+### Conformance on the live URL (`--scripted-only`), exit code 0
+Result: PASS. All 23 file checks PASS (S1, S2, M1-M5, L1, N1-N12, F1, R1); S2 PASS over https and M2/N2/L1 CORS PASS,
+so the headers from `next.config.ts` and Vercel are proven on the live site. Page check (Chrome 159.0.8154.113): P1, P3,
+P5, P6 PASS.
+
+Non-PASS results:
+| Code | Result | Reason | Follow-up |
+| --- | --- | --- | --- |
+| P2 `page.model` | INFO | `--scripted-only`: no real model request, by design (no key anywhere) | Owner runs it once with the low-limit key before submission (AW-26/key story); not done here |
+| P4 `page.asks` | INFO | `website_apply_care_plan` returned an error (empty plan, nothing due in the window until about 1 January 2027; see the AW-24 section below) | Re-run on or after 2027-01-01 and expect PASS |
+| M4, N8 (INFO lines under PASS) | PASS with note | Visitor key required before the default router; site actions are named by their action name | None |
+
+Chrome profile folder: none left in the OS temp directory after the run.
+
+### Still to do (future steps, not done)
+- [ ] 2027-01-10: repeat the AW-08 check from an unauthenticated network (curl list above plus a preview-protection note) and record the result.
+- [ ] 2027-01-10 and after every deploy in the last week: re-run the command above; target zero FAIL, P4 PASS.
+- [ ] Before submission: owner's real-key run for P2 (never in a file).
+- [ ] Confirm the production Deployment Protection setting is unchanged right before submission.
+
 ## Troubleshooting
 
 | Symptom | Cause / fix |
