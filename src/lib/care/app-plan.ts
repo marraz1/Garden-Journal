@@ -26,6 +26,7 @@ import strawberry from "../../../data/care-rules/strawberry.json";
 import tomato from "../../../data/care-rules/tomato.json";
 import varietiesJson from "../../../data/varieties.json";
 import type { RecurrenceRule } from "@/lib/recurrence";
+import { parseImportSeriesId, plantHash } from "./plan-export";
 import { buildCarePlan } from "./plan";
 import { CARE_SERIES_PREFIX } from "./series";
 import { createVarietyResolver } from "./rules";
@@ -218,8 +219,66 @@ export function existingCareKeys(tasks: GardenSnapshot["tasks"], today: string):
   return keys;
 }
 
+/**
+ * AW-55: `ruleId@plantId` keys of the garden's plants that a task imported from a demo
+ * plan (`series_id = import:<ruleId>@<plantHash>`) already covers, so Suggest does not
+ * propose, and Accept does not create, a second copy.
+ *
+ * The demo's plant ids mean nothing here, so the match is by plant description, the
+ * way the importer hashed it: lower-cased name + variety. A garden plant can be named
+ * in Lithuanian, English or free-form while the demo file used one language, so every
+ * name the plant is known by is tried (catalog lt/en, free-form, the rule file's
+ * lt/en/catalog names). The variety must be equal (both empty counts as equal).
+ * Conservative on purpose: when nothing matches the proposal is still offered (a
+ * duplicate the user can untick beats a silently missing task).
+ */
+export async function importCoveredKeys(
+  importTasks: { seriesId: string | null; dueDate: string }[],
+  plantRows: GardenPlantRow[],
+  snapshotPlants: GardenSnapshot["plants"],
+  ruleSet: CareRuleSet,
+  today: string,
+): Promise<Set<string>> {
+  const year = Number(today.slice(0, 4));
+  const wanted = new Map<string, Set<string>>(); // hash -> ruleIds
+  for (const t of importTasks) {
+    const parsed = parseImportSeriesId(t.seriesId);
+    const y = Number(t.dueDate.slice(0, 4));
+    if (!parsed || (y !== year && y !== year + 1)) continue;
+    wanted.set(parsed.hash, (wanted.get(parsed.hash) ?? new Set()).add(parsed.ruleId));
+  }
+  const covered = new Set<string>();
+  if (wanted.size === 0) return covered;
+
+  const rows = new Map(plantRows.map((p) => [p.id, p]));
+  const files = new Map<string, CareRuleSet[number]>(ruleSet.map((f) => [f.species, f]));
+  for (const plant of snapshotPlants) {
+    const row = rows.get(plant.id);
+    const file = files.get(plant.species);
+    const names = new Set(
+      [
+        row?.catalogNameLt,
+        row?.catalogNameEn,
+        row?.freeformName,
+        file?.catalogName,
+        file?.names.lt,
+        file?.names.en,
+      ].filter((n): n is string => typeof n === "string" && n.trim().length > 0),
+    );
+    for (const name of names) {
+      const ruleIds = wanted.get(await plantHash(name, plant.variety));
+      for (const ruleId of ruleIds ?? []) covered.add(careKey(ruleId, plant.id));
+    }
+  }
+  return covered;
+}
+
 /** Runs the engine over a mapped garden. `today` is the Vilnius date from the caller. */
-export function planForSnapshot(snapshot: GardenSnapshot, today: string): CarePlanResult {
+export function planForSnapshot(
+  snapshot: GardenSnapshot,
+  today: string,
+  alsoCovered: ReadonlySet<string> = new Set(),
+): CarePlanResult {
   const { ruleSet, varieties } = getCareDataset();
   const plan = buildCarePlan({
     garden: snapshot,
@@ -227,7 +286,7 @@ export function planForSnapshot(snapshot: GardenSnapshot, today: string): CarePl
     today,
     resolveVariety: createVarietyResolver(varieties),
   });
-  const existing = existingCareKeys(snapshot.tasks, today);
+  const existing = new Set([...existingCareKeys(snapshot.tasks, today), ...alsoCovered]);
   return {
     ...plan,
     proposed: plan.proposed.filter((p) => !existing.has(careKey(p.ruleId, p.plantId))),

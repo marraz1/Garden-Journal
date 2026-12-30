@@ -57,6 +57,7 @@ test("source files hold no user-facing English strings outside the dictionaries"
     "regions/garden.js",
     "regions/tasks.js",
     "regions/plan.js",
+    "regions/export-plan.js",
   ]) {
     const src = read("agent/src", file);
     const literals = [...src.matchAll(/textContent\s*=\s*"([^"]+)"/g)].map((m) => m[1]);

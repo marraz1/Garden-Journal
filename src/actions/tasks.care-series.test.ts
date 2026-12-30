@@ -70,3 +70,22 @@ describe("updateTask and care-plan series ids", () => {
     expect(h.updated).toMatchObject({ seriesId: "care:apple.prune@p1" });
   });
 });
+
+describe("updateTask with long notes (AW-54 accept and AW-55 import produce up to 1500 chars)", () => {
+  it("accepts notes up to 1500 characters, so an imported or accepted task can be edited", async () => {
+    const notes = "n".repeat(1500);
+    expect((await updateTask("t1", { ...base, notes })).ok).toBe(true);
+    expect(h.updated).toMatchObject({ notes });
+  });
+
+  it("refuses longer notes with an accurate error, not 'required'", async () => {
+    const r = await updateTask("t1", { ...base, notes: "n".repeat(1501) });
+    expect(r).toMatchObject({ ok: false, error: "fieldTooLong" });
+    expect(h.updated).toBeNull();
+    // A really missing field is still 'required'.
+    expect(await updateTask("t1", { ...base, title: "" })).toMatchObject({
+      ok: false,
+      error: "required",
+    });
+  });
+});

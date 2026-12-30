@@ -24,6 +24,13 @@ async function loadTask(taskId: string) {
   return task ?? null;
 }
 
+/** A value that is too long is not "required"; say so (errors.fieldTooLong). */
+function invalidKey(error: z.ZodError): string {
+  return error.issues.some((i) => i.code === "too_big" && i.origin === "string")
+    ? "fieldTooLong"
+    : "required";
+}
+
 export async function createTask(
   gardenId: string,
   input: unknown,
@@ -33,7 +40,10 @@ export async function createTask(
 
     const parsed = taskSchema.safeParse(input);
     if (!parsed.success) {
-      return fail("required", z.flattenError(parsed.error).fieldErrors as Record<string, string[]>);
+      return fail(
+        invalidKey(parsed.error),
+        z.flattenError(parsed.error).fieldErrors as Record<string, string[]>,
+      );
     }
     const data = parsed.data;
 
@@ -76,7 +86,10 @@ export async function updateTask(taskId: string, input: unknown): Promise<Action
 
     const parsed = taskSchema.safeParse(input);
     if (!parsed.success) {
-      return fail("required", z.flattenError(parsed.error).fieldErrors as Record<string, string[]>);
+      return fail(
+        invalidKey(parsed.error),
+        z.flattenError(parsed.error).fieldErrors as Record<string, string[]>,
+      );
     }
     const data = parsed.data;
 

@@ -630,6 +630,7 @@
     "signInRequired": "Please sign in",
     "generic": "Something went wrong. Please try again.",
     "required": "This field is required",
+    "fieldTooLong": "This text is too long. Shorten it and try again.",
     "tooLong": "Text is too long",
     "invalidDate": "Invalid date",
     "uploadFailed": "Photo upload failed",
@@ -663,7 +664,13 @@
     "planStale": "Your garden changed, so the plan was refreshed. Check your selection and press Add again.",
     "selectionEmpty": "Select at least one task to add.",
     "selectionTooLarge": "Too many tasks selected at once. Add fewer and try again.",
-    "selectionInvalid": "The selection is not valid. Close the plan and open it again."
+    "selectionInvalid": "The selection is not valid. Close the plan and open it again.",
+    "importTooLarge": "That file is too large to be a plan export.",
+    "importInvalid": "This is not a valid plan file. Export it again from the demo.",
+    "importUnsupportedVersion": "This plan file comes from a different version. Export it again from the demo.",
+    "importTooManyTasks": "The plan has too many tasks to import at once (the limit is 100).",
+    "importChecksum": "The file was changed after it was exported, so it was not imported. Export it again from the demo.",
+    "importEmpty": "The plan file has no tasks to import."
   },
   "objectEdit": {
     "title": "Edit object",
@@ -784,6 +791,16 @@
     "adding": "Adding…",
     "added": "{count, plural, one {# task added} other {# tasks added}}",
     "alreadyAdded": "{count, plural, one {# task was already in your list} other {# tasks were already in your list}}",
-    "viewerNote": "You can view the suggestions. Only editors and owners can add them to the garden."
+    "viewerNote": "You can view the suggestions. Only editors and owners can add them to the garden.",
+    "importOpen": "Import a plan from the demo",
+    "importTitle": "Import a demo plan",
+    "importDescription": "Choose the JSON file you exported from the demo. You will see the tasks before anything is added.",
+    "importFileLabel": "Plan file (JSON)",
+    "importChecking": "Checking the file",
+    "importPreview": "{count, plural, one {# task will be added} other {# tasks will be added}}",
+    "importConfirm": "Add {count, plural, one {# task} other {# tasks}}",
+    "importAdding": "Adding…",
+    "importDone": "{count, plural, one {# task imported} other {# tasks imported}}",
+    "importTargetLabel": "Garden"
   }
 }
