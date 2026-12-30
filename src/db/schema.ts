@@ -480,6 +480,107 @@ export const progressPhotos = pgTable(
 );
 
 /* -------------------------------------------------------------------------- */
+/* Care rules (AW-53): mirror of data/care-rules/ + data/varieties.json       */
+/* Loaded by `npm run db:seed:care`; the JSON files stay the source of truth. */
+/* -------------------------------------------------------------------------- */
+
+export const careSpecies = pgTable("care_species", {
+  /** Stable species id from the rule file, e.g. "apple". */
+  id: text("id").primaryKey(),
+  nameEn: text("name_en").notNull(),
+  nameLt: text("name_lt").notNull(),
+  latin: text("latin").notNull(),
+  /** plant_catalog.name_lt when a catalogue entry exists. Not a FK: the catalog is seeded separately. */
+  catalogName: text("catalog_name"),
+});
+
+export const careVarietyGroups = pgTable(
+  "care_variety_group",
+  {
+    speciesId: text("species_id")
+      .notNull()
+      .references(() => careSpecies.id, { onDelete: "cascade" }),
+    /** Group id from the species file, e.g. "summer". */
+    groupId: text("group_id").notNull(),
+    labelEn: text("label_en").notNull(),
+    labelLt: text("label_lt").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.speciesId, t.groupId] })],
+);
+
+export const careSources = pgTable(
+  "care_source",
+  {
+    /** Deterministic hash of (url, title, retrieved), so identical sources collapse. */
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    url: text("url").notNull(),
+    retrieved: date("retrieved", { mode: "string" }).notNull(),
+  },
+  (t) => [uniqueIndex("care_source_url_title_retrieved_idx").on(t.url, t.title, t.retrieved)],
+);
+
+export const careRules = pgTable(
+  "care_rule",
+  {
+    /** Stable rule id, e.g. "apple.prune.formative". Never renamed once published. */
+    id: text("id").primaryKey(),
+    speciesId: text("species_id")
+      .notNull()
+      .references(() => careSpecies.id, { onDelete: "cascade" }),
+    taskType: taskType("task_type").notNull(),
+    /** Group ids declared for the species, or ["*"]. */
+    varietyGroups: text("variety_groups").array().notNull(),
+    ageMinYears: smallint("age_min_years"),
+    ageMaxYears: smallint("age_max_years"),
+    regions: text("regions").array().notNull(),
+    /** MM-DD, Vilnius baseline. */
+    windowFrom: text("window_from").notNull(),
+    windowTo: text("window_to").notNull(),
+    /** {freq, interval, weekdays?} or null for a one-off per season. */
+    recurrence: jsonb("recurrence").$type<{
+      freq: "daily" | "weekly" | "monthly";
+      interval: number;
+      weekdays?: number[];
+    } | null>(),
+    titleEn: text("title_en").notNull(),
+    titleLt: text("title_lt").notNull(),
+    reasonEn: text("reason_en").notNull(),
+    reasonLt: text("reason_lt").notNull(),
+    springShiftable: boolean("spring_shiftable").notNull(),
+    sourceId: text("source_id")
+      .notNull()
+      .references(() => careSources.id),
+    /** "label-notice" for spraying rules, otherwise null. */
+    safety: text("safety"),
+  },
+  (t) => [
+    index("care_rule_species_idx").on(t.speciesId),
+    index("care_rule_source_idx").on(t.sourceId),
+  ],
+);
+
+export const careVarieties = pgTable(
+  "care_variety",
+  {
+    /** Deterministic: "<species>:<normalised name>". */
+    id: text("id").primaryKey(),
+    speciesId: text("species_id").notNull(),
+    name: text("name").notNull(),
+    groupId: text("group_id").notNull(),
+    aliases: text("aliases").array().notNull(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.speciesId, t.groupId],
+      foreignColumns: [careVarietyGroups.speciesId, careVarietyGroups.groupId],
+      name: "care_variety_group_fk",
+    }).onDelete("cascade"),
+    index("care_variety_species_idx").on(t.speciesId),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
 /* Inferred types                                                             */
 /* -------------------------------------------------------------------------- */
 
@@ -498,5 +599,7 @@ export type ProgressPhoto = typeof progressPhotos.$inferSelect;
 export type MemberRole = (typeof memberRole.enumValues)[number];
 export type PlantFamily = (typeof plantFamily.enumValues)[number];
 export type TaskType = (typeof taskType.enumValues)[number];
+
+export type CareRuleRow = typeof careRules.$inferSelect;
 
 export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
