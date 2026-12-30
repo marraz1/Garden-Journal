@@ -55,6 +55,11 @@ export function validateKey(key: string): "invalidKey" | "keyChars" | "keyTooLon
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
+/** `localhost`, its IP forms, and any `*.localhost` name (all resolve to this machine). */
+function isLoopbackHost(hostname: string): boolean {
+  return LOOPBACK_HOSTS.has(hostname) || hostname.endsWith(".localhost");
+}
+
 /** True when the router would reach this app's own server (exact origin, or a loopback alias of it). */
 export function pointsAtOwnServer(router: URL, ownOrigin: string): boolean {
   if (!ownOrigin) return false;
@@ -66,9 +71,7 @@ export function pointsAtOwnServer(router: URL, ownOrigin: string): boolean {
   }
   if (router.origin === own.origin) return true;
   return (
-    LOOPBACK_HOSTS.has(own.hostname) &&
-    LOOPBACK_HOSTS.has(router.hostname) &&
-    router.port === own.port
+    isLoopbackHost(own.hostname) && isLoopbackHost(router.hostname) && router.port === own.port
   );
 }
 

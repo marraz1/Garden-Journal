@@ -225,6 +225,11 @@ describe("own server guard (D3)", () => {
     expect(pointsAtOwnServer(u("http://127.0.0.1:3000/v1"), own)).toBe(true);
     expect(pointsAtOwnServer(u("http://[::1]:3000/v1"), own)).toBe(true);
     expect(pointsAtOwnServer(u("http://127.0.0.1:11434/v1"), own)).toBe(false); // a local model
+    expect(pointsAtOwnServer(u("http://127.0.0.1:3000/v1"), "http://q1.localhost:3000")).toBe(true);
+    expect(pointsAtOwnServer(u("http://localhost:3000/v1"), "http://q1.localhost:3000")).toBe(true);
+    expect(pointsAtOwnServer(u("http://127.0.0.1:4331/v1"), "http://q1.localhost:3000")).toBe(
+      false,
+    );
     expect(pointsAtOwnServer(u("https://garden.example/v1"), ORIGIN)).toBe(true);
   });
   it("lets a local model on another port through when the app is online", () => {
