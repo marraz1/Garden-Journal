@@ -7,7 +7,7 @@
  "title": "Garden Journal — dabartiniai dizainai pagal flow",
  "launch": {
   "view": "canvas",
-  "page": "v2"
+  "page": "ai"
  },
  "pages": [
   {
@@ -17,6 +17,10 @@
   {
    "id": "v2",
    "name": "V2 — žemėlapio planas"
+  },
+  {
+   "id": "ai",
+   "name": "AI padėjėjas"
   }
  ],
  "boards": {
@@ -562,6 +566,148 @@
    "title": "V2 · Bendras objektų katalogas",
    "is_interactive": true,
    "page": "v2"
+  },
+  "ai-app-Closed.dc.html": {
+   "x": 0,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "Telefonas · Pokalbio mygtukas",
+   "page": "ai",
+   "is_interactive": true
+  },
+  "ai-app-Setup.dc.html": {
+   "x": 470,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "Telefonas · Pirmas paleidimas",
+   "page": "ai",
+   "is_interactive": true
+  },
+  "ai-app-Welcome.dc.html": {
+   "x": 940,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "Telefonas · Pokalbio pradžia",
+   "page": "ai",
+   "is_interactive": true
+  },
+  "ai-app-Working.dc.html": {
+   "x": 1410,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "Telefonas · Padėjėjas dirba",
+   "page": "ai",
+   "is_interactive": true
+  },
+  "ai-app-Plan.dc.html": {
+   "x": 1880,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "Telefonas · Patvirtinimas prieš įrašant",
+   "page": "ai",
+   "is_interactive": true
+  },
+  "ai-app-Done.dc.html": {
+   "x": 2350,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "Telefonas · Darbai įrašyti",
+   "page": "ai",
+   "is_interactive": true
+  },
+  "ai-app-Settings.dc.html": {
+   "x": 2820,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "Telefonas · Nustatymai",
+   "page": "ai",
+   "is_interactive": true
+  },
+  "ai-app-Error.dc.html": {
+   "x": 3290,
+   "y": 260,
+   "w": 390,
+   "h": 844,
+   "title": "Telefonas · Raktas nepriimtas",
+   "page": "ai",
+   "is_interactive": true
+  },
+  "ai-web-Closed.dc.html": {
+   "x": 0,
+   "y": 1624,
+   "w": 1280,
+   "h": 800,
+   "title": "Web · Mygtukas, atsakymas laukia",
+   "page": "ai",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "ai-web-Setup.dc.html": {
+   "x": 1360,
+   "y": 1624,
+   "w": 1280,
+   "h": 800,
+   "title": "Web · Pirmas paleidimas",
+   "page": "ai",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "ai-web-Welcome.dc.html": {
+   "x": 2720,
+   "y": 1624,
+   "w": 1280,
+   "h": 800,
+   "title": "Web · Pokalbio pradžia",
+   "page": "ai",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "ai-web-Working.dc.html": {
+   "x": 4080,
+   "y": 1624,
+   "w": 1280,
+   "h": 800,
+   "title": "Web · Padėjėjas dirba",
+   "page": "ai",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "ai-web-Settings.dc.html": {
+   "x": 5440,
+   "y": 1624,
+   "w": 1280,
+   "h": 800,
+   "title": "Web · Nustatymai",
+   "page": "ai",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "ai-web-Plan.dc.html": {
+   "x": 6800,
+   "y": 1624,
+   "w": 1280,
+   "h": 800,
+   "title": "Web · Išplėstas šone: patvirtinimas",
+   "page": "ai",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "ai-web-Done.dc.html": {
+   "x": 8160,
+   "y": 1624,
+   "w": 1280,
+   "h": 800,
+   "title": "Web · Išplėstas šone: darbai įrašyti",
+   "page": "ai",
+   "is_interactive": true,
+   "expand": "fill"
   }
  },
  "order": [
@@ -628,7 +774,22 @@
   "v2-plan-Desktop.dc.html",
   "v2-migrate-Banner.dc.html",
   "v2-migrate-Place.dc.html",
-  "v2-Catalog.dc.html"
+  "v2-Catalog.dc.html",
+  "ai-app-Closed.dc.html",
+  "ai-app-Setup.dc.html",
+  "ai-app-Welcome.dc.html",
+  "ai-app-Working.dc.html",
+  "ai-app-Plan.dc.html",
+  "ai-app-Done.dc.html",
+  "ai-app-Settings.dc.html",
+  "ai-app-Error.dc.html",
+  "ai-web-Closed.dc.html",
+  "ai-web-Setup.dc.html",
+  "ai-web-Welcome.dc.html",
+  "ai-web-Working.dc.html",
+  "ai-web-Settings.dc.html",
+  "ai-web-Plan.dc.html",
+  "ai-web-Done.dc.html"
  ],
  "notes": {
   "t-auth": {
@@ -867,6 +1028,38 @@
    "fill": "gray",
    "size": "m",
    "page": "v2"
+  },
+  "t-aim": {
+   "x": 0,
+   "y": 0,
+   "text": "AI padėjėjas · Telefonas",
+   "kind": "title1",
+   "maxW": 3680,
+   "page": "ai"
+  },
+  "s-aim": {
+   "x": -440,
+   "y": 260,
+   "w": 360,
+   "text": "Apvalus mygtukas virš apatinės juostos – visuose puslapiuose. Paspaudus iš apačios iškyla pokalbis.\n\n• Slepiamas, kai atidarytas kitas langas ar žymimi objektai plane.\n• „+“ lieka greitam pridėjimui, padėjėjas – atskiras.\n• Stebėtojas gali tik klausti, keisti negali.\n• Play: paspauskite mygtuką ir pereikite visą eigą.",
+   "fill": "green",
+   "page": "ai"
+  },
+  "t-aiw": {
+   "x": 0,
+   "y": 1364,
+   "text": "AI padėjėjas · Web",
+   "kind": "title1",
+   "maxW": 9440,
+   "page": "ai"
+  },
+  "s-aiw": {
+   "x": -440,
+   "y": 1624,
+   "w": 360,
+   "text": "Mažas langas dešinėje apačioje. Išplėtus prisisega šone, kad matytumėte, kas keičiasi sode.\n\n• Uždarius langą darbas tęsiasi; baigus – skaičiukas ir pranešimas.\n• Kelių darbų įrašymui visada reikia patvirtinimo.\n• Nustatymai (tiekėjas, raktas, modelis) – krumpliaratis lango viršuje.",
+   "fill": "blue",
+   "page": "ai"
   }
  },
  "designSystems": []

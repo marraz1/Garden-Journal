@@ -5,7 +5,7 @@ font-family:Geist,system-ui,sans-serif;font-size:16px;line-height:1.5;background
 .gj *,.gj *::before,.gj *::after{box-sizing:border-box}
 .gj h1,.gj h2,.gj h3,.gj p,.gj ul,.gj ol,.gj dl,.gj dd{margin:0;padding:0}
 .gj ul,.gj ol{list-style:none}
-.gj a{color:inherit;text-decoration:none}
+:where(.gj a){color:inherit;text-decoration:none}
 .i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 .i.s4{width:16px;height:16px}.i.s6{width:24px;height:24px}.i.s8{width:32px;height:32px}.i.s3{width:13px;height:13px}
 .muted{color:var(--mfg)}.prim{color:var(--primary)}.harv{color:var(--harvest)}.destr{color:var(--destr)}
