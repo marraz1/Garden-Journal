@@ -83,6 +83,8 @@ describe("public surface carries no coordinates", () => {
   // The blob token route is the one public-path file that legitimately reads
   // membership, and it does so through the guards before issuing any token.
   const EXTRA_IMPORTS: Record<string, RegExp[]> = {
+    // Static instructions and tool names for the in-app assistant; no garden data.
+    "app/api/assistant/agent/[file]/route.ts": [/^@\/lib\/assistant\/network$/],
     "app/api/blob/upload/route.ts": [
       /^@vercel\/blob\/client$/,
       /^@\/lib\/blob-upload$/,
