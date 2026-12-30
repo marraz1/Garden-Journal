@@ -1,0 +1,49 @@
+import { getAssistantGardenState } from "@/actions/assistant";
+import { listCareRulesForAssistant } from "@/actions/assistant-care-rules";
+import { CARE_SPECIES, CARE_TASK_TYPES } from "@/lib/care/schema";
+import type { ActionResult } from "@/lib/action-result";
+
+/**
+ * Browser-side handlers of the assistant's tools (AI-08, #334). The chat (AI-03) registers each with
+ * `engine.actions.register({ name, description, effect, inputSchema, execute })`, taking the
+ * description and effect from the registry in `tools.ts`.
+ *
+ * A handler gets the active garden from the app, never from the model: the model cannot pick a
+ * garden id. Every handler calls a server action that runs `requireGardenAccess`.
+ */
+export interface AssistantToolContext {
+  gardenId: string;
+  /** App locale (`lt` or `en`); anything but `en` answers in Lithuanian. */
+  locale?: string;
+}
+
+export interface AssistantToolHandler {
+  /** The bounded JSON-Schema subset the runtime accepts (`checkSchema` in actions.js). */
+  inputSchema: Record<string, unknown>;
+  execute: (
+    args: Record<string, unknown>,
+    ctx: AssistantToolContext,
+  ) => Promise<ActionResult<unknown>>;
+}
+
+/** Keys are registry tool names. A test keeps this and the registry's `implemented` flags in step. */
+export const ASSISTANT_HANDLERS: Record<string, AssistantToolHandler> = {
+  get_garden_state: {
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    execute: (_args, ctx) => getAssistantGardenState(ctx.gardenId),
+  },
+  list_care_rules: {
+    // The model supplies the filters; `listCareRulesForAssistant` validates them strictly.
+    inputSchema: {
+      type: "object",
+      properties: {
+        species: { type: "string", enum: [...CARE_SPECIES] },
+        varietyGroup: { type: "string", maxLength: 40 },
+        taskType: { type: "string", enum: [...CARE_TASK_TYPES] },
+        month: { type: "integer", minimum: 1, maximum: 12 },
+      },
+      additionalProperties: false,
+    },
+    execute: (args, ctx) => listCareRulesForAssistant(args, ctx.locale),
+  },
+};

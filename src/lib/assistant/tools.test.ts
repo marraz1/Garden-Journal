@@ -20,10 +20,12 @@ describe("assistant tool registry", () => {
     expect(ASSISTANT_TOOLS.map((t) => t.name).sort()).toEqual([...SECTION_5].sort());
   });
 
-  it("list_care_rules is implemented by AI-09; no other tool may be implemented without a story", () => {
-    const impl = implementedTools().map((t) => t.name);
-    expect(impl).toContain("list_care_rules");
-    for (const t of implementedTools()) expect(t.story, t.name).toMatch(/^AI-\d+$/);
+  it("implemented tools are exactly get_garden_state (AI-08) and list_care_rules (AI-09)", () => {
+    expect(
+      implementedTools()
+        .map((t) => t.name)
+        .sort(),
+    ).toEqual(["get_garden_state", "list_care_rules"]);
   });
 
   it("every tool names the story that builds it and has a description", () => {
@@ -60,10 +62,18 @@ describe("assistant tool registry", () => {
     });
 
     it("never offers an unimplemented tool, whatever the role", () => {
-      expect(toolsForRole("owner").every((t) => t.implemented)).toBe(true);
-      expect(toolsForRole("owner").map((t) => t.name)).toEqual(
-        implementedTools().map((t) => t.name),
-      );
+      for (const role of ["viewer", "editor", "owner"] as const) {
+        expect(toolsForRole(role).map((t) => t.name)).toEqual([
+          "get_garden_state",
+          "list_care_rules",
+        ]);
+      }
+      expect(
+        toolsForRole(
+          "owner",
+          ASSISTANT_TOOLS.map((t) => ({ ...t, implemented: false })),
+        ),
+      ).toEqual([]);
     });
   });
 });
