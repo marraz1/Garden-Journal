@@ -8,6 +8,7 @@ import { getActiveGarden } from "@/lib/gardens";
 import { requireGardenAccess } from "@/lib/guards";
 import { getDashboardData } from "@/lib/queries/dashboard";
 import { getHomeData } from "@/lib/queries/home";
+import { CarePlanSheet } from "@/components/garden/care-plan-sheet";
 import { GardenOverview } from "@/components/home/garden-overview";
 import { HarvestSoon } from "@/components/home/harvest-soon";
 import { StartPlot } from "@/components/home/start-plot";
@@ -54,6 +55,10 @@ async function DashboardGrid({ gardenId, locale }: { gardenId: string; locale: s
       />
 
       <TodayTasks tasks={home.todayTasks} today={home.today} canEdit={home.canEdit} />
+
+      <div className="col-span-2 sm:col-span-4">
+        <CarePlanSheet gardenId={gardenId} canEdit={home.canEdit} />
+      </div>
 
       <Tile href="/tasks" icon={CalendarCheck}>
         <TileTitle>{t("weekTasks")}</TileTitle>
