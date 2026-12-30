@@ -35,6 +35,9 @@
     "settings": "Nustatymai",
     "profile": "Profilis"
   },
+  "assistant": {
+    "open": "Atidaryti sodo padėjėją"
+  },
   "agentDemo": {
     "link": "Išbandykite DI demo"
   },
