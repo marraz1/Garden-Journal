@@ -13,11 +13,13 @@
 export const SETUP_STORAGE_KEY = "gj-ai-setup-v1";
 export const OTARI_PENDING_KEY = "gj-ai-otari-pending";
 export const OPENROUTER_PENDING_KEY = "gj-ai-openrouter-pending";
+export const PREFS_STORAGE_KEY = "gj-ai-prefs-v1";
 export const SETUP_CHANGED_EVENT = "gj-ai-setup-changed";
 
 /** Every browser storage name this app uses for the assistant setup. */
 export const APP_STORAGE_KEYS = [
   SETUP_STORAGE_KEY,
+  PREFS_STORAGE_KEY,
   OTARI_PENDING_KEY,
   OPENROUTER_PENDING_KEY,
 ] as const;
@@ -92,7 +94,7 @@ export function saveSetup(setup: AiSetup, store: Store | null = localStore()): b
   return true;
 }
 
-/** Used by the settings screen (AI-06); sign-out must not call it. */
+/** Removes the setup only (the key stays nowhere). Sign-out must not call it. */
 export function clearSetup(store: Store | null = localStore()): void {
   try {
     store?.removeItem(SETUP_STORAGE_KEY);
@@ -110,7 +112,7 @@ function notifySetupChanged() {
 export function subscribeSetup(listener: () => void): () => void {
   window.addEventListener(SETUP_CHANGED_EVENT, listener);
   const onStorage = (e: StorageEvent) => {
-    if (e.key === SETUP_STORAGE_KEY || e.key === null) listener();
+    if (e.key === SETUP_STORAGE_KEY || e.key === PREFS_STORAGE_KEY || e.key === null) listener();
   };
   window.addEventListener("storage", onStorage);
   return () => {
@@ -136,4 +138,80 @@ export function parseSetup(raw: string | null): AiSetup | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * "Delete key and settings" (AI-06, R2.8): removes every `gj-ai-*` name this app uses from
+ * localStorage AND sessionStorage. Iterates `APP_STORAGE_KEYS` only, so the demo's `nsweb-*`
+ * entries are never touched. Returns false when a store refused (then the key may remain).
+ */
+export function removeAllAppStorage(stores: Store[] | null = browserStores()): boolean {
+  let ok = true;
+  for (const store of stores ?? []) {
+    for (const name of APP_STORAGE_KEYS) {
+      try {
+        store.removeItem(name);
+      } catch {
+        ok = false;
+      }
+    }
+  }
+  notifySetupChanged();
+  return ok;
+}
+
+function browserStores(): Store[] {
+  const out: Store[] = [];
+  for (const get of [() => localStorage, () => sessionStorage]) {
+    try {
+      if (typeof window !== "undefined") out.push(get());
+    } catch {
+      // Blocked storage has nothing to remove.
+    }
+  }
+  return out;
+}
+
+/** The last four characters only, behind dots; shorter keys show dots alone. */
+export function maskKey(key: string): string {
+  return key.length >= 8
+    ? `\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 ${key.slice(-4)}`
+    : "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022";
+}
+
+export interface AiPrefs {
+  /** R: confirm each change the assistant proposes. On by default. */
+  askBeforeChange: boolean;
+}
+export const DEFAULT_PREFS: AiPrefs = { askBeforeChange: true };
+
+export function parsePrefs(raw: string | null): AiPrefs {
+  if (!raw) return DEFAULT_PREFS;
+  try {
+    const v = JSON.parse(raw) as { askBeforeChange?: unknown };
+    return typeof v?.askBeforeChange === "boolean"
+      ? { askBeforeChange: v.askBeforeChange }
+      : DEFAULT_PREFS;
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+export function readPrefsRaw(store: Store | null = localStore()): string | null {
+  try {
+    return store?.getItem(PREFS_STORAGE_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function savePrefs(prefs: AiPrefs, store: Store | null = localStore()): boolean {
+  if (!store) return false;
+  try {
+    store.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    return false;
+  }
+  notifySetupChanged();
+  return true;
 }

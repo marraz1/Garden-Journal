@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { SendHorizontal, Settings, SquarePen, Sprout, X } from "lucide-react";
@@ -9,6 +9,7 @@ import { tabLeavesWindow } from "@/lib/assistant-focus";
 import { assistantWindowMode } from "@/lib/assistant-window";
 import { cn } from "@/lib/utils";
 import { useAssistant } from "./assistant-provider";
+import { AssistantSettings } from "./assistant-settings";
 import { AssistantSetup } from "./assistant-setup";
 import { useAiSetup } from "./use-ai-setup";
 import { useIsDesktop, useSheetBox } from "./use-assistant-viewport";
@@ -35,6 +36,16 @@ export default function AssistantWindow() {
   const mode = assistantWindowMode(isDesktop);
   const sheetBox = useSheetBox(mode === "sheet" && open);
   const contentRef = useRef<HTMLDivElement>(null);
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  // AI-06: the settings screen replaces the chat while open; the chat stays mounted (hidden) so back returns to it unchanged.
+  const [view, setView] = useState<"chat" | "settings">("chat");
+  const showSettings = view === "settings" && setup !== null;
+  // Closing the window ends the settings visit (adjusted during render, not in an effect).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (!open) setView("chat");
+  }
   const inputRef = useRef<HTMLInputElement>(null);
   // After "Save and start" the setup form unmounts and focus would fall to the page;
   // move it to the message box (web) or the window (phone, no keyboard unasked).
@@ -123,7 +134,7 @@ export default function AssistantWindow() {
                   : t("windowNotConnected")}
               </span>
             </div>
-            {/* New chat and Settings arrive with AI-10 and AI-06; aria-disabled keeps them focusable so the reason is reachable. */}
+            {/* New chat arrives with AI-10; aria-disabled keeps it focusable so the reason is reachable. */}
             <button
               type="button"
               aria-disabled="true"
@@ -135,12 +146,13 @@ export default function AssistantWindow() {
               <SquarePen className="size-5" aria-hidden />
             </button>
             <button
+              ref={settingsButtonRef}
               type="button"
-              aria-disabled="true"
+              disabled={!setup}
               aria-label={t("windowSettings")}
-              title={t("comingSoon")}
-              aria-describedby={soonId}
-              className={cn(HEADER_BUTTON, "cursor-not-allowed opacity-60")}
+              aria-pressed={showSettings}
+              onClick={() => setView("settings")}
+              className={cn(HEADER_BUTTON, "disabled:cursor-not-allowed disabled:opacity-60")}
             >
               <Settings className="size-5" aria-hidden />
             </button>
@@ -153,8 +165,22 @@ export default function AssistantWindow() {
             </DialogPrimitive.Close>
           </header>
 
+          {showSettings && (
+            <AssistantSettings
+              setup={setup}
+              onBack={() => {
+                setView("chat");
+                // The settings screen unmounts with the focused back button; hand focus to the gear.
+                requestAnimationFrame(() => settingsButtonRef.current?.focus());
+              }}
+              onDeleted={() => {
+                setView("chat");
+                requestAnimationFrame(() => contentRef.current?.focus());
+              }}
+            />
+          )}
           {setup ? (
-            <>
+            <div className={cn("min-h-0 flex-1 flex-col", showSettings ? "hidden" : "flex")}>
               <div
                 role="log"
                 aria-label={t("messageList")}
@@ -197,7 +223,7 @@ export default function AssistantWindow() {
                   </button>
                 </form>
               </div>
-            </>
+            </div>
           ) : (
             <AssistantSetup />
           )}
