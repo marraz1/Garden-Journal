@@ -107,7 +107,7 @@ export function AssistantHint({ hasActiveGarden }: { hasActiveGarden: boolean })
       {visible && (
         <div
           data-testid="assistant-hint"
-          className="fixed right-4 bottom-[calc(var(--bottom-nav-h,4.75rem)+1rem+3.5rem+0.75rem)] z-40 flex w-[min(16rem,calc(100vw-2rem))] items-start gap-1 rounded-2xl bg-foreground py-2 pr-1 pl-4 text-background shadow-lg motion-safe:animate-in motion-safe:fade-in md:right-6 md:bottom-[calc(1.5rem+3.5rem+0.75rem)]"
+          className="fixed right-4 bottom-[calc(var(--bottom-nav-h,4.75rem)+1rem+3.5rem+0.75rem)] z-40 flex w-[min(16rem,calc(100vw-2rem))] items-start gap-1 rounded-2xl bg-foreground py-2 pr-1 pl-4 text-background shadow-lg motion-safe:animate-in motion-safe:fade-in md:right-[calc(1.5rem+var(--assistant-dock,0px))] md:bottom-[calc(1.5rem+3.5rem+0.75rem)]"
         >
           <p className="flex-1 pt-1.5 text-base">{t("hint")}</p>
           <button

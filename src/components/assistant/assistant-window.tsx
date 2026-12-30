@@ -3,7 +3,15 @@
 import { useId, useRef, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { SendHorizontal, Settings, SquarePen, Sprout, X } from "lucide-react";
+import {
+  PanelRight,
+  PictureInPicture2,
+  SendHorizontal,
+  Settings,
+  SquarePen,
+  Sprout,
+  X,
+} from "lucide-react";
 import { ASSISTANT_WINDOW_ATTR } from "@/lib/assistant-button";
 import { tabLeavesWindow } from "@/lib/assistant-focus";
 import { assistantWindowMode } from "@/lib/assistant-window";
@@ -21,15 +29,19 @@ const HEADER_BUTTON =
  * Phone (<768px): modal bottom sheet. Radix traps focus, hides the page from
  * assistive tech and blocks pointer input behind it.
  * Web (>=768px): 400x640 floating window, not modal, so the page stays usable.
+ * From 1280px it can be docked as a 420px side panel (AI-22). Docking only
+ * changes classes on this same element, so the conversation is never remounted.
  * Esc closes both; focus then goes back to the chat button (Radix has no
  * Trigger here to return it to).
  */
 export default function AssistantWindow() {
   const t = useTranslations("assistant");
-  const { open, setOpen, returnFocus, draft, setDraft } = useAssistant();
+  const { open, setOpen, returnFocus, draft, setDraft, canDock, docked, setDocked } =
+    useAssistant();
   const soonId = useId();
   const isDesktop = useIsDesktop();
-  const mode = assistantWindowMode(isDesktop);
+  const mode = assistantWindowMode(isDesktop, docked);
+  const nonModal = mode !== "sheet";
   const sheetBox = useSheetBox(mode === "sheet" && open);
   const contentRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -39,7 +51,7 @@ export default function AssistantWindow() {
     : undefined;
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={setOpen} modal={mode === "sheet"}>
+    <DialogPrimitive.Root open={open} onOpenChange={setOpen} modal={!nonModal}>
       <DialogPrimitive.Portal>
         {mode === "sheet" && (
           <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/30 duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
@@ -52,11 +64,11 @@ export default function AssistantWindow() {
           aria-describedby={undefined}
           style={sheetStyle}
           // The window is a tool next to the page on the web: a click on the page must not close it.
-          onInteractOutside={mode === "floating" ? (e) => e.preventDefault() : undefined}
+          onInteractOutside={nonModal ? (e) => e.preventDefault() : undefined}
           // Radix always loops Tab inside; on the web that would trap the keyboard in a
           // window that is meant to leave the page usable. Stop its loop at the edges.
           onKeyDownCapture={
-            mode === "floating"
+            nonModal
               ? (e) => {
                   if (
                     e.key === "Tab" &&
@@ -70,7 +82,7 @@ export default function AssistantWindow() {
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             // Web: straight into the message box. Phone: the window itself, so the keyboard does not pop up unasked.
-            (mode === "floating" ? inputRef.current : contentRef.current)?.focus();
+            (nonModal ? inputRef.current : contentRef.current)?.focus();
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
@@ -81,7 +93,9 @@ export default function AssistantWindow() {
             "duration-200 data-open:animate-in data-closed:animate-out",
             mode === "sheet"
               ? "inset-x-0 bottom-0 h-[calc(100dvh-1.5rem)] rounded-t-[25px] border-t border-border data-open:slide-in-from-bottom data-closed:slide-out-to-bottom"
-              : "right-6 bottom-24 h-[640px] max-h-[calc(100dvh-7rem)] w-[400px] max-w-[calc(100vw-3rem)] rounded-[25px] border border-border data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-closed:fade-out-0 data-closed:slide-out-to-bottom-4",
+              : mode === "docked"
+                ? "top-0 right-0 bottom-0 w-[420px] max-w-full rounded-none border-l border-border data-open:slide-in-from-right data-closed:slide-out-to-right"
+                : "right-6 bottom-24 h-[640px] max-h-[calc(100dvh-7rem)] w-[400px] max-w-[calc(100vw-3rem)] rounded-[25px] border border-border data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-closed:fade-out-0 data-closed:slide-out-to-bottom-4",
           )}
         >
           <span id={soonId} className="sr-only">
@@ -121,6 +135,24 @@ export default function AssistantWindow() {
             >
               <Settings className="size-5" aria-hidden />
             </button>
+            {canDock && (
+              // Same element in both views, so focus stays on it after toggling.
+              <button
+                type="button"
+                aria-pressed={docked}
+                aria-label={t("dock")}
+                title={t("dock")}
+                data-testid="assistant-dock-toggle"
+                onClick={() => setDocked(!docked)}
+                className={cn(HEADER_BUTTON, docked && "bg-primary-foreground/20")}
+              >
+                {docked ? (
+                  <PictureInPicture2 className="size-5" aria-hidden />
+                ) : (
+                  <PanelRight className="size-5" aria-hidden />
+                )}
+              </button>
+            )}
             <DialogPrimitive.Close
               aria-label={t("windowClose")}
               data-testid="assistant-window-close"
