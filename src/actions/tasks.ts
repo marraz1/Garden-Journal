@@ -8,6 +8,7 @@ import { tasks } from "@/db/schema";
 import { requireGardenAccess } from "@/lib/guards";
 import { objectInGarden, taskLinksInGarden } from "@/lib/object-link";
 import { taskSchema } from "@/lib/validation";
+import { CARE_SERIES_PREFIX } from "@/lib/care/series";
 import { nextDueDate, nextOccurrenceValues } from "@/lib/recurrence";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 
@@ -97,7 +98,13 @@ export async function updateTask(taskId: string, input: unknown): Promise<Action
         dueDate: data.dueDate,
         recurrence: data.recurrence ?? null,
         recurrenceEndsAt: data.recurrenceEndsAt || null,
-        seriesId: data.recurrence ? (task.seriesId ?? task.id) : null,
+        // A care-plan task keeps its `care:` key even as a one-off: that key is how
+        // the plan knows the proposal was already accepted (see lib/care/app-plan.ts).
+        seriesId: data.recurrence
+          ? (task.seriesId ?? task.id)
+          : task.seriesId?.startsWith(CARE_SERIES_PREFIX)
+            ? task.seriesId
+            : null,
       })
       .where(eq(tasks.id, taskId));
 

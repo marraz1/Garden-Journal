@@ -659,7 +659,11 @@
     "notImageGarden": "Šis sodas nenaudoja įkelto paveikslėlio.",
     "alreadyLinked": "Šis sodas jau susietas su žemėlapiu.",
     "linkInvalid": "Plano padėtis netinkama. Patikrinkite langelio dydį ir vietą.",
-    "metricOutOfRange": "Įveskite tinkamą, tikėtiną derliaus arba aukščio skaičių"
+    "metricOutOfRange": "Įveskite tinkamą, tikėtiną derliaus arba aukščio skaičių",
+    "planStale": "Jūsų sodas pasikeitė, todėl planas atnaujintas. Patikrinkite pasirinkimą ir dar kartą spauskite „Pridėti“.",
+    "selectionEmpty": "Pasirinkite bent vieną darbą, kurį norite pridėti.",
+    "selectionTooLarge": "Vienu metu pasirinkta per daug darbų. Pridėkite mažiau ir bandykite dar kartą.",
+    "selectionInvalid": "Pasirinkimas netinkamas. Uždarykite planą ir atidarykite iš naujo."
   },
   "objectEdit": {
     "title": "Redaguoti objektą",
@@ -761,5 +765,25 @@
     "linkWithPicture": "Susieti naudojant paveikslėlį",
     "imageOverlayLabel": "Senas planas paveikslėlyje",
     "linkedImage": "Planas susietas su paveikslėliu"
+  },
+  "carePlan": {
+    "open": "Pasiūlyti priežiūros planą",
+    "title": "Siūlomas priežiūros planas",
+    "description": "Šių metų darbai jūsų augalams pagal mūsų priežiūros taisykles. Pasirinkite, kuriuos pridėti į darbų sąrašą.",
+    "loading": "Ruošiamas planas",
+    "loadFailed": "Nepavyko paruošti plano. Bandykite dar kartą.",
+    "retry": "Bandyti dar kartą",
+    "emptyNoPlants": "Nė vienam jūsų augalui dar nėra priežiūros taisyklių. Pridėkite augalų, pavyzdžiui, obelį, pomidorus ar braškes, į lysvę ar planą ir pasiūlykite dar kartą.",
+    "emptyDormant": "Šiuo metu planuoti nėra ko: visi jūsų augalų priežiūros langai šiais metais jau praėjo arba darbai jau yra sąraše. Pasiūlymai sugrįš prasidėjus kitam sezonui.",
+    "dueFrom": "Nuo {date}",
+    "until": "iki {date}",
+    "source": "Šaltinis: {title}",
+    "sourceOpen": "Atidaryti šaltinį (naujame skirtuke)",
+    "selectTask": "Pasirinkti: {title}",
+    "addSelected": "Pridėti pasirinktus ({count})",
+    "adding": "Pridedama…",
+    "added": "{count, plural, one {Pridėtas # darbas} few {Pridėti # darbai} other {Pridėta # darbų}}",
+    "alreadyAdded": "{count, plural, one {# darbas jau buvo sąraše} few {# darbai jau buvo sąraše} other {# darbų jau buvo sąraše}}",
+    "viewerNote": "Pasiūlymus galite peržiūrėti. Į sodą juos gali pridėti tik redaktoriai ir savininkai."
   }
 }

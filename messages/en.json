@@ -659,7 +659,11 @@
     "notImageGarden": "This garden does not use an uploaded image.",
     "alreadyLinked": "This garden is already on the map.",
     "linkInvalid": "The plan placement is not valid. Check the cell size and position.",
-    "metricOutOfRange": "Enter a valid, realistic number for harvest or height"
+    "metricOutOfRange": "Enter a valid, realistic number for harvest or height",
+    "planStale": "Your garden changed, so the plan was refreshed. Check your selection and press Add again.",
+    "selectionEmpty": "Select at least one task to add.",
+    "selectionTooLarge": "Too many tasks selected at once. Add fewer and try again.",
+    "selectionInvalid": "The selection is not valid. Close the plan and open it again."
   },
   "objectEdit": {
     "title": "Edit object",
@@ -761,5 +765,25 @@
     "linkWithPicture": "Link using a picture",
     "imageOverlayLabel": "Old plan on the picture",
     "linkedImage": "Plan linked to the picture"
+  },
+  "carePlan": {
+    "open": "Suggest a care plan",
+    "title": "Suggested care plan",
+    "description": "Tasks for your plants this year, from our care rules. Pick the ones to add to your task list.",
+    "loading": "Preparing your plan",
+    "loadFailed": "The plan could not be prepared. Try again.",
+    "retry": "Try again",
+    "emptyNoPlants": "None of your plants have care rules yet. Add plants such as apple, tomato or strawberry to a bed or the plan, then suggest again.",
+    "emptyDormant": "Nothing to plan right now: every care window for your plants this year has passed or is already in your tasks. Suggestions return when the next season starts.",
+    "dueFrom": "From {date}",
+    "until": "until {date}",
+    "source": "Source: {title}",
+    "sourceOpen": "Open source (new tab)",
+    "selectTask": "Select: {title}",
+    "addSelected": "Add selected ({count})",
+    "adding": "Adding…",
+    "added": "{count, plural, one {# task added} other {# tasks added}}",
+    "alreadyAdded": "{count, plural, one {# task was already in your list} other {# tasks were already in your list}}",
+    "viewerNote": "You can view the suggestions. Only editors and owners can add them to the garden."
   }
 }
