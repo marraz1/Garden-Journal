@@ -1,0 +1,834 @@
+{
+  "2026-02-10|none|0": {
+    "planVersion": "pv1-070cf0a9607483",
+    "proposed": 81,
+    "skipped": 39,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-03f440a4e483cf",
+    "firstIds": [
+      "black-currant.inspect.big-bud@plant-black-currant@2026-02-20",
+      "apple.prune.dormant@plant-apple-auksis@2026-03-01",
+      "apple.prune.dormant@plant-apple-melba@2026-03-01"
+    ]
+  },
+  "2026-02-10|none|7": {
+    "planVersion": "pv1-0a5fcb1e478c82",
+    "proposed": 81,
+    "skipped": 39,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-1f12a7d456b9d0",
+    "firstIds": [
+      "black-currant.inspect.big-bud@plant-black-currant@2026-02-27",
+      "apple.prune.dormant@plant-apple-auksis@2026-03-08",
+      "apple.prune.dormant@plant-apple-melba@2026-03-08"
+    ]
+  },
+  "2026-02-10|empty|0": {
+    "planVersion": "pv1-070cf0a9607483",
+    "proposed": 81,
+    "skipped": 39,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-03f440a4e483cf",
+    "firstIds": [
+      "black-currant.inspect.big-bud@plant-black-currant@2026-02-20",
+      "apple.prune.dormant@plant-apple-auksis@2026-03-01",
+      "apple.prune.dormant@plant-apple-melba@2026-03-01"
+    ]
+  },
+  "2026-02-10|empty|7": {
+    "planVersion": "pv1-0a5fcb1e478c82",
+    "proposed": 81,
+    "skipped": 39,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-1f12a7d456b9d0",
+    "firstIds": [
+      "black-currant.inspect.big-bud@plant-black-currant@2026-02-27",
+      "apple.prune.dormant@plant-apple-auksis@2026-03-08",
+      "apple.prune.dormant@plant-apple-melba@2026-03-08"
+    ]
+  },
+  "2026-02-10|filtered|0": {
+    "planVersion": "pv1-14dda44b6be659",
+    "proposed": 11,
+    "skipped": 7,
+    "warnings": [],
+    "fingerprint": "pv1-0cd58bc7f0cbce",
+    "firstIds": [
+      "apple.prune.dormant@plant-apple-auksis@2026-03-01",
+      "apple.prune.dormant@plant-apple-melba@2026-03-01",
+      "apple.fertilize.spring@plant-apple-auksis@2026-03-15"
+    ]
+  },
+  "2026-02-10|filtered|7": {
+    "planVersion": "pv1-152103b6066740",
+    "proposed": 11,
+    "skipped": 7,
+    "warnings": [],
+    "fingerprint": "pv1-00c3d066be4ee7",
+    "firstIds": [
+      "apple.prune.dormant@plant-apple-auksis@2026-03-08",
+      "apple.prune.dormant@plant-apple-melba@2026-03-08",
+      "apple.fertilize.spring@plant-apple-auksis@2026-03-22"
+    ]
+  },
+  "2026-02-10|inYear|0": {
+    "planVersion": "pv1-163da5340930e1",
+    "proposed": 77,
+    "skipped": 39,
+    "warnings": [
+      "scope-excluded: 3 task(s) after 2026-08-31",
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-086bb3b6710873",
+    "firstIds": [
+      "apple.fertilize.spring@plant-apple-auksis@2026-04-01",
+      "apple.prune.dormant@plant-apple-auksis@2026-04-01",
+      "apple.spray.pre-bud-swell@plant-apple-auksis@2026-04-01"
+    ]
+  },
+  "2026-02-10|inYear|7": {
+    "planVersion": "pv1-06e70f72eeea3f",
+    "proposed": 78,
+    "skipped": 39,
+    "warnings": [
+      "scope-excluded: 3 task(s) after 2026-08-31",
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-11fe00f4379cd1",
+    "firstIds": [
+      "apple.fertilize.spring@plant-apple-auksis@2026-04-01",
+      "apple.prune.dormant@plant-apple-auksis@2026-04-01",
+      "apple.spray.pre-bud-swell@plant-apple-auksis@2026-04-01"
+    ]
+  },
+  "2026-02-10|toYearEnd|0": {
+    "planVersion": "pv1-06846e575acbd4",
+    "proposed": 81,
+    "skipped": 39,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-10b11c1e8734d9",
+    "firstIds": [
+      "black-currant.inspect.big-bud@plant-black-currant@2026-02-20",
+      "apple.prune.dormant@plant-apple-auksis@2026-03-01",
+      "apple.prune.dormant@plant-apple-melba@2026-03-01"
+    ]
+  },
+  "2026-02-10|toYearEnd|7": {
+    "planVersion": "pv1-1d5fea60513cf5",
+    "proposed": 81,
+    "skipped": 39,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-05d2981076ea4c",
+    "firstIds": [
+      "black-currant.inspect.big-bud@plant-black-currant@2026-02-27",
+      "apple.prune.dormant@plant-apple-auksis@2026-03-08",
+      "apple.prune.dormant@plant-apple-melba@2026-03-08"
+    ]
+  },
+  "2026-06-10|none|0": {
+    "planVersion": "pv1-0851c8c41b7c95",
+    "proposed": 45,
+    "skipped": 75,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-118609e8fc5672",
+    "firstIds": [
+      "apple.spray.post-bloom@plant-apple-auksis@2026-06-10",
+      "apple.spray.post-bloom@plant-apple-lobo@2026-06-10",
+      "apple.spray.post-bloom@plant-apple-melba@2026-06-10"
+    ]
+  },
+  "2026-06-10|none|7": {
+    "planVersion": "pv1-00fdd90b332753",
+    "proposed": 47,
+    "skipped": 73,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-0bfa767579e9f1",
+    "firstIds": [
+      "apple.spray.post-bloom@plant-apple-auksis@2026-06-10",
+      "apple.spray.post-bloom@plant-apple-lobo@2026-06-10",
+      "apple.spray.post-bloom@plant-apple-melba@2026-06-10"
+    ]
+  },
+  "2026-06-10|empty|0": {
+    "planVersion": "pv1-0851c8c41b7c95",
+    "proposed": 45,
+    "skipped": 75,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-118609e8fc5672",
+    "firstIds": [
+      "apple.spray.post-bloom@plant-apple-auksis@2026-06-10",
+      "apple.spray.post-bloom@plant-apple-lobo@2026-06-10",
+      "apple.spray.post-bloom@plant-apple-melba@2026-06-10"
+    ]
+  },
+  "2026-06-10|empty|7": {
+    "planVersion": "pv1-00fdd90b332753",
+    "proposed": 47,
+    "skipped": 73,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-0bfa767579e9f1",
+    "firstIds": [
+      "apple.spray.post-bloom@plant-apple-auksis@2026-06-10",
+      "apple.spray.post-bloom@plant-apple-lobo@2026-06-10",
+      "apple.spray.post-bloom@plant-apple-melba@2026-06-10"
+    ]
+  },
+  "2026-06-10|filtered|0": {
+    "planVersion": "pv1-0ad9d042e74134",
+    "proposed": 4,
+    "skipped": 14,
+    "warnings": [],
+    "fingerprint": "pv1-14f1ebabc35681",
+    "firstIds": [
+      "tomato.pinch.sideshoots@plant-tomato@2026-06-15",
+      "tomato.fertilize.fruiting@plant-tomato@2026-07-01",
+      "apple.prune.summer@plant-apple-auksis@2026-08-01"
+    ]
+  },
+  "2026-06-10|filtered|7": {
+    "planVersion": "pv1-126d92cb841288",
+    "proposed": 4,
+    "skipped": 14,
+    "warnings": [],
+    "fingerprint": "pv1-0a2e8ddaa63de9",
+    "firstIds": [
+      "tomato.pinch.sideshoots@plant-tomato@2026-06-15",
+      "tomato.fertilize.fruiting@plant-tomato@2026-07-01",
+      "apple.prune.summer@plant-apple-auksis@2026-08-01"
+    ]
+  },
+  "2026-06-10|inYear|0": {
+    "planVersion": "pv1-04bf6f55d069e9",
+    "proposed": 42,
+    "skipped": 75,
+    "warnings": [
+      "scope-excluded: 3 task(s) after 2026-08-31",
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-114d610ed097b2",
+    "firstIds": [
+      "apple.spray.post-bloom@plant-apple-auksis@2026-06-10",
+      "apple.spray.post-bloom@plant-apple-lobo@2026-06-10",
+      "apple.spray.post-bloom@plant-apple-melba@2026-06-10"
+    ]
+  },
+  "2026-06-10|inYear|7": {
+    "planVersion": "pv1-0342fc09c5171e",
+    "proposed": 44,
+    "skipped": 73,
+    "warnings": [
+      "scope-excluded: 3 task(s) after 2026-08-31",
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-02b65b5a8a42c3",
+    "firstIds": [
+      "apple.spray.post-bloom@plant-apple-auksis@2026-06-10",
+      "apple.spray.post-bloom@plant-apple-lobo@2026-06-10",
+      "apple.spray.post-bloom@plant-apple-melba@2026-06-10"
+    ]
+  },
+  "2026-06-10|toYearEnd|0": {
+    "planVersion": "pv1-1e73b45488e23c",
+    "proposed": 45,
+    "skipped": 75,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-0fe9a65ea4bda2",
+    "firstIds": [
+      "apple.spray.post-bloom@plant-apple-auksis@2026-06-10",
+      "apple.spray.post-bloom@plant-apple-lobo@2026-06-10",
+      "apple.spray.post-bloom@plant-apple-melba@2026-06-10"
+    ]
+  },
+  "2026-06-10|toYearEnd|7": {
+    "planVersion": "pv1-09bda5ca0b30bc",
+    "proposed": 47,
+    "skipped": 73,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-055f64ad6c653f",
+    "firstIds": [
+      "apple.spray.post-bloom@plant-apple-auksis@2026-06-10",
+      "apple.spray.post-bloom@plant-apple-lobo@2026-06-10",
+      "apple.spray.post-bloom@plant-apple-melba@2026-06-10"
+    ]
+  },
+  "2026-09-20|none|0": {
+    "planVersion": "pv1-0a4a0f90bda517",
+    "proposed": 7,
+    "skipped": 113,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-1ead070ce37fa0",
+    "firstIds": [
+      "apple.harvest.autumn@plant-apple-auksis@2026-09-20",
+      "pear.harvest.autumn@plant-pear-conference@2026-09-20",
+      "plum.harvest.main@plant-plum@2026-09-20"
+    ]
+  },
+  "2026-09-20|none|7": {
+    "planVersion": "pv1-01c7a7b62b6a9d",
+    "proposed": 7,
+    "skipped": 113,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-074e0f1a5ead7f",
+    "firstIds": [
+      "apple.harvest.autumn@plant-apple-auksis@2026-09-20",
+      "pear.harvest.autumn@plant-pear-conference@2026-09-20",
+      "plum.harvest.main@plant-plum@2026-09-20"
+    ]
+  },
+  "2026-09-20|empty|0": {
+    "planVersion": "pv1-0a4a0f90bda517",
+    "proposed": 7,
+    "skipped": 113,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-1ead070ce37fa0",
+    "firstIds": [
+      "apple.harvest.autumn@plant-apple-auksis@2026-09-20",
+      "pear.harvest.autumn@plant-pear-conference@2026-09-20",
+      "plum.harvest.main@plant-plum@2026-09-20"
+    ]
+  },
+  "2026-09-20|empty|7": {
+    "planVersion": "pv1-01c7a7b62b6a9d",
+    "proposed": 7,
+    "skipped": 113,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-074e0f1a5ead7f",
+    "firstIds": [
+      "apple.harvest.autumn@plant-apple-auksis@2026-09-20",
+      "pear.harvest.autumn@plant-pear-conference@2026-09-20",
+      "plum.harvest.main@plant-plum@2026-09-20"
+    ]
+  },
+  "2026-09-20|filtered|0": {
+    "planVersion": "pv1-00764e8727d5ed",
+    "proposed": 0,
+    "skipped": 18,
+    "warnings": [],
+    "fingerprint": "pv1-0071703bb56048",
+    "firstIds": []
+  },
+  "2026-09-20|filtered|7": {
+    "planVersion": "pv1-0616a478422897",
+    "proposed": 0,
+    "skipped": 18,
+    "warnings": [],
+    "fingerprint": "pv1-002093947e02fd",
+    "firstIds": []
+  },
+  "2026-09-20|inYear|0": {
+    "planVersion": "pv1-164fe4077f4b26",
+    "proposed": 0,
+    "skipped": 113,
+    "warnings": [
+      "scope-excluded: 7 task(s) after 2026-08-31",
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-05e7c95b974d01",
+    "firstIds": []
+  },
+  "2026-09-20|inYear|7": {
+    "planVersion": "pv1-13872daef99619",
+    "proposed": 0,
+    "skipped": 113,
+    "warnings": [
+      "scope-excluded: 7 task(s) after 2026-08-31",
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-168437b18e9723",
+    "firstIds": []
+  },
+  "2026-09-20|toYearEnd|0": {
+    "planVersion": "pv1-02db34a4d7b01a",
+    "proposed": 7,
+    "skipped": 113,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-1f83b7637b73d9",
+    "firstIds": [
+      "apple.harvest.autumn@plant-apple-auksis@2026-09-20",
+      "pear.harvest.autumn@plant-pear-conference@2026-09-20",
+      "plum.harvest.main@plant-plum@2026-09-20"
+    ]
+  },
+  "2026-09-20|toYearEnd|7": {
+    "planVersion": "pv1-0b3800241b8f99",
+    "proposed": 7,
+    "skipped": 113,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-07f348bc2c3488",
+    "firstIds": [
+      "apple.harvest.autumn@plant-apple-auksis@2026-09-20",
+      "pear.harvest.autumn@plant-pear-conference@2026-09-20",
+      "plum.harvest.main@plant-plum@2026-09-20"
+    ]
+  },
+  "2026-12-30|none|0": {
+    "planVersion": "pv1-1ed3b1dec79810",
+    "proposed": 0,
+    "skipped": 120,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-1bb35d446ad09a",
+    "firstIds": []
+  },
+  "2026-12-30|none|7": {
+    "planVersion": "pv1-132904083fd0de",
+    "proposed": 0,
+    "skipped": 120,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-0cb0a7d21d772b",
+    "firstIds": []
+  },
+  "2026-12-30|empty|0": {
+    "planVersion": "pv1-1ed3b1dec79810",
+    "proposed": 0,
+    "skipped": 120,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-1bb35d446ad09a",
+    "firstIds": []
+  },
+  "2026-12-30|empty|7": {
+    "planVersion": "pv1-132904083fd0de",
+    "proposed": 0,
+    "skipped": 120,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-0cb0a7d21d772b",
+    "firstIds": []
+  },
+  "2026-12-30|filtered|0": {
+    "planVersion": "pv1-0430489a048f95",
+    "proposed": 0,
+    "skipped": 18,
+    "warnings": [],
+    "fingerprint": "pv1-0f17efc2c576fe",
+    "firstIds": []
+  },
+  "2026-12-30|filtered|7": {
+    "planVersion": "pv1-1541f4afcceb4a",
+    "proposed": 0,
+    "skipped": 18,
+    "warnings": [],
+    "fingerprint": "pv1-09f8fdd45e24bc",
+    "firstIds": []
+  },
+  "2026-12-30|inYear|0": {
+    "planVersion": "pv1-1afeaee6bb336b",
+    "proposed": 0,
+    "skipped": 120,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-09246435f3d98d",
+    "firstIds": []
+  },
+  "2026-12-30|inYear|7": {
+    "planVersion": "pv1-02d186ac14d323",
+    "proposed": 0,
+    "skipped": 120,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-14f93b49a9b594",
+    "firstIds": []
+  },
+  "2026-12-30|toYearEnd|0": {
+    "planVersion": "pv1-143cfdf79bd9f1",
+    "proposed": 0,
+    "skipped": 120,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-1be93b72b950ca",
+    "firstIds": []
+  },
+  "2026-12-30|toYearEnd|7": {
+    "planVersion": "pv1-1195d0a978e470",
+    "proposed": 0,
+    "skipped": 120,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-193bf812733fdf",
+    "firstIds": []
+  },
+  "2028-02-29|none|0": {
+    "planVersion": "pv1-1656ab0eb53adb",
+    "proposed": 81,
+    "skipped": 39,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-1b0c6fcefeb832",
+    "firstIds": [
+      "black-currant.inspect.big-bud@plant-black-currant@2028-02-29",
+      "apple.prune.dormant@plant-apple-auksis@2028-03-01",
+      "apple.prune.dormant@plant-apple-melba@2028-03-01"
+    ]
+  },
+  "2028-02-29|none|7": {
+    "planVersion": "pv1-09b345c7d062ec",
+    "proposed": 81,
+    "skipped": 39,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-1645a451a8137f",
+    "firstIds": [
+      "black-currant.inspect.big-bud@plant-black-currant@2028-02-29",
+      "apple.prune.dormant@plant-apple-auksis@2028-03-08",
+      "apple.prune.dormant@plant-apple-melba@2028-03-08"
+    ]
+  },
+  "2028-02-29|empty|0": {
+    "planVersion": "pv1-1656ab0eb53adb",
+    "proposed": 81,
+    "skipped": 39,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-1b0c6fcefeb832",
+    "firstIds": [
+      "black-currant.inspect.big-bud@plant-black-currant@2028-02-29",
+      "apple.prune.dormant@plant-apple-auksis@2028-03-01",
+      "apple.prune.dormant@plant-apple-melba@2028-03-01"
+    ]
+  },
+  "2028-02-29|empty|7": {
+    "planVersion": "pv1-09b345c7d062ec",
+    "proposed": 81,
+    "skipped": 39,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-1645a451a8137f",
+    "firstIds": [
+      "black-currant.inspect.big-bud@plant-black-currant@2028-02-29",
+      "apple.prune.dormant@plant-apple-auksis@2028-03-08",
+      "apple.prune.dormant@plant-apple-melba@2028-03-08"
+    ]
+  },
+  "2028-02-29|filtered|0": {
+    "planVersion": "pv1-00e7b868e2fa6e",
+    "proposed": 11,
+    "skipped": 7,
+    "warnings": [],
+    "fingerprint": "pv1-1e751ca357a2fd",
+    "firstIds": [
+      "apple.prune.dormant@plant-apple-auksis@2028-03-01",
+      "apple.prune.dormant@plant-apple-melba@2028-03-01",
+      "apple.fertilize.spring@plant-apple-auksis@2028-03-15"
+    ]
+  },
+  "2028-02-29|filtered|7": {
+    "planVersion": "pv1-0a1a52f7f6a606",
+    "proposed": 11,
+    "skipped": 7,
+    "warnings": [],
+    "fingerprint": "pv1-0ebdeb6d1c5eba",
+    "firstIds": [
+      "apple.prune.dormant@plant-apple-auksis@2028-03-08",
+      "apple.prune.dormant@plant-apple-melba@2028-03-08",
+      "apple.fertilize.spring@plant-apple-auksis@2028-03-22"
+    ]
+  },
+  "2028-02-29|inYear|0": {
+    "planVersion": "pv1-11e1503a1a3fee",
+    "proposed": 77,
+    "skipped": 39,
+    "warnings": [
+      "scope-excluded: 3 task(s) after 2028-08-31",
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-0045f704d612d1",
+    "firstIds": [
+      "apple.fertilize.spring@plant-apple-auksis@2028-04-01",
+      "apple.prune.dormant@plant-apple-auksis@2028-04-01",
+      "apple.spray.pre-bud-swell@plant-apple-auksis@2028-04-01"
+    ]
+  },
+  "2028-02-29|inYear|7": {
+    "planVersion": "pv1-08e470650238b7",
+    "proposed": 78,
+    "skipped": 39,
+    "warnings": [
+      "scope-excluded: 3 task(s) after 2028-08-31",
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-0b3d4195b3bcf0",
+    "firstIds": [
+      "apple.fertilize.spring@plant-apple-auksis@2028-04-01",
+      "apple.prune.dormant@plant-apple-auksis@2028-04-01",
+      "apple.spray.pre-bud-swell@plant-apple-auksis@2028-04-01"
+    ]
+  },
+  "2028-02-29|toYearEnd|0": {
+    "planVersion": "pv1-0eca30bbfdb356",
+    "proposed": 81,
+    "skipped": 39,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-01ece7d1a48a09",
+    "firstIds": [
+      "black-currant.inspect.big-bud@plant-black-currant@2028-02-29",
+      "apple.prune.dormant@plant-apple-auksis@2028-03-01",
+      "apple.prune.dormant@plant-apple-melba@2028-03-01"
+    ]
+  },
+  "2028-02-29|toYearEnd|7": {
+    "planVersion": "pv1-12b73f89b0d94a",
+    "proposed": 81,
+    "skipped": 39,
+    "warnings": [
+      "variety-unmapped: black-currant variety \"Ben Lomond\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cherry variety \"Vladimirskaja\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: cucumber variety \"Delikatess\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: gooseberry variety \"Hinnonmaki Red\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: plum variety \"Ontario\" is not mapped to a variety group; only rules for all varieties apply",
+      "variety-unmapped: red-currant variety \"Jonkheer van Tets\" is not mapped to a variety group; only rules for all varieties apply"
+    ],
+    "fingerprint": "pv1-14f08c2198fe71",
+    "firstIds": [
+      "black-currant.inspect.big-bud@plant-black-currant@2028-02-29",
+      "apple.prune.dormant@plant-apple-auksis@2028-03-08",
+      "apple.prune.dormant@plant-apple-melba@2028-03-08"
+    ]
+  }
+}
