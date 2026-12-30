@@ -253,15 +253,53 @@ test("replies the assistant adds to the chat are copied into the persistent log,
 
 // ---------------------------------------------------------------- page and stylesheet rules
 
-test("when the runtime's own list is already a log, replies are not copied (no double announcement)", async () => {
-  setBody('<div id="ns-msgs" role="log"></div><div id="assistant-live" role="log"></div>');
+test("real runtime markup: a reply is announced once; receipts, private notes, status and the visitor's text never", async () => {
+  // Shapes copied from public/agent/runtime/ui.js: addBubble (div.ns-msg), runUserTurn (receipt text,
+  // reply rendered as markdown children), renderPrivateNote, turn status with a spinner.
+  setBody('<div id="ns-msgs"></div><div id="assistant-live" role="log"></div>');
+  const messages = document.querySelector("#ns-msgs");
+  assert.equal(messages.closest("[role=log],[aria-live]"), null, "the runtime's list is not live");
   AssistantMount.announceReplies();
-  const node = document.createElement("div");
-  node.className = "ns-msg bot";
-  node.textContent = "Hello";
-  document.querySelector("#ns-msgs").append(node);
+  const bubble = (cls) => {
+    const el = document.createElement("div");
+    el.className = `ns-msg ${cls}`;
+    messages.append(el);
+    return el;
+  };
+  bubble("user").textContent = "Mark the tomatoes done";
+  const status = bubble("bot ns-turn-status");
+  status.innerHTML =
+    '<span class="ns-turn-status-spinner"></span><span class="ns-turn-status-text">Working</span>';
+  status.querySelector(".ns-turn-status-text").textContent = "Thinking...";
+  // Receipt: empty bubble, text set right after (ui.js:647-648).
+  bubble("bot").textContent =
+    'website_complete_task: ok\n{\n  "ok": true,\n  "next": "2027-01-22"\n}';
+  // Reply: bubble made empty, then filled with rendered markdown.
+  const reply = bubble("bot");
+  const para = document.createElement("p");
+  para.textContent = "Done. Next watering is on 22 January.";
+  reply.append(para);
+  // Private note: empty bubble, class added, heading and lines appended.
+  const note = bubble("bot");
+  note.classList.add("ns-private-note");
+  const heading = document.createElement("strong");
+  heading.textContent = "Private to you. The assistant can't see this.";
+  const line = document.createElement("div");
+  line.append(
+    "Booking code: ",
+    Object.assign(document.createElement("span"), { textContent: "X1" }),
+  );
+  note.append(heading, line);
+  // Later changes inside existing bubbles (spinner text, scrolling) are not new replies.
+  status.querySelector(".ns-turn-status-text").textContent = "Almost there...";
   await tick();
-  assert.equal(document.querySelectorAll("#assistant-live p").length, 0);
+  const lines = [...document.querySelectorAll("#assistant-live p")].map((p) => p.textContent);
+  assert.deepEqual(lines, ["Done. Next watering is on 22 January."]);
+  assert.doesNotMatch(document.querySelector("#assistant-live").textContent, /ok|X1|tomatoes/);
+});
+
+test("the settings code never turns the runtime's chat list into a log (it would read receipts)", () => {
+  assert.doesNotMatch(read("agent/src/llm-settings.js"), /setAttribute\(\s*"role",\s*"log"/);
 });
 
 test("the page has one status region per area, a reply log and an alert for notices", () => {
