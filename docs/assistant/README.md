@@ -34,7 +34,7 @@ test's allow list (`src/lib/public-surface.test.ts`) with exactly one import.
 
 | Tool | Gate | Effect | Story | Implemented |
 | --- | --- | --- | --- | --- |
-| `get_garden_state` | viewer | read | AI-08 | no |
+| `get_garden_state` | viewer | read | AI-08 | yes |
 | `list_care_rules` | viewer | read | AI-09 | no |
 | `preview_care_plan` | viewer | read | AI-19 | no |
 | `apply_care_plan` | editor | irreversible | AI-20 | no |
@@ -46,6 +46,16 @@ test's allow list (`src/lib/public-surface.test.ts`) with exactly one import.
 
 Until a row is implemented the network lists no tool and the instructions tell the model it has none.
 Saving tools use effect `irreversible` because only that effect makes the engine ask the user to confirm.
+
+## `get_garden_state` (AI-08, #334)
+
+- Server action `getAssistantGardenState(gardenId)` in `src/actions/assistant.ts`: `requireGardenAccess(gardenId, "view")`, a non-member gets `notFound`.
+- Handler in `src/lib/assistant/handlers.ts` (`ASSISTANT_HANDLERS`). It takes no arguments: the app passes the active garden, the model cannot choose one. The chat (AI-03) registers it with `engine.actions.register`.
+- Result: `today` (Europe/Vilnius, `yyyy-MM-dd`), `garden {id, name}`, `objects`, `beds`, `plants`, open `tasks` (overdue first, each with `overdue`), all with ids, plus `notice`, `truncated` and `omitted {objects, beds, plants, tasks}`.
+- Never in the result: email, members, address or location text, coordinates, geometry, photo links, user ids. Queries name their columns, and `trimGardenState` (`garden-state.ts`) copies only known fields.
+- Size: list limits (80 objects, 60 beds, 150 plants, 60 non-overdue tasks, 200 overdue tasks as a safety ceiling), texts cut to 80/120/200 characters, and a 40,000-byte budget for the whole result (the runtime caps a result at 64 KB). Under byte pressure the cut order is non-overdue tasks, plants, objects, beds, then overdue tasks last. Overdue tasks are never cut in favour of other lists; only the safety ceiling or the byte budget, in extreme gardens, can drop one, and `omitted.tasks` says so.
+- Texts typed by members are data (R7.4): the result carries `notice`, the instructions say the same, and texts are flattened to one line.
+- Works for V1 gardens (beds, no objects) and V2 gardens.
 
 ## How to add a tool
 

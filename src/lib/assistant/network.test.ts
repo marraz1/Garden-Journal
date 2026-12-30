@@ -40,11 +40,27 @@ describe("app agent network", () => {
     }
   });
 
-  it("lists no tool while none is implemented", () => {
+  it("lists exactly the implemented tools (today: get_garden_state)", () => {
     const w = wiring(ASSISTANT_TOOLS);
-    expect(w.manifestTools).toEqual([]);
-    expect(w.toolbox).toEqual([]);
-    expect(w.agentTools).toEqual([]);
+    expect(w.manifestTools).toEqual(["get_garden_state"]);
+    expect(w.toolbox).toEqual(["website_get_garden_state"]);
+    expect(w.agentTools).toEqual(["website_get_garden_state"]);
+  });
+
+  it("flipping the flag moves a tool into manifest, toolbox, agent tools and instructions", () => {
+    const off = ASSISTANT_TOOLS.map((t) => ({ ...t, implemented: false }));
+    const before = wiring(off);
+    expect(before.manifestTools).toEqual([]);
+    expect(before.toolbox).toEqual([]);
+    expect(before.agentTools).toEqual([]);
+    expect(before.front.instructions).not.toMatch(/website_get_garden_state/);
+
+    const on = off.map((t) => (t.name === "get_garden_state" ? { ...t, implemented: true } : t));
+    const after = wiring(on);
+    expect(after.manifestTools).toEqual(["get_garden_state"]);
+    expect(after.toolbox).toEqual(["website_get_garden_state"]);
+    expect(after.agentTools).toEqual(["website_get_garden_state"]);
+    expect(after.front.instructions).toMatch(/website_get_garden_state/);
   });
 
   it("omits unimplemented tools but wires implemented ones in all three places", () => {

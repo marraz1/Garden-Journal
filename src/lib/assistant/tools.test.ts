@@ -20,8 +20,8 @@ describe("assistant tool registry", () => {
     expect(ASSISTANT_TOOLS.map((t) => t.name).sort()).toEqual([...SECTION_5].sort());
   });
 
-  it("implemented tools are none yet (later stories flip the flag with a handler)", () => {
-    expect(implementedTools()).toEqual([]);
+  it("implemented tools are the ones whose story has shipped (AI-08: get_garden_state)", () => {
+    expect(implementedTools().map((t) => t.name)).toEqual(["get_garden_state"]);
   });
 
   it("every tool names the story that builds it and has a description", () => {
@@ -58,7 +58,15 @@ describe("assistant tool registry", () => {
     });
 
     it("never offers an unimplemented tool, whatever the role", () => {
-      expect(toolsForRole("owner")).toEqual([]);
+      for (const role of ["viewer", "editor", "owner"] as const) {
+        expect(toolsForRole(role).map((t) => t.name)).toEqual(["get_garden_state"]);
+      }
+      expect(
+        toolsForRole(
+          "owner",
+          ASSISTANT_TOOLS.map((t) => ({ ...t, implemented: false })),
+        ),
+      ).toEqual([]);
     });
   });
 });
