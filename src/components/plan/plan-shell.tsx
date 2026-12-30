@@ -118,7 +118,7 @@ export function PlanShell({
       <PlanModeContext.Provider value={modeState}>
         <div
           data-testid="plan-shell"
-          className="group/plan fixed inset-x-0 top-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 overscroll-none bg-muted md:bottom-0 md:left-60"
+          className="group/plan fixed inset-x-0 top-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 overscroll-none bg-muted md:right-[var(--assistant-dock,0px)] md:bottom-0 md:left-60"
         >
           {/* The plan has no visible page title; this keeps the heading outline rooted. */}
           <h1 className="sr-only">{tNav("plan")}</h1>

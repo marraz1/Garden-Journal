@@ -8,10 +8,60 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type RefObject,
 } from "react";
 import { restoreFocus } from "@/lib/assistant-focus";
 import type { ConversationController } from "@/lib/assistant/conversation";
+import {
+  ASSISTANT_DOCK_QUERY,
+  ASSISTANT_DOCK_STORAGE_KEY,
+  effectiveDocked,
+  parseDockPreference,
+  type AssistantDockPreference,
+} from "@/lib/assistant-dock";
+
+function subscribeDockQuery(onChange: () => void) {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const mq = window.matchMedia(ASSISTANT_DOCK_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+// The stored choice is an external store: read after hydration (server snapshot is
+// "floating"), shared by every provider, and in step with other tabs.
+const dockPrefListeners = new Set<() => void>();
+let memoryDockPref: AssistantDockPreference | null = null; // used when storage is blocked
+function readDockPref(): AssistantDockPreference {
+  try {
+    return parseDockPreference(localStorage.getItem(ASSISTANT_DOCK_STORAGE_KEY));
+  } catch {
+    return memoryDockPref ?? "floating";
+  }
+}
+function writeDockPref(pref: AssistantDockPreference) {
+  memoryDockPref = pref;
+  try {
+    localStorage.setItem(ASSISTANT_DOCK_STORAGE_KEY, pref);
+  } catch {
+    // Storage blocked: the choice lasts for this page visit only.
+  }
+  dockPrefListeners.forEach((fn) => fn());
+}
+function subscribeDockPref(onChange: () => void) {
+  dockPrefListeners.add(onChange);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === ASSISTANT_DOCK_STORAGE_KEY || e.key === null) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    dockPrefListeners.delete(onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+const dockQueryMatches = () =>
+  typeof window.matchMedia === "function" && window.matchMedia(ASSISTANT_DOCK_QUERY).matches;
 
 export interface AssistantState {
   /** The chat window is open. */
@@ -46,6 +96,15 @@ export interface AssistantState {
   getChat: (create: () => ConversationController) => ConversationController;
   /** The active garden, read when a message is sent. */
   getGardenId: () => string | null;
+  /** The viewport is wide enough to offer docking (AI-22). */
+  canDock: boolean;
+  /**
+   * The window is shown docked at the side: the stored choice, honoured only
+   * while `canDock`. State lives here, not in the window, so switching views
+   * never touches the conversation.
+   */
+  docked: boolean;
+  setDocked: (docked: boolean) => void;
 }
 
 const AssistantContext = createContext<AssistantState | null>(null);
@@ -91,6 +150,16 @@ export function AssistantProvider({
       chatRef.current?.reset();
     }
   }, [gardenId]);
+  const canDock = useSyncExternalStore(subscribeDockQuery, dockQueryMatches, () => false);
+  const dockPref = useSyncExternalStore<AssistantDockPreference>(
+    subscribeDockPref,
+    readDockPref,
+    () => "floating",
+  );
+  const setDocked = useCallback((next: boolean) => {
+    writeDockPref(next ? "docked" : "floating");
+  }, []);
+  const docked = effectiveDocked(dockPref, canDock);
   const value = useMemo(
     () => ({
       open,
@@ -104,8 +173,23 @@ export function AssistantProvider({
       setPlanEditing,
       getChat,
       getGardenId,
+      canDock,
+      docked,
+      setDocked,
     }),
-    [open, setOpen, hasOpened, returnFocus, draft, planEditing, getChat, getGardenId],
+    [
+      open,
+      setOpen,
+      hasOpened,
+      returnFocus,
+      draft,
+      planEditing,
+      getChat,
+      getGardenId,
+      canDock,
+      docked,
+      setDocked,
+    ],
   );
   return <AssistantContext.Provider value={value}>{children}</AssistantContext.Provider>;
 }

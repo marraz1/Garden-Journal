@@ -147,7 +147,9 @@
       "network": "Nepavyko pasiekti tiekėjo. Patikrinkite ryšį ir bandykite dar kartą.",
       "empty": "Padėjėjas neatsakė. Pabandykite paklausti dar kartą.",
       "generic": "Kažkas nepavyko, todėl padėjėjas negalėjo baigti. Bandykite dar kartą."
-    }
+    },
+    "dock": "Prisegti asistentą prie šono",
+    "undock": "Grąžinti į mažą langą"
   },
   "agentDemo": {
     "link": "Išbandykite DI demo"

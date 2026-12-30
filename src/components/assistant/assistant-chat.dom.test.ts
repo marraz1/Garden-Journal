@@ -7,6 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import lt from "../../../messages/lt.json";
+import { ASSISTANT_DOCK_STORAGE_KEY } from "@/lib/assistant-dock";
 import { SETUP_STORAGE_KEY } from "@/lib/assistant/ai-storage";
 import { ConversationController, type RuntimeModules } from "@/lib/assistant/conversation";
 import type { AssistantToolHandler } from "@/lib/assistant/handlers";
@@ -381,6 +382,39 @@ describe("new chat and garden switch", () => {
     await openWindow();
     expect(userMessages()).toHaveLength(1);
     expect(assistantMessages()[0].textContent).toContain("Kept");
+  });
+});
+
+describe("docking (AI-22)", () => {
+  it("keeps the conversation and the running work when the window is docked and undocked", async () => {
+    // A wide screen: both the 768px window rule and the dock rule match.
+    window.matchMedia = ((query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    script({ hang: true });
+    render();
+    await openWindow();
+    type("keep me");
+    act(() => sendButton()!.click());
+    await until(() => provider.modelCalls.length === 1, "model call");
+    const toggle = q<HTMLButtonElement>("assistant-dock-toggle")!;
+    act(() => toggle.click());
+    await settle();
+    expect(win()!.getAttribute("data-mode")).toBe("docked");
+    expect(userMessages().map((m) => m.textContent)).toEqual(["You:keep me"]);
+    expect(stopButton()).not.toBeNull();
+    act(() => q<HTMLButtonElement>("assistant-dock-toggle")!.click());
+    await settle();
+    expect(win()!.getAttribute("data-mode")).toBe("floating");
+    expect(userMessages()).toHaveLength(1);
+    expect(stopButton()).not.toBeNull();
+    // The same run is still the one in flight: Stop ends it normally.
+    act(() => stopButton()!.click());
+    expect(assistantMessages()[0].textContent).toContain("stay saved");
+    localStorage.removeItem(ASSISTANT_DOCK_STORAGE_KEY);
   });
 });
 

@@ -6,14 +6,16 @@
 /** Tailwind's `md` breakpoint: 768px and up is "web", below is "phone". */
 export const ASSISTANT_DESKTOP_QUERY = "(min-width: 768px)";
 
-export type AssistantWindowMode = "sheet" | "floating";
+export type AssistantWindowMode = "sheet" | "floating" | "docked";
 
 /**
  * Phone: a modal sheet over the whole page (focus trapped, page behind
- * unusable). Web: a floating, non-modal window that leaves the page usable.
+ * unusable). Web: a non-modal window that leaves the page usable, floating or
+ * docked at the side (AI-22). Docking never applies below 768px.
  */
-export function assistantWindowMode(isDesktop: boolean): AssistantWindowMode {
-  return isDesktop ? "floating" : "sheet";
+export function assistantWindowMode(isDesktop: boolean, docked = false): AssistantWindowMode {
+  if (!isDesktop) return "sheet";
+  return docked ? "docked" : "floating";
 }
 
 export interface ViewportLike {
