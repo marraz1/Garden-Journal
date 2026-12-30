@@ -120,6 +120,7 @@ export const taskType = pgEnum("task_type", [
   "pruning",
   "harvest",
   "other",
+  "spraying",
 ]);
 export const taskStatus = pgEnum("task_status", ["open", "done", "skipped"]);
 /** Broad catalog grouping for pickers and filters; orthogonal to `family` (rotation). */

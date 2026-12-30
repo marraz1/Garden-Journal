@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ObjectKind } from "@/db/schema";
+import { TASK_TYPES } from "@/lib/task-types";
 
 /** Shared between the client forms (React Hook Form) and the server actions. */
 
@@ -129,18 +130,7 @@ export const recurrenceSchema = z.object({
 export const taskSchema = z.object({
   title: trimmed(120),
   notes: z.string().trim().max(500).optional().or(z.literal("")),
-  type: z
-    .enum([
-      "watering",
-      "fertilizing",
-      "sowing",
-      "planting",
-      "weeding",
-      "pruning",
-      "harvest",
-      "other",
-    ])
-    .default("other"),
+  type: z.enum(TASK_TYPES).default("other"),
   dueDate: isoDate,
   bedId: z.string().min(1).nullable().optional(),
   plantId: z.string().min(1).nullable().optional(),
