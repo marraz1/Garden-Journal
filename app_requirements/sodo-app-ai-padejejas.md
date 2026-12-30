@@ -10,6 +10,7 @@
 | Data | Sprendimas | Pasekmė |
 |---|---|---|
 | 2026-12-30 | **API raktas saugomas tik naršyklėje.** | Rakto nėra DB, serverio veiksmuose ir žurnaluose. Kiekviename įrenginyje jį reikia įvesti atskirai. |
+| 2026-12-30 | **Atsijungus raktas lieka naršyklėje.** | Jį pašalina pats naudotojas padėjėjo nustatymuose (R2.7). Bendro kompiuterio rizika priimta (R7.6). |
 | 2026-12-30 | Padėjėjas atidaromas **pokalbio mygtuku**, ne atskirame puslapyje. | Viešas demo `/agent/` lieka kaip yra. |
 
 Kiti pasirinkimai šiame dokumente yra pasiūlymai. Neatsakyti klausimai surašyti 9 skyriuje.
@@ -154,7 +155,7 @@ Naršyklė: pokalbio langas ── raktas, žinutės ──► AI tiekėjas
 - **R7.3** Siūloma `Content-Security-Policy`, ribojanti `script-src`. `connect-src` sąrašą sunku padaryti griežtą, jei leidžiamas laisvas tiekėjo adresas; tai nuspręsti įgyvendinant.
 - **R7.4** Darbų pavadinimai, pastabos ir objektų vardai, kuriuos įrašė kiti nariai, modeliui perduodami kaip duomenys, ne nurodymai. Vien instrukcijos modeliui nepakanka, todėl galioja R4.2–R4.3 ir serverio teisės.
 - **R7.5** Demo ir programa veikia tame pačiame domene, o `byok.js` naudoja vieną saugyklą. Raktas, įvestas `/agent/`, matomas ir programoje, ir atvirkščiai. Žr. 9 skyrių.
-- **R7.6** Raktas priklauso naršyklei, ne paskyrai. Bendrame kompiuteryje jį galėtų naudoti kitas prisijungęs žmogus. Siūloma atsijungiant raktą ištrinti.
+- **R7.6** Raktas priklauso naršyklei, ne paskyrai. Atsijungus jis lieka, todėl bendrame kompiuteryje jį galėtų naudoti kitas prisijungęs žmogus. Ši rizika priimta; raktą pašalina R2.7.
 - **R7.7** Privatumo tekste nurodyti, kad bendro sodo duomenys siunčiami to nario, kuris kalbasi, pasirinktam tiekėjui.
 
 ## 8. Prieinamumas, kalba ir testai
@@ -169,8 +170,7 @@ Naršyklė: pokalbio langas ── raktas, žinutės ──► AI tiekėjas
 ## 9. Neatsakyti klausimai
 
 1. **Bendras raktas su demo?** Siūlau palikti bendrą: įvedus kartą veikia abiejose vietose. Alternatyva – atskira saugykla.
-2. **Ištrinti raktą atsijungiant?** Siūlau taip, saugumo sumetimais. Kaina – raktą reikės įvesti po kiekvieno prisijungimo.
-3. **Ar rodyti padėjėją V1 sodams?** Siūlau taip, nes darbai ir augalai ten tie patys; tik objektų plane nebus.
+2. **Ar rodyti padėjėją V1 sodams?** Siūlau taip, nes darbai ir augalai ten tie patys; tik objektų plane nebus.
 
 ## 10. Etapai
 

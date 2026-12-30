@@ -10,6 +10,7 @@
 | Date | Decision | Consequence |
 |---|---|---|
 | 2026-12-30 | **The API key is stored only in the browser.** | The key never appears in the DB, in server actions or in logs. It has to be entered separately on each device. |
+| 2026-12-30 | **The key stays in the browser after sign-out.** | The user removes it in the assistant settings (R2.7). The shared-computer risk is accepted (R7.6). |
 | 2026-12-30 | The assistant opens from a **chat button**, not on a separate page. | The public demo at `/agent/` stays as it is. |
 
 The other choices in this document are proposals. Open questions are listed in section 9.
@@ -154,7 +155,7 @@ Browser: chat window ── key, messages ──► AI provider
 - **R7.3** A `Content-Security-Policy` that restricts `script-src` is proposed. A strict `connect-src` list is hard to keep if a free-form provider address is allowed; decide this during implementation.
 - **R7.4** Task titles, notes and object names written by other members are passed to the model as data, not as instructions. Instructions to the model are not enough on their own, so R4.2–R4.3 and the server permissions apply.
 - **R7.5** The demo and the app run on the same domain, and `byok.js` uses one store. A key entered in `/agent/` is visible in the app and the other way round. See section 9.
-- **R7.6** The key belongs to the browser, not to the account. On a shared computer another signed-in person could use it. The proposal is to delete the key on sign-out.
+- **R7.6** The key belongs to the browser, not to the account. It stays after sign-out, so on a shared computer another signed-in person could use it. This risk is accepted; R2.7 removes the key.
 - **R7.7** The privacy text states that the data of a shared garden is sent to the provider chosen by the member who is chatting.
 
 ## 8. Accessibility, language and tests
@@ -169,8 +170,7 @@ Browser: chat window ── key, messages ──► AI provider
 ## 9. Open questions
 
 1. **One key shared with the demo?** Proposal: keep it shared, so one entry works in both places. Alternative: a separate store.
-2. **Delete the key on sign-out?** Proposal: yes, for security. The cost is that the key has to be entered after every sign-in.
-3. **Show the assistant in V1 gardens?** Proposal: yes, because tasks and plants are the same there; only plan objects will be missing.
+2. **Show the assistant in V1 gardens?** Proposal: yes, because tasks and plants are the same there; only plan objects will be missing.
 
 ## 10. Stages
 
