@@ -315,6 +315,53 @@ describe("assistant settings screen", () => {
   });
 });
 
+describe("settings layout and a11y (QA D1, D2, D4, D5)", () => {
+  it("form children cannot shrink and the switch row is a 44px label target", () => {
+    renderSettings();
+    expect(q("form").className).toContain("[&>*]:shrink-0");
+    const row = q('[data-testid="assistant-settings-ask-row"]');
+    expect(row.tagName).toBe("LABEL");
+    expect(row.className).toContain("min-h-11");
+    expect(row.getAttribute("for")).toBe(q('button[role="switch"]').id);
+    // Clicking the label text toggles the switch.
+    click(row.querySelector("span span")!);
+    expect(q('button[role="switch"]').getAttribute("aria-checked")).toBe("false");
+    for (const name of ["Check connection", "Save"]) {
+      expect(byText(name).className).toContain("h-11");
+    }
+  });
+
+  it("Delete also clears the first-run hint flag and leaves the demo alone", () => {
+    localStorage.setItem("gj-ai-hint-v1", "1");
+    localStorage.setItem("nsweb-byok-key", "demo-value");
+    renderSettings();
+    click(byText("Delete key and settings"));
+    click(q('[data-testid="assistant-settings-confirm-delete"]'));
+    expect(localStorage.getItem("gj-ai-hint-v1")).toBeNull();
+    expect(localStorage.getItem("nsweb-byok-key")).toBe("demo-value");
+  });
+
+  it("the masked key has an image role with its label", () => {
+    renderSettings();
+    const mask = q('[data-testid="assistant-settings-key-mask"]');
+    expect(mask.getAttribute("role")).toBe("img");
+    expect(mask.getAttribute("aria-label")).toContain("-key");
+  });
+
+  it("a missing new key moves focus to the key field once it is mounted", async () => {
+    renderSettings();
+    type(q<HTMLSelectElement>('select[id$="-provider"]'), "openrouter");
+    await submit();
+    expect(document.activeElement).toBe(q('input[id$="-key"]'));
+  });
+
+  it("Replace focuses the new key field", () => {
+    renderSettings();
+    click(byText("Replace"));
+    expect(document.activeElement).toBe(q('input[id$="-key"]'));
+  });
+});
+
 describe("settings inside the window", () => {
   function mockViewport(desktop: boolean) {
     window.matchMedia = ((query: string) => ({
@@ -378,5 +425,33 @@ describe("settings inside the window", () => {
     expect(win()!.querySelector('[data-testid="assistant-settings"]')).toBeNull();
     expect(localStorage.getItem(SETUP_STORAGE_KEY)).toBeNull();
     expect(gear().disabled).toBe(true);
+  });
+
+  it("Esc during the delete confirmation cancels only the confirmation", async () => {
+    await open();
+    act(() => gear().click());
+    act(() =>
+      [...win()!.querySelectorAll("button")]
+        .find((b) => b.textContent === "Delete key and settings")!
+        .click(),
+    );
+    await settle();
+    expect(win()!.querySelector('[data-testid="assistant-settings-confirm"]')).not.toBeNull();
+    act(() => {
+      // Cancelable, like a real key press, so the handler's preventDefault counts.
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+      );
+    });
+    await settle();
+    expect(win()).not.toBeNull();
+    expect(win()!.querySelector('[data-testid="assistant-settings-confirm"]')).toBeNull();
+    expect(win()!.querySelector('[data-testid="assistant-settings"]')).not.toBeNull();
+    // A second Esc, with nothing to cancel, closes the window.
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    await settle();
+    expect(win()).toBeNull();
   });
 });

@@ -10,6 +10,8 @@
  * cookie would travel to our server on every request), never put in a URL, never logged.
  * Sign-out does not touch it; only the settings screen (AI-06) removes it.
  */
+import { ASSISTANT_HINT_KEY } from "@/lib/assistant-hint";
+
 export const SETUP_STORAGE_KEY = "gj-ai-setup-v1";
 export const OTARI_PENDING_KEY = "gj-ai-otari-pending";
 export const OPENROUTER_PENDING_KEY = "gj-ai-openrouter-pending";
@@ -22,6 +24,8 @@ export const APP_STORAGE_KEYS = [
   PREFS_STORAGE_KEY,
   OTARI_PENDING_KEY,
   OPENROUTER_PENDING_KEY,
+  // The first-run hint flag is the app's own gj-ai-* UI state; Delete clears it too (AI-06 QA D2).
+  ASSISTANT_HINT_KEY,
 ] as const;
 
 /** The demo runtime's names (byok.js, otari-connect.js, openrouter-connect.js). Never touched. */

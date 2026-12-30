@@ -33,6 +33,8 @@ export interface AssistantSettingsProps {
   testDeps?: TestRequestDeps;
   /** Injection point for tests. */
   removeStorage?: () => boolean;
+  /** Tells the window while the delete confirmation is open, so Esc cancels only that. */
+  onConfirmingChange?: (confirming: boolean) => void;
 }
 
 /**
@@ -46,6 +48,7 @@ export function AssistantSettings({
   onDeleted,
   testDeps,
   removeStorage = removeAllAppStorage,
+  onConfirmingChange,
 }: AssistantSettingsProps) {
   const t = useTranslations("assistant.settings");
   const te = useTranslations("assistant.setup");
@@ -59,6 +62,24 @@ export function AssistantSettings({
     return () => abortRef.current?.abort();
   }, []);
 
+  const [confirming, setConfirming] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  // The window skips its own Esc-to-close while confirming (it reads this via the callback).
+  useEffect(() => {
+    onConfirmingChange?.(confirming);
+    if (!confirming) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setConfirming(false);
+        setDeleteFailed(false);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      onConfirmingChange?.(false);
+    };
+  }, [confirming, onConfirmingChange]);
   const savedProvider = getProvider(setup.providerId) ?? AI_PROVIDERS[0];
   const [providerId, setProviderId] = useState(savedProvider.id);
   const provider = getProvider(providerId) ?? savedProvider;
@@ -68,13 +89,15 @@ export function AssistantSettings({
   const [otherModel, setOtherModel] = useState(savedIsDefaultModel ? "" : setup.model);
   const [customUrl, setCustomUrl] = useState(savedProvider.custom ? setup.router : "");
   const [replacing, setReplacing] = useState(false);
+  // Focus the key field once it exists (it is not mounted until `replacing` flips).
+  useEffect(() => {
+    if (replacing) keyRef.current?.focus();
+  }, [replacing]);
   const [newKey, setNewKey] = useState("");
   const [showKey, setShowKey] = useState(false);
   const [error, setError] = useState<FormError | "needKey" | null>(null);
   const [status, setStatus] = useState<"checked" | "saved" | null>(null);
   const [busy, setBusy] = useState<"check" | "save" | null>(null);
-  const [confirming, setConfirming] = useState(false);
-  const [deleteFailed, setDeleteFailed] = useState(false);
 
   const useOther = custom || modelChoice === OTHER_MODEL;
   const model = useOther ? otherModel.trim() : provider.model;
@@ -184,7 +207,7 @@ export function AssistantSettings({
       <form
         onSubmit={onSubmit}
         noValidate
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 text-base"
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 text-base [&>*]:shrink-0"
       >
         <p className="text-muted-foreground">{t("connected", { provider: setup.providerName })}</p>
 
@@ -292,6 +315,7 @@ export function AssistantSettings({
           ) : (
             <div className="flex items-center gap-2">
               <span
+                role="img"
                 data-testid="assistant-settings-key-mask"
                 aria-label={t("keyMaskLabel", { last: setup.key.slice(-4) })}
                 className="flex h-11 min-w-0 flex-1 items-center rounded-lg border border-input bg-card px-2.5 font-mono"
@@ -305,7 +329,6 @@ export function AssistantSettings({
                 onClick={() => {
                   setReplacing(true);
                   setStatus(null);
-                  requestAnimationFrame(() => keyRef.current?.focus());
                 }}
               >
                 {t("replace")}
@@ -410,20 +433,29 @@ export function AssistantSettings({
           </Button>
         </div>
 
-        <div className="flex min-h-11 items-start justify-between gap-3 border-t border-border pt-4">
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label htmlFor={`${ids}-ask`} className="text-base">
+        {/* The whole row is the label, so the click target is the row (>= 44 px), not the 32x18 switch. */}
+        <label
+          htmlFor={`${ids}-ask`}
+          data-testid="assistant-settings-ask-row"
+          className="flex min-h-11 cursor-pointer items-start justify-between gap-3 border-t border-border pt-4"
+        >
+          <span className="flex min-w-0 flex-col gap-1">
+            <span id={`${ids}-ask-label`} className="font-medium">
               {t("askBefore")}
-            </Label>
-            <p className="text-muted-foreground">{t("askBeforeHint")}</p>
-          </div>
+            </span>
+            <span id={`${ids}-ask-hint`} className="text-muted-foreground">
+              {t("askBeforeHint")}
+            </span>
+          </span>
           <Switch
             id={`${ids}-ask`}
+            aria-labelledby={`${ids}-ask-label`}
+            aria-describedby={`${ids}-ask-hint`}
             checked={prefs.askBeforeChange}
             onCheckedChange={(checked) => savePrefs({ askBeforeChange: checked })}
-            className="mt-2"
+            className="mt-1"
           />
-        </div>
+        </label>
 
         <div className="flex items-start gap-2.5 text-muted-foreground">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
