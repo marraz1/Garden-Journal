@@ -305,15 +305,13 @@ export class AssistantMount {
    * short "working" line is), so a screen reader would not hear an answer. Each reply it adds is
    * copied into the page's own log (#assistant-live, role=log: new lines are read, nothing is
    * read twice). The "working" line, consent cards, private notes, action receipts (raw JSON) and the visitor's own messages are skipped.
+   * The runtime's list must stay a plain element: as a log it would read the skipped ones too.
    */
   static announceReplies() {
     const messages = document.querySelector("#ns-msgs");
     const log = document.querySelector("#assistant-live");
     if (!messages || !log || typeof MutationObserver === "undefined") return;
     new MutationObserver((records) => {
-      // The settings code (llm-settings.js) may make the runtime's own list a log; then the
-      // replies are announced there and a copy would be read twice.
-      if (messages.getAttribute("role") === "log") return;
       for (const record of records) {
         for (const node of record.addedNodes) {
           if (!(node instanceof HTMLElement) || !node.matches(".ns-msg.bot")) continue;

@@ -190,11 +190,16 @@ test("chat form: Lithuanian replaces the runtime's English placeholder and butto
   assert.equal(c.newChat.textContent, "New chat");
 });
 
-test("announcements: the settings hint is a polite status and the chat is a log", () => {
+test("announcements: the settings hint is a polite status and the chat list is not a live region", () => {
   const c = attach();
   assert.equal(c.hint.getAttribute("role"), "status");
   assert.equal(c.hint.getAttribute("aria-live"), "polite");
-  assert.equal(c.msgs.getAttribute("role"), "log");
+  assert.equal(
+    c.msgs.getAttribute("role"),
+    null,
+    "a log here would read receipts and private notes",
+  );
+  assert.equal(c.msgs.getAttribute("aria-live"), null);
 });
 
 test("model calls: success reports ready; the call and its key are passed on untouched", async () => {
