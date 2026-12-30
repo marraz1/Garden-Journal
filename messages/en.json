@@ -110,7 +110,9 @@
     "send": "Send",
     "loading": "Loading the garden assistant",
     "loadError": "Could not load the assistant. Check your connection and try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "dock": "Dock the assistant at the side",
+    "undock": "Return to the small window"
   },
   "agentDemo": {
     "link": "Try the AI demo"
