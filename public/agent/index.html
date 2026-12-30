@@ -88,6 +88,15 @@
         <!-- One persistent live region: its text changes, the element is never recreated. -->
         <p id="tasks-status" class="tasks-status" role="status"></p>
         <div id="tasks-region"></div>
+        <div class="export-plan">
+          <button type="button" id="export-plan" data-i18n="export.button">
+            Export my plan (JSON)
+          </button>
+          <p id="export-hint" class="export-hint" data-i18n="export.hint">
+            Saves your open tasks, with dates, repeats, notes and sources, as a file you can import
+            into your own garden after you sign in. The file holds no key and no personal data.
+          </p>
+        </div>
       </section>
 
       <section id="plan" class="panel plan" aria-labelledby="plan-heading" hidden>

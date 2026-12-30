@@ -221,5 +221,10 @@
   "assistant.clearSetup": "Clear the saved setup",
   "assistant.status.working": "Working on your request…",
   "assistant.status.error.empty": "The AI provider sent an empty reply. Try again, or choose another model in AI model settings.",
-  "assistant.status.error.dropped": "The connection to the AI provider was lost in the middle of the reply. Try again."
+  "assistant.status.error.dropped": "The connection to the AI provider was lost in the middle of the reply. Try again.",
+  "export.button": "Export my plan (JSON)",
+  "export.hint": "Saves your open tasks, with dates, repeats, notes and sources, as a file you can import into your own garden after you sign in. The file holds no key and no personal data.",
+  "export.done": "Saved {tasks} to a file.",
+  "export.empty": "There are no open tasks to export yet. Preview and add a care plan first.",
+  "export.failed": "The file could not be created. Try again."
 }

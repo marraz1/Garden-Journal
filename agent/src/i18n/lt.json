@@ -221,5 +221,10 @@
   "assistant.clearSetup": "Išvalyti išsaugotą sąranką",
   "assistant.status.working": "Dirbama prie jūsų užklausos…",
   "assistant.status.error.empty": "DI tiekėjas atsiuntė tuščią atsakymą. Bandykite dar kartą arba AI modelio nustatymuose pasirinkite kitą modelį.",
-  "assistant.status.error.dropped": "Ryšys su DI tiekėju nutrūko atsakymo viduryje. Bandykite dar kartą."
+  "assistant.status.error.dropped": "Ryšys su DI tiekėju nutrūko atsakymo viduryje. Bandykite dar kartą.",
+  "export.button": "Eksportuoti planą (JSON)",
+  "export.hint": "Išsaugo jūsų neatliktas užduotis su datomis, kartojimais, pastabomis ir šaltiniais faile, kurį galėsite importuoti į savo sodą prisijungę. Faile nėra rakto ir asmens duomenų.",
+  "export.done": "Į failą išsaugota: {tasks}.",
+  "export.empty": "Kol kas nėra neatliktų užduočių, kurias būtų galima eksportuoti. Pirmiausia peržiūrėkite ir pridėkite priežiūros planą.",
+  "export.failed": "Failo sukurti nepavyko. Bandykite dar kartą."
 }

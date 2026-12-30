@@ -4,10 +4,11 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CalendarCheck, Images } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getActiveGarden } from "@/lib/gardens";
-import { requireGardenAccess } from "@/lib/guards";
+import { getActiveGarden, listGardensForUser } from "@/lib/gardens";
+import { requireGardenAccess, requireUser } from "@/lib/guards";
 import { getDashboardData } from "@/lib/queries/dashboard";
 import { getHomeData } from "@/lib/queries/home";
+import { CarePlanImportSheet } from "@/components/garden/care-plan-import-sheet";
 import { CarePlanSheet } from "@/components/garden/care-plan-sheet";
 import { GardenOverview } from "@/components/home/garden-overview";
 import { HarvestSoon } from "@/components/home/harvest-soon";
@@ -37,10 +38,16 @@ async function DashboardGrid({ gardenId, locale }: { gardenId: string; locale: s
   const tTasks = await getTranslations("tasks");
   // Authorise first: both loaders below are garden-scoped, this is the explicit gate.
   await requireGardenAccess(gardenId, "view");
-  const [data, home] = await Promise.all([
+  const user = await requireUser();
+  const [data, home, memberships] = await Promise.all([
     getDashboardData(gardenId),
     getHomeData(gardenId, locale),
+    listGardensForUser(user.id),
   ]);
+  // Gardens the user may import into (editor or owner); the server action re-checks.
+  const importTargets = memberships
+    .filter((g) => g.role !== "viewer")
+    .map((g) => ({ id: g.id, name: g.name }));
 
   return (
     // Bento grid: overview first (map + counts), then the day's work, then glances.
@@ -57,7 +64,10 @@ async function DashboardGrid({ gardenId, locale }: { gardenId: string; locale: s
       <TodayTasks tasks={home.todayTasks} today={home.today} canEdit={home.canEdit} />
 
       <div className="col-span-2 sm:col-span-4">
-        <CarePlanSheet gardenId={gardenId} canEdit={home.canEdit} />
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <CarePlanSheet gardenId={gardenId} canEdit={home.canEdit} />
+          <CarePlanImportSheet gardens={importTargets} defaultGardenId={gardenId} />
+        </div>
       </div>
 
       <Tile href="/tasks" icon={CalendarCheck}>

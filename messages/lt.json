@@ -663,7 +663,13 @@
     "planStale": "Jūsų sodas pasikeitė, todėl planas atnaujintas. Patikrinkite pasirinkimą ir dar kartą spauskite „Pridėti“.",
     "selectionEmpty": "Pasirinkite bent vieną darbą, kurį norite pridėti.",
     "selectionTooLarge": "Vienu metu pasirinkta per daug darbų. Pridėkite mažiau ir bandykite dar kartą.",
-    "selectionInvalid": "Pasirinkimas netinkamas. Uždarykite planą ir atidarykite iš naujo."
+    "selectionInvalid": "Pasirinkimas netinkamas. Uždarykite planą ir atidarykite iš naujo.",
+    "importTooLarge": "Failas per didelis, kad būtų plano eksportas.",
+    "importInvalid": "Tai nėra tinkamas plano failas. Eksportuokite jį iš demonstracinės versijos dar kartą.",
+    "importUnsupportedVersion": "Šis plano failas sukurtas kitos versijos. Eksportuokite jį iš demonstracinės versijos dar kartą.",
+    "importTooManyTasks": "Plane per daug užduočių, kad jas būtų galima importuoti vienu metu (riba – 100).",
+    "importChecksum": "Failas buvo pakeistas po eksporto, todėl neimportuotas. Eksportuokite jį iš demonstracinės versijos dar kartą.",
+    "importEmpty": "Plano faile nėra užduočių, kurias būtų galima importuoti."
   },
   "objectEdit": {
     "title": "Redaguoti objektą",
@@ -784,6 +790,16 @@
     "adding": "Pridedama…",
     "added": "{count, plural, one {Pridėtas # darbas} few {Pridėti # darbai} other {Pridėta # darbų}}",
     "alreadyAdded": "{count, plural, one {# darbas jau buvo sąraše} few {# darbai jau buvo sąraše} other {# darbų jau buvo sąraše}}",
-    "viewerNote": "Pasiūlymus galite peržiūrėti. Į sodą juos gali pridėti tik redaktoriai ir savininkai."
+    "viewerNote": "Pasiūlymus galite peržiūrėti. Į sodą juos gali pridėti tik redaktoriai ir savininkai.",
+    "importOpen": "Importuoti planą iš demo",
+    "importTitle": "Importuoti demonstracinį planą",
+    "importDescription": "Pasirinkite JSON failą, kurį eksportavote iš demonstracinės versijos. Prieš pridedant pamatysite užduotis.",
+    "importFileLabel": "Plano failas (JSON)",
+    "importChecking": "Tikrinamas failas",
+    "importPreview": "{count, plural, one {Bus pridėta # užduotis} few {Bus pridėtos # užduotys} other {Bus pridėta # užduočių}}",
+    "importConfirm": "{count, plural, one {Pridėti # užduotį} few {Pridėti # užduotis} other {Pridėti # užduočių}}",
+    "importAdding": "Pridedama…",
+    "importDone": "{count, plural, one {Importuota # užduotis} few {Importuotos # užduotys} other {Importuota # užduočių}}",
+    "importTargetLabel": "Sodas"
   }
 }
