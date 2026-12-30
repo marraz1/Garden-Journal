@@ -36,7 +36,9 @@
     "profile": "Profile"
   },
   "assistant": {
-    "open": "Open the garden assistant"
+    "open": "Open the garden assistant",
+    "hint": "New: ask the garden assistant about your plan, tasks and plants.",
+    "hintDismiss": "Dismiss the hint"
   },
   "agentDemo": {
     "link": "Try the AI demo"
