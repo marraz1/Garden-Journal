@@ -10,6 +10,7 @@ import {
   useState,
   type RefObject,
 } from "react";
+import { restoreFocus } from "@/lib/assistant-focus";
 
 export interface AssistantState {
   /** The chat window is open. */
@@ -22,10 +23,13 @@ export interface AssistantState {
   hasOpened: boolean;
   /** The chat button; the window hands focus back to it on close (R1.5). */
   buttonRef: RefObject<HTMLButtonElement | null>;
+  /** Puts focus back after the window closes: button, else prior element, else <main>. */
+  returnFocus: () => void;
   /**
    * The unsent text in the message box. Placeholder for the conversation
    * state AI-10 adds; lives here so it survives closing the window and
-   * moving between pages (R1.6).
+   * moving between pages (R1.6). It is global, not per garden: switching
+   * gardens keeps the text, as one conversation is shared across the app.
    */
   draft: string;
   setDraft: (draft: string) => void;
@@ -42,14 +46,32 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   const [hasOpened, setHasOpened] = useState(false);
   const [draft, setDraft] = useState("");
   const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const setOpen = useCallback((next: boolean) => {
-    if (next) setHasOpened(true);
+    if (next) {
+      setHasOpened(true);
+      const active = document.activeElement;
+      openerRef.current = active instanceof HTMLElement ? active : null;
+    }
     setOpenState(next);
+  }, []);
+  const returnFocus = useCallback(() => {
+    restoreFocus([buttonRef.current, openerRef.current]);
   }, []);
   const [planEditing, setPlanEditing] = useState(false);
   const value = useMemo(
-    () => ({ open, setOpen, hasOpened, buttonRef, draft, setDraft, planEditing, setPlanEditing }),
-    [open, setOpen, hasOpened, draft, planEditing],
+    () => ({
+      open,
+      setOpen,
+      hasOpened,
+      buttonRef,
+      returnFocus,
+      draft,
+      setDraft,
+      planEditing,
+      setPlanEditing,
+    }),
+    [open, setOpen, hasOpened, returnFocus, draft, planEditing],
   );
   return <AssistantContext.Provider value={value}>{children}</AssistantContext.Provider>;
 }

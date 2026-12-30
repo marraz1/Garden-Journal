@@ -37,7 +37,6 @@
   },
   "assistant": {
     "open": "Atidaryti sodo padėjėją",
-    "hide": "Uždaryti sodo padėjėją",
     "windowTitle": "Sodo padėjėjas",
     "windowSubtitle": "Pokalbis netrukus",
     "newChat": "Naujas pokalbis",
@@ -49,7 +48,10 @@
     "notReady": "Pokalbis dar neprijungtas: žinučių siuntimas atsiras vėliau.",
     "messageLabel": "Jūsų žinutė sodo padėjėjui",
     "messagePlaceholder": "Klauskite arba paprašykite…",
-    "send": "Siųsti"
+    "send": "Siųsti",
+    "loading": "Kraunamas sodo padėjėjas",
+    "loadError": "Nepavyko užkrauti padėjėjo. Patikrinkite ryšį ir bandykite dar kartą.",
+    "retry": "Bandyti dar kartą"
   },
   "agentDemo": {
     "link": "Išbandykite DI demo"

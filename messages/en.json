@@ -37,7 +37,6 @@
   },
   "assistant": {
     "open": "Open the garden assistant",
-    "hide": "Close the garden assistant",
     "windowTitle": "Garden assistant",
     "windowSubtitle": "Chat coming soon",
     "newChat": "New chat",
@@ -49,7 +48,10 @@
     "notReady": "The chat is not connected yet: sending messages arrives in a later update.",
     "messageLabel": "Your message to the garden assistant",
     "messagePlaceholder": "Ask or request…",
-    "send": "Send"
+    "send": "Send",
+    "loading": "Loading the garden assistant",
+    "loadError": "Could not load the assistant. Check your connection and try again.",
+    "retry": "Try again"
   },
   "agentDemo": {
     "link": "Try the AI demo"

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // next-intl types require `children` in the provider props; createElement overloads cannot express that.
 /* eslint-disable react/no-children-prop */
-import { act, createElement } from "react";
+import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,7 +30,7 @@ function Probe() {
   return createElement("output", { "data-testid": "probe" }, `${open}|${draft}`);
 }
 
-function render() {
+function render(host: ReactNode = createElement(AssistantWindowHost), extra: ReactNode = null) {
   act(() => {
     root.render(
       createElement(NextIntlClientProvider, {
@@ -41,8 +41,9 @@ function render() {
           null,
           createElement("a", { href: "#x", id: "page-link" }, "page"),
           createElement(ChatButton, { hasActiveGarden: true }),
-          createElement(AssistantWindowHost),
+          host,
           createElement(Probe),
+          extra,
         ),
       }),
     );
@@ -183,5 +184,139 @@ describe("assistant window", () => {
     expect(win()).toBeNull();
     await openWindow();
     expect(win()!.querySelector<HTMLInputElement>("input")!.value).toBe("hello");
+  });
+});
+
+describe("loading and failure", () => {
+  const flushPromises = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
+  const panel = () => document.querySelector('[data-testid="assistant-loading"]');
+  const retry = () => document.querySelector<HTMLElement>('[data-testid="assistant-retry"]');
+
+  it("shows a skeleton while the chunk loads, then the window", async () => {
+    mockViewport(true);
+    let resolve!: (m: { default: React.ComponentType }) => void;
+    const load = () => new Promise<{ default: React.ComponentType }>((r) => (resolve = r));
+    render(createElement(AssistantWindowHost, { load }));
+    act(() => chatButton().click());
+    expect(panel()?.getAttribute("aria-busy")).toBe("true");
+    const real = await import("./assistant-window");
+    await act(async () => resolve(real));
+    await settle();
+    expect(panel()).toBeNull();
+    expect(win()).not.toBeNull();
+  });
+
+  it("shows an error with Retry when the chunk fails, and retries", async () => {
+    mockViewport(true);
+    const real = await import("./assistant-window");
+    const load = vi
+      .fn<() => Promise<{ default: React.ComponentType }>>()
+      .mockRejectedValueOnce(new Error("ChunkLoadError"))
+      .mockResolvedValue(real);
+    render(createElement(AssistantWindowHost, { load }));
+    act(() => chatButton().click());
+    await flushPromises();
+    expect(panel()?.getAttribute("role")).toBe("alert");
+    expect(load).toHaveBeenCalledTimes(1);
+    act(() => retry()!.click());
+    await settle();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(panel()).toBeNull();
+    expect(win()).not.toBeNull();
+  });
+
+  it("retries on the next open after a failure, and does not loop by itself", async () => {
+    mockViewport(true);
+    const real = await import("./assistant-window");
+    const load = vi
+      .fn<() => Promise<{ default: React.ComponentType }>>()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(real);
+    render(createElement(AssistantWindowHost, { load }));
+    act(() => chatButton().click());
+    await flushPromises();
+    await flushPromises();
+    expect(load).toHaveBeenCalledTimes(1);
+    act(() => chatButton().click()); // close
+    act(() => chatButton().click()); // open again
+    await settle();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(win()).not.toBeNull();
+  });
+
+  it("closes the error panel with Esc and returns focus to the button", async () => {
+    mockViewport(true);
+    const load = () => Promise.reject(new Error("x"));
+    render(createElement(AssistantWindowHost, { load }));
+    chatButton().focus();
+    act(() => chatButton().click());
+    await flushPromises();
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    await settle();
+    expect(panel()).toBeNull();
+    expect(probe()?.startsWith("false")).toBe(true);
+    expect(document.activeElement).toBe(chatButton());
+  });
+});
+
+describe("focus handling", () => {
+  it("keeps a stable chat button name and exposes expanded state", async () => {
+    mockViewport(true);
+    render();
+    const before = chatButton().getAttribute("aria-label");
+    await openWindow();
+    expect(chatButton().getAttribute("aria-label")).toBe(before);
+    expect(chatButton().getAttribute("aria-expanded")).toBe("true");
+    expect(chatButton().getAttribute("aria-haspopup")).toBe("dialog");
+  });
+
+  it("falls back to <main> when the chat button is gone at close time", async () => {
+    mockViewport(true);
+    const main = document.createElement("main");
+    main.textContent = "page";
+    document.body.append(main);
+    render();
+    await openWindow();
+    // Another dialog opens: the button steps aside while the window is still open.
+    const other = document.createElement("div");
+    other.setAttribute("role", "dialog");
+    other.setAttribute("data-state", "open");
+    document.body.append(other);
+    await act(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
+    expect(chatButton()).toBeNull();
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    await settle();
+    expect(document.activeElement).toBe(main);
+  });
+
+  it("lets Tab leave the web window at its edges (no loop)", async () => {
+    mockViewport(true);
+    render();
+    await openWindow();
+    const items = [...win()!.querySelectorAll<HTMLElement>("button, input")];
+    const last = items[items.length - 1];
+    last.focus();
+    const ev = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    act(() => {
+      last.dispatchEvent(ev);
+    });
+    expect(ev.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(last);
+  });
+
+  it("describes the inert controls with visually hidden text", async () => {
+    mockViewport(true);
+    render();
+    await openWindow();
+    for (const name of ["New chat", "Assistant settings", "Send"]) {
+      const b = win()!.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
+      const desc = document.getElementById(b.getAttribute("aria-describedby")!);
+      expect(desc?.textContent).toBe("Available in a later update");
+      expect(desc?.className).toContain("sr-only");
+    }
   });
 });

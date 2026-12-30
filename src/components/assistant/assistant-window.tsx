@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, type CSSProperties } from "react";
+import { useId, useRef, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { SendHorizontal, Settings, SquarePen, Sprout, X } from "lucide-react";
 import { ASSISTANT_WINDOW_ATTR } from "@/lib/assistant-button";
+import { tabLeavesWindow } from "@/lib/assistant-focus";
 import { assistantWindowMode } from "@/lib/assistant-window";
 import { cn } from "@/lib/utils";
 import { useAssistant } from "./assistant-provider";
@@ -25,7 +26,8 @@ const HEADER_BUTTON =
  */
 export default function AssistantWindow() {
   const t = useTranslations("assistant");
-  const { open, setOpen, buttonRef, draft, setDraft } = useAssistant();
+  const { open, setOpen, returnFocus, draft, setDraft } = useAssistant();
+  const soonId = useId();
   const isDesktop = useIsDesktop();
   const mode = assistantWindowMode(isDesktop);
   const sheetBox = useSheetBox(mode === "sheet" && open);
@@ -51,6 +53,20 @@ export default function AssistantWindow() {
           style={sheetStyle}
           // The window is a tool next to the page on the web: a click on the page must not close it.
           onInteractOutside={mode === "floating" ? (e) => e.preventDefault() : undefined}
+          // Radix always loops Tab inside; on the web that would trap the keyboard in a
+          // window that is meant to leave the page usable. Stop its loop at the edges.
+          onKeyDownCapture={
+            mode === "floating"
+              ? (e) => {
+                  if (
+                    e.key === "Tab" &&
+                    tabLeavesWindow(e.currentTarget, document.activeElement, e.shiftKey)
+                  ) {
+                    e.stopPropagation();
+                  }
+                }
+              : undefined
+          }
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             // Web: straight into the message box. Phone: the window itself, so the keyboard does not pop up unasked.
@@ -58,7 +74,7 @@ export default function AssistantWindow() {
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
-            buttonRef.current?.focus();
+            returnFocus();
           }}
           className={cn(
             "fixed z-50 flex flex-col overflow-hidden bg-background text-base text-foreground shadow-2xl outline-none",
@@ -68,6 +84,9 @@ export default function AssistantWindow() {
               : "right-6 bottom-24 h-[640px] max-h-[calc(100dvh-7rem)] w-[400px] max-w-[calc(100vw-3rem)] rounded-[25px] border border-border data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-closed:fade-out-0 data-closed:slide-out-to-bottom-4",
           )}
         >
+          <span id={soonId} className="sr-only">
+            {t("comingSoon")}
+          </span>
           <header className="flex h-16 shrink-0 items-center gap-2.5 bg-primary pr-1.5 pl-4 text-primary-foreground">
             <span
               aria-hidden
@@ -87,6 +106,7 @@ export default function AssistantWindow() {
               aria-disabled="true"
               aria-label={t("newChat")}
               title={t("comingSoon")}
+              aria-describedby={soonId}
               className={cn(HEADER_BUTTON, "cursor-not-allowed opacity-60")}
             >
               <SquarePen className="size-5" aria-hidden />
@@ -96,6 +116,7 @@ export default function AssistantWindow() {
               aria-disabled="true"
               aria-label={t("windowSettings")}
               title={t("comingSoon")}
+              aria-describedby={soonId}
               className={cn(HEADER_BUTTON, "cursor-not-allowed opacity-60")}
             >
               <Settings className="size-5" aria-hidden />
@@ -144,6 +165,7 @@ export default function AssistantWindow() {
                 aria-disabled="true"
                 aria-label={t("send")}
                 title={t("comingSoon")}
+                aria-describedby={soonId}
                 className="flex size-11 shrink-0 cursor-not-allowed items-center justify-center rounded-[14px] bg-primary text-primary-foreground opacity-50"
               >
                 <SendHorizontal className="size-5" aria-hidden />

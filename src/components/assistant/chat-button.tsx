@@ -55,7 +55,8 @@ export function ChatButton({ hasActiveGarden }: { hasActiveGarden: boolean }) {
       type="button"
       aria-expanded={open}
       data-testid="assistant-button"
-      aria-label={open ? t("hide") : t("open")}
+      aria-label={t("open")}
+      aria-haspopup="dialog"
       onClick={() => setOpen(!open)}
       className="fixed right-4 bottom-[calc(var(--bottom-nav-h,4.75rem)+1rem)] z-40 flex size-14 items-center justify-center rounded-full bg-foreground text-background shadow-lg shadow-black/25 transition-transform focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-95 md:right-6 md:bottom-6"
     >

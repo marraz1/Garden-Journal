@@ -42,7 +42,9 @@ describe("assistant window copy", () => {
       "windowClose",
       "messageLabel",
       "send",
-      "hide",
+      "retry",
+      "loadError",
+      "loading",
     ] as const;
     for (const k of keys) {
       expect(lt.assistant[k]).toBeTruthy();
