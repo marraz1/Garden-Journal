@@ -99,3 +99,10 @@ the runtime (which stays byte-identical): `#ns-key` = `key`, `#ns-apply` = `key-
 - Plan table (AW-33): `regions/plan.js` draws the newest preview as one table per plant (date, task, reason, source link; cards on a phone, a real table from 48 rem). The rows come from `App.page.latestPlanReview()`, which is `reviewApplyCarePlan` for the newest previewed `planVersion`: the confirmation dialog reads the same function, so the table and the dialog list the same tasks. `App.page.onPreview(fn)` tells the shell when a preview was made. After a stale plan or a full apply the table says so instead of showing old rows. The panel stays hidden until the first preview.
 
 - Accessibility pass (AW-36) and i18n (AW-35): `agent/A11Y.md` holds the audit method, checklist, fixes and what was not tested (no real screen reader). `a11y.js` has the shell's small DOM helpers (`setText`, focus carry-over, deferred live text); `#assistant-live` mirrors the assistant's replies for screen readers (`AssistantMount.announceReplies`). Tests: `a11y.test.mjs`, `i18n.test.mjs`. The live region `#tasks-status` is never a focus target.
+
+## Public URL (AW-08)
+
+The final public URL is the default Vercel domain: `https://garden-journal-delta.vercel.app/agent/` (no custom domain).
+Production is open to unauthenticated visitors; preview deployments sit behind Vercel Authentication (302 to the Vercel
+SSO page), so only the production URL goes to the checker and to judges. Observed 2026-12-30; details, headers and the
+conformance run are in `agent/CONFORMANCE.md` ("Live URL results").
