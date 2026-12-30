@@ -28,17 +28,7 @@ import {
 import { todayInAppZone } from "@/lib/dates";
 import type { TaskRow } from "@/lib/queries/tasks";
 import type { TaskType } from "@/db/schema";
-
-const TASK_TYPES: TaskType[] = [
-  "watering",
-  "fertilizing",
-  "sowing",
-  "planting",
-  "weeding",
-  "pruning",
-  "harvest",
-  "other",
-];
+import { TASK_TYPES, TASK_TYPE_ICONS } from "@/lib/task-types";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 
@@ -171,11 +161,15 @@ export function TaskFormDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {TASK_TYPES.map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {t(`type${value.charAt(0).toUpperCase()}${value.slice(1)}` as "typeOther")}
-                  </SelectItem>
-                ))}
+                {TASK_TYPES.map((value) => {
+                  const Icon = TASK_TYPE_ICONS[value];
+                  return (
+                    <SelectItem key={value} value={value}>
+                      <Icon className="size-4" aria-hidden />
+                      {t(`type${value.charAt(0).toUpperCase()}${value.slice(1)}` as "typeOther")}
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
           </div>

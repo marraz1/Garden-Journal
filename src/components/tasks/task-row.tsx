@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { TaskCheckbox } from "./task-checkbox";
 import { TaskObjectTag } from "./task-object-tag";
 import { describeRecurrence } from "@/lib/recurrence";
+import { TASK_TYPE_ICONS } from "@/lib/task-types";
 import { cn } from "@/lib/utils";
 import type { TaskRow as Task } from "@/lib/queries/tasks";
 
@@ -30,6 +31,7 @@ export function TaskRow({
   const typeLabel = t(
     `type${task.type.charAt(0).toUpperCase()}${task.type.slice(1)}` as "typeOther",
   );
+  const TypeIcon = TASK_TYPE_ICONS[task.type];
   const dateLabel = new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",
@@ -58,7 +60,10 @@ export function TaskRow({
         <p className="flex flex-wrap items-center gap-x-2 text-base text-muted-foreground">
           <span>{dateLabel}</span>
           <span>·</span>
-          <span>{typeLabel}</span>
+          <span className="inline-flex items-center gap-1">
+            <TypeIcon className="size-3.5" aria-hidden />
+            {typeLabel}
+          </span>
           {recurrenceLabel && (
             <span className="inline-flex items-center gap-1 font-medium text-primary">
               <Repeat className="size-3" aria-hidden />
