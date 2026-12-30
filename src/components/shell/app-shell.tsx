@@ -6,8 +6,10 @@ import { usePathname } from "@/i18n/navigation";
 import { resolveAddSheetMode } from "@/lib/add-sheet";
 import { cn } from "@/lib/utils";
 import type { GardenSummary } from "@/lib/gardens";
+import { AssistantConnectReturn } from "@/components/assistant/assistant-connect-return";
 import { AssistantProvider } from "@/components/assistant/assistant-provider";
 import { ChatButton } from "@/components/assistant/chat-button";
+import { AssistantWindowHost } from "@/components/assistant/assistant-window-host";
 import { AddSheet } from "./add-sheet";
 import { BottomNav } from "./bottom-nav";
 import { GardenSwitcher } from "./garden-switcher";
@@ -49,6 +51,7 @@ export function AppShell({
 
   return (
     <AssistantProvider>
+      <AssistantConnectReturn />
       <div className="flex min-h-dvh">
         <SideNav canAdd={canAdd} onQuickAdd={openQuickAdd} />
 
@@ -72,6 +75,7 @@ export function AppShell({
         <BottomNav canAdd={canAdd} onQuickAdd={openQuickAdd} />
 
         <ChatButton hasActiveGarden={hasChat} />
+        {hasChat && <AssistantWindowHost />}
 
         {canAdd && (
           <AddSheet

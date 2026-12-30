@@ -89,7 +89,23 @@
         "refused": "Tiekėjas neišdavė rakto. Bandykite dar kartą arba įklijuokite raktą.",
         "storage": "Raktas gautas, bet naršyklė jo neišsaugojo. Patikrinkite, ar šiai svetainei leidžiama saugykla."
       }
-    }
+    },
+    "windowTitle": "Sodo padėjėjas",
+    "windowNotConnected": "Dar neprijungtas",
+    "windowConnected": "Prijungta: {provider}",
+    "newChat": "Naujas pokalbis",
+    "windowSettings": "Padėjėjo nustatymai",
+    "windowClose": "Uždaryti",
+    "comingSoon": "Bus pasiekiama vėliau",
+    "messageList": "Pokalbis su sodo padėjėju",
+    "welcome": "Labas! Aš sodo padėjėjas. Čia galėsite klausti apie savo sodą ir prašyti suplanuoti darbus.",
+    "notReady": "Pokalbis dar neprijungtas: žinučių siuntimas atsiras vėliau.",
+    "messageLabel": "Jūsų žinutė sodo padėjėjui",
+    "messagePlaceholder": "Klauskite arba paprašykite…",
+    "send": "Siųsti",
+    "loading": "Kraunamas sodo padėjėjas",
+    "loadError": "Nepavyko užkrauti padėjėjo. Patikrinkite ryšį ir bandykite dar kartą.",
+    "retry": "Bandyti dar kartą"
   },
   "agentDemo": {
     "link": "Išbandykite DI demo"
