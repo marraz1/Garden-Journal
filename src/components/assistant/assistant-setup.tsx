@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown, ExternalLink, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import {
 import { saveSetup, type AiSetup } from "@/lib/assistant/ai-storage";
 import {
   testConnection,
+  validateKey,
   type TestFailure,
   type TestRequestDeps,
 } from "@/lib/assistant/ai-test-request";
@@ -30,7 +31,7 @@ type Translate = ReturnType<typeof useTranslations>;
 
 const OTHER_MODEL = "__other__";
 
-type FormError = "emptyKey" | "invalidKey" | "invalidUrl" | "emptyModel" | "storage" | TestFailure;
+type FormError = "emptyKey" | "invalidUrl" | "emptyModel" | "storage" | TestFailure;
 
 export interface AssistantSetupProps {
   /** Called after a pasted key passed the test request and was saved. */
@@ -52,6 +53,9 @@ export function AssistantSetup({ onSaved, testDeps, connectDeps }: AssistantSetu
   const outcome = useConnectOutcome();
   const ids = useId();
   const keyRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  // Closing the window unmounts this screen; a test request still running must not save afterwards.
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   const [providerId, setProviderId] = useState(DEFAULT_PROVIDER_ID);
   const provider = getProvider(providerId)!;
@@ -87,8 +91,9 @@ export function AssistantSetup({ onSaved, testDeps, connectDeps }: AssistantSetu
       keyRef.current?.focus();
       return; // no request
     }
-    if (/\s/.test(trimmed)) {
-      setError("invalidKey");
+    const keyProblem = validateKey(trimmed);
+    if (keyProblem) {
+      setError(keyProblem);
       keyRef.current?.focus();
       return;
     }
@@ -99,7 +104,15 @@ export function AssistantSetup({ onSaved, testDeps, connectDeps }: AssistantSetu
     }
     setError(null);
     setBusy("test");
-    const result = await testConnection({ ...target, key: trimmed }, testDeps);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const result = await testConnection(
+      { ...target, key: trimmed },
+      { ...testDeps, signal: controller.signal },
+    );
+    // The window was closed while the request ran: show nothing and never save.
+    if (controller.signal.aborted) return;
+    abortRef.current = null;
     setBusy(null);
     if (!result.ok) {
       setError(result.reason); // values stay in the form
@@ -150,7 +163,11 @@ export function AssistantSetup({ onSaved, testDeps, connectDeps }: AssistantSetu
       : outcomeReasonText(t, outcome.reason)
     : null;
   const keyErrorId = `${ids}-key-error`;
-  const keyInvalid = error === "emptyKey" || error === "invalidKey";
+  const keyInvalid =
+    error === "emptyKey" ||
+    error === "invalidKey" ||
+    error === "keyChars" ||
+    error === "keyTooLong";
 
   return (
     <form
@@ -371,6 +388,12 @@ function reasonText(t: Translate, error: FormError): string {
       return t("error.emptyKey");
     case "invalidKey":
       return t("error.invalidKey");
+    case "keyChars":
+      return t("error.keyChars");
+    case "keyTooLong":
+      return t("error.keyTooLong");
+    case "badAnswer":
+      return t("error.badAnswer");
     case "invalidUrl":
       return t("error.invalidUrl");
     case "emptyModel":

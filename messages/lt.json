@@ -78,7 +78,10 @@
         "serverError": "Tiekėjas turi problemų savo pusėje. Pabandykite vėliau.",
         "timeout": "Tiekėjas neatsakė laiku. Bandykite dar kartą.",
         "network": "Nepavyko pasiekti tiekėjo. Patikrinkite ryšį ir adresą; kai kurie tiekėjai neleidžia kreiptis iš tinklalapio.",
-        "unexpected": "Tiekėjas atmetė bandomąją užklausą. Patikrinkite raktą ir modelį."
+        "unexpected": "Tiekėjas atmetė bandomąją užklausą. Patikrinkite raktą ir modelį.",
+        "badAnswer": "Tiekėjas atsakė, bet ne kaip pokalbių paslauga. Patikrinkite adresą ir modelį.",
+        "keyChars": "Rakte yra netinkamų simbolių. Įklijuokite jį iš naujo be tarpų ir specialiųjų simbolių.",
+        "keyTooLong": "Raktas per ilgas (daugiausia 512 simbolių)."
       },
       "outcome": {
         "cancelled": "Prisijungimas nebuvo užbaigtas. Galite bandyti dar kartą arba įklijuoti raktą.",
@@ -90,6 +93,8 @@
         "storage": "Raktas gautas, bet naršyklė jo neišsaugojo. Patikrinkite, ar šiai svetainei leidžiama saugykla."
       }
     },
+    "hint": "Nauja: klauskite sodo padėjėjo apie planą, darbus ir augalus.",
+    "hintDismiss": "Paslėpti užuominą",
     "windowTitle": "Sodo padėjėjas",
     "windowNotConnected": "Dar neprijungtas",
     "windowConnected": "Prijungta: {provider}",

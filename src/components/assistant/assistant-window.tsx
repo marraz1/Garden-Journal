@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, type CSSProperties } from "react";
+import { useEffect, useId, useRef, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { SendHorizontal, Settings, SquarePen, Sprout, X } from "lucide-react";
@@ -36,6 +36,18 @@ export default function AssistantWindow() {
   const sheetBox = useSheetBox(mode === "sheet" && open);
   const contentRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // After "Save and start" the setup form unmounts and focus would fall to the page;
+  // move it to the message box (web) or the window (phone, no keyboard unasked).
+  const hadSetup = useRef(setup !== null);
+  useEffect(() => {
+    if (setup && !hadSetup.current) {
+      (mode === "floating"
+        ? (inputRef.current ?? contentRef.current)
+        : contentRef.current
+      )?.focus();
+    }
+    hadSetup.current = setup !== null;
+  }, [setup, mode]);
 
   const sheetStyle: CSSProperties | undefined = sheetBox
     ? { top: sheetBox.top, height: sheetBox.height, bottom: "auto" }

@@ -1,13 +1,15 @@
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { testConnection } from "./ai-test-request";
+import { MAX_KEY_LENGTH, pointsAtOwnServer, testConnection, validateKey } from "./ai-test-request";
 
 const KEY = "test-not-a-key";
 const ORIGIN = "https://garden.example";
 
 function stubFetch(status: number) {
-  return vi.fn<typeof fetch>(async () => new Response("{}", { status }));
+  return vi.fn<typeof fetch>(
+    async () => new Response(status < 300 ? '{"choices":[]}' : "{}", { status }),
+  );
 }
 
 describe("testConnection", () => {
@@ -141,7 +143,7 @@ describe("against a local stub on loopback (nothing leaves this machine)", () =>
       req.on("end", () => {
         bodies.push(body);
         res.writeHead(status, { "Content-Type": "application/json" });
-        res.end("{}");
+        res.end('{"choices":[]}');
       });
     });
     await new Promise<void>((r) => server!.listen(0, "127.0.0.1", r));
@@ -170,5 +172,89 @@ describe("against a local stub on loopback (nothing leaves this machine)", () =>
       { ownOrigin: "https://garden.example" },
     );
     expect(res).toMatchObject({ ok: false, reason: "unauthorized", status: 401 });
+  });
+});
+
+describe("the answer must look like a chat service (D1)", () => {
+  const run = (body: BodyInit) =>
+    testConnection(
+      { router: "https://x.example/v1", model: "m", key: KEY },
+      {
+        fetch: (async () => new Response(body, { status: 200 })) as unknown as typeof fetch,
+        ownOrigin: ORIGIN,
+      },
+    );
+  it.each(["{not json", "", "[]", "null", '{"ok":true}', '{"choices":"x"}', "<html>hi</html>"])(
+    "a 200 with %j is not a pass",
+    async (body) => {
+      expect(await run(body)).toEqual({ ok: false, reason: "badAnswer" });
+    },
+  );
+  it("a 200 with a choices array passes", async () => {
+    expect(await run('{"choices":[{"message":{"content":"p"}}]}')).toEqual({ ok: true });
+  });
+});
+
+describe("key validation before any request (D2)", () => {
+  it.each([
+    ["ąčęė-žšū", "keyChars"],
+    ["key-😀", "keyChars"],
+    ["key\u200bkey", "keyChars"],
+    ["has space", "invalidKey"],
+    ["a".repeat(MAX_KEY_LENGTH + 1), "keyTooLong"],
+  ])("%j is refused as %s, and nothing is sent", async (key, reason) => {
+    const f = stubFetch(200);
+    const res = await testConnection(
+      { router: "https://x.example/v1", model: "m", key },
+      { fetch: f as unknown as typeof fetch, ownOrigin: ORIGIN },
+    );
+    expect(res).toEqual({ ok: false, reason });
+    expect(f).not.toHaveBeenCalled();
+  });
+  it("accepts ordinary keys up to the limit", () => {
+    expect(validateKey("sk-or-v1_AbC.123~x")).toBeNull();
+    expect(validateKey("a".repeat(MAX_KEY_LENGTH))).toBeNull();
+  });
+});
+
+describe("own server guard (D3)", () => {
+  const u = (s: string) => new URL(s);
+  it("rejects the exact origin and loopback aliases of an app on loopback", () => {
+    const own = "http://localhost:3000";
+    expect(pointsAtOwnServer(u("http://localhost:3000/api"), own)).toBe(true);
+    expect(pointsAtOwnServer(u("http://127.0.0.1:3000/v1"), own)).toBe(true);
+    expect(pointsAtOwnServer(u("http://[::1]:3000/v1"), own)).toBe(true);
+    expect(pointsAtOwnServer(u("http://127.0.0.1:11434/v1"), own)).toBe(false); // a local model
+    expect(pointsAtOwnServer(u("https://garden.example/v1"), ORIGIN)).toBe(true);
+  });
+  it("lets a local model on another port through when the app is online", () => {
+    expect(pointsAtOwnServer(u("http://127.0.0.1:11434/v1"), ORIGIN)).toBe(false);
+  });
+  it("refuses an alias through testConnection with no request", async () => {
+    const f = stubFetch(200);
+    const res = await testConnection(
+      { router: "http://127.0.0.1:3000/v1", model: "m", key: KEY },
+      { fetch: f as unknown as typeof fetch, ownOrigin: "http://localhost:3000" },
+    );
+    expect(res).toEqual({ ok: false, reason: "ownOrigin" });
+    expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe("abort (R3)", () => {
+  it("reports aborted when the signal fires during the request", async () => {
+    const controller = new AbortController();
+    const f = vi.fn(
+      (_u: unknown, init?: RequestInit) =>
+        new Promise<Response>((_res, rej) =>
+          init!.signal!.addEventListener("abort", () => rej(new DOMException("x", "AbortError"))),
+        ),
+    );
+    const p = testConnection(
+      { router: "https://x.example/v1", model: "m", key: KEY },
+      { fetch: f as unknown as typeof fetch, ownOrigin: ORIGIN, signal: controller.signal },
+    );
+    controller.abort();
+    expect(await p).toEqual({ ok: false, reason: "aborted" });
   });
 });

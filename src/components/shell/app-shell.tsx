@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import type { GardenSummary } from "@/lib/gardens";
 import { AssistantConnectReturn } from "@/components/assistant/assistant-connect-return";
 import { AssistantProvider } from "@/components/assistant/assistant-provider";
+import { AssistantHint } from "@/components/assistant/assistant-hint";
 import { ChatButton } from "@/components/assistant/chat-button";
 import { AssistantWindowHost } from "@/components/assistant/assistant-window-host";
 import { AddSheet } from "./add-sheet";
@@ -75,6 +76,7 @@ export function AppShell({
         <BottomNav canAdd={canAdd} onQuickAdd={openQuickAdd} />
 
         <ChatButton hasActiveGarden={hasChat} />
+        <AssistantHint hasActiveGarden={hasChat} />
         {hasChat && <AssistantWindowHost />}
 
         {canAdd && (

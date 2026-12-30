@@ -203,4 +203,26 @@ describe("window wiring (AI-05)", () => {
     expect(win()).toBeNull();
     expect(location.search).toBe("?code=pagesown");
   });
+
+  it("moves focus into the window after the setup is saved (no focus lost to the page)", async () => {
+    render();
+    await openWindow();
+    act(() => {
+      localStorage.setItem(
+        SETUP_STORAGE_KEY,
+        JSON.stringify({
+          providerId: "otari",
+          providerName: "Otari",
+          router: "https://api.otari.ai/api/v1",
+          model: "m",
+          key: "test-not-a-key",
+        }),
+      );
+      window.dispatchEvent(new Event("gj-ai-setup-changed"));
+    });
+    expect(document.activeElement).not.toBe(document.body);
+    expect(win()!.contains(document.activeElement)).toBe(true);
+    // Web: the message box.
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(en.assistant.messageLabel);
+  });
 });

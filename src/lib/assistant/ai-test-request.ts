@@ -6,7 +6,12 @@ import { normalizeRouter } from "./ai-providers";
  */
 export type TestFailure =
   | "invalidUrl"
+  | "invalidKey"
+  | "keyChars"
+  | "keyTooLong"
   | "ownOrigin"
+  | "badAnswer"
+  | "aborted"
   | "unauthorized"
   | "forbidden"
   | "notFound"
@@ -31,6 +36,40 @@ export interface TestRequestDeps {
   /** Our own origin; a key must never be sent there. Defaults to `location.origin`. */
   ownOrigin?: string;
   timeoutMs?: number;
+  /** Aborts the request, e.g. when the window closes; the result is then `aborted`. */
+  signal?: AbortSignal;
+}
+
+export const MAX_KEY_LENGTH = 512;
+
+/**
+ * Checks a key before anything is sent: header values must be printable ASCII (otherwise
+ * `fetch` throws a TypeError that would look like a network failure), and no spaces.
+ */
+export function validateKey(key: string): "invalidKey" | "keyChars" | "keyTooLong" | null {
+  if (key.length > MAX_KEY_LENGTH) return "keyTooLong";
+  if (/\s/.test(key)) return "invalidKey";
+  if (!/^[\x21-\x7e]+$/.test(key)) return "keyChars";
+  return null;
+}
+
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** True when the router would reach this app's own server (exact origin, or a loopback alias of it). */
+export function pointsAtOwnServer(router: URL, ownOrigin: string): boolean {
+  if (!ownOrigin) return false;
+  let own: URL;
+  try {
+    own = new URL(ownOrigin);
+  } catch {
+    return false;
+  }
+  if (router.origin === own.origin) return true;
+  return (
+    LOOPBACK_HOSTS.has(own.hostname) &&
+    LOOPBACK_HOSTS.has(router.hostname) &&
+    router.port === own.port
+  );
 }
 
 export const TEST_TIMEOUT_MS = 20_000;
@@ -49,8 +88,10 @@ export async function testConnection(
 ): Promise<TestResult> {
   const router = normalizeRouter(input.router);
   if (!router) return { ok: false, reason: "invalidUrl" };
+  const keyProblem = validateKey(input.key);
+  if (keyProblem) return { ok: false, reason: keyProblem };
   const own = deps.ownOrigin ?? (typeof location !== "undefined" ? location.origin : "");
-  if (own && new URL(router).origin === own) return { ok: false, reason: "ownOrigin" };
+  if (pointsAtOwnServer(new URL(router), own)) return { ok: false, reason: "ownOrigin" };
 
   const doFetch = deps.fetch ?? globalThis.fetch.bind(globalThis);
   const headers: Record<string, string> = {
@@ -61,6 +102,7 @@ export async function testConnection(
   if (new URL(router).hostname === "api.anthropic.com") {
     headers["anthropic-dangerous-direct-browser-access"] = "true";
   }
+  const timeout = AbortSignal.timeout(deps.timeoutMs ?? TEST_TIMEOUT_MS);
   try {
     const res = await doFetch(`${router}/chat/completions`, {
       method: "POST",
@@ -74,11 +116,14 @@ export async function testConnection(
       credentials: "omit",
       cache: "no-store",
       referrerPolicy: "no-referrer",
-      signal: AbortSignal.timeout(deps.timeoutMs ?? TEST_TIMEOUT_MS),
+      signal: deps.signal ? AbortSignal.any([deps.signal, timeout]) : timeout,
     });
-    if (res.ok) return { ok: true };
+    if (deps.signal?.aborted) return { ok: false, reason: "aborted" };
+    if (res.ok)
+      return (await looksLikeChat(res)) ? { ok: true } : { ok: false, reason: "badAnswer" };
     return { ok: false, reason: reasonForStatus(res.status), status: res.status };
   } catch (error) {
+    if (deps.signal?.aborted) return { ok: false, reason: "aborted" };
     const name = (error as { name?: string } | null)?.name;
     if (name === "TimeoutError" || name === "AbortError") return { ok: false, reason: "timeout" };
     return { ok: false, reason: "network" };
@@ -94,4 +139,18 @@ function reasonForStatus(status: number): TestFailure {
   if (status === 429) return "rateLimited";
   if (status >= 500) return "serverError";
   return "unexpected";
+}
+
+/** A 2xx only counts when the body is JSON with a `choices` array, as a chat service answers. */
+async function looksLikeChat(res: Response): Promise<boolean> {
+  try {
+    const body: unknown = await res.json();
+    return (
+      Boolean(body) &&
+      typeof body === "object" &&
+      Array.isArray((body as { choices?: unknown }).choices)
+    );
+  } catch {
+    return false;
+  }
 }

@@ -74,7 +74,7 @@ async function submitForm() {
   });
 }
 
-const okFetch = () => vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
+const okFetch = () => vi.fn<typeof fetch>(async () => Response.json({ choices: [] }));
 const deps = (f: ReturnType<typeof okFetch>) => ({
   fetch: f as unknown as typeof fetch,
   ownOrigin: OWN,
@@ -135,7 +135,7 @@ describe("AssistantSetup", () => {
     const order: string[] = [];
     const f = vi.fn(async () => {
       order.push(`request; stored=${localStorage.getItem(SETUP_STORAGE_KEY)}`);
-      return new Response("{}", { status: 200 });
+      return Response.json({ choices: [] });
     });
     const onSaved = vi.fn(() => order.push("saved"));
     render({ testDeps: deps(f as never), onSaved });
@@ -246,7 +246,7 @@ describe("AssistantSetup", () => {
     const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) =>
       vi.spyOn(console, m).mockImplementation(() => {}),
     );
-    const f = vi.fn(async () => new Response("{}", { status: 200 }));
+    const f = vi.fn(async () => Response.json({ choices: [] }));
     const pushState = vi.spyOn(history, "pushState");
     render({ testDeps: deps(f as never) });
     type(keyInput(), KEY);
@@ -296,5 +296,56 @@ describe("AssistantSetup", () => {
       expect(el.className).toMatch(/\bh-11\b/);
     expect(submit().className).toContain("h-11");
     expect(host.innerHTML).not.toMatch(/text-(xs|sm)\b/);
+  });
+
+  it("rejects a key with invalid characters or a huge key inline, with no request", async () => {
+    const f = okFetch();
+    render({ testDeps: deps(f) });
+    for (const [bad, msg] of [
+      ["ąčęė-žšū", en.assistant.setup.error.keyChars],
+      ["k".repeat(513), en.assistant.setup.error.keyTooLong],
+    ]) {
+      type(keyInput(), bad);
+      await submitForm();
+      expect(q("[data-testid=assistant-setup-key-error]").textContent).toBe(msg);
+    }
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("a 200 that is not a chat answer keeps the values and saves nothing", async () => {
+    const f = vi.fn<typeof fetch>(async () => new Response("{not json", { status: 200 }));
+    const onSaved = vi.fn();
+    render({ testDeps: deps(f), onSaved });
+    type(keyInput(), KEY);
+    await submitForm();
+    expect(q("[data-testid=assistant-setup-error]").textContent).toBe(
+      en.assistant.setup.error.badAnswer,
+    );
+    expect(keyInput().value).toBe(KEY);
+    expect(loadSetup()).toBeNull();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("closing the window (unmount) during the test request means nothing is saved", async () => {
+    let release!: () => void;
+    const f = vi.fn<typeof fetch>(
+      (_u, init) =>
+        new Promise<Response>((resolve, reject) => {
+          release = () => resolve(Response.json({ choices: [] }));
+          init!.signal!.addEventListener("abort", () =>
+            reject(new DOMException("x", "AbortError")),
+          );
+        }),
+    );
+    const onSaved = vi.fn();
+    render({ testDeps: deps(f), onSaved });
+    type(keyInput(), KEY);
+    const pending = submitForm();
+    act(() => root.unmount());
+    release();
+    await pending;
+    expect(loadSetup()).toBeNull();
+    expect(onSaved).not.toHaveBeenCalled();
+    root = createRoot(host); // so afterEach can unmount
   });
 });
