@@ -38,7 +38,22 @@
   "assistant": {
     "open": "Atidaryti sodo padėjėją",
     "hint": "Nauja: klauskite sodo padėjėjo apie planą, darbus ir augalus.",
-    "hintDismiss": "Paslėpti užuominą"
+    "hintDismiss": "Paslėpti užuominą",
+    "windowTitle": "Sodo padėjėjas",
+    "windowSubtitle": "Pokalbis netrukus",
+    "newChat": "Naujas pokalbis",
+    "windowSettings": "Padėjėjo nustatymai",
+    "windowClose": "Uždaryti",
+    "comingSoon": "Bus pasiekiama vėliau",
+    "messageList": "Pokalbis su sodo padėjėju",
+    "welcome": "Labas! Aš sodo padėjėjas. Čia galėsite klausti apie savo sodą ir prašyti suplanuoti darbus.",
+    "notReady": "Pokalbis dar neprijungtas: žinučių siuntimas atsiras vėliau.",
+    "messageLabel": "Jūsų žinutė sodo padėjėjui",
+    "messagePlaceholder": "Klauskite arba paprašykite…",
+    "send": "Siųsti",
+    "loading": "Kraunamas sodo padėjėjas",
+    "loadError": "Nepavyko užkrauti padėjėjo. Patikrinkite ryšį ir bandykite dar kartą.",
+    "retry": "Bandyti dar kartą"
   },
   "agentDemo": {
     "link": "Išbandykite DI demo"
