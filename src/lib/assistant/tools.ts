@@ -45,11 +45,12 @@ export const ASSISTANT_TOOLS: readonly AssistantToolSpec[] = [
   },
   {
     name: "list_care_rules",
-    description: "Reads the care rules, with their source, for a species, task type or month.",
+    description:
+      "Reads the care rules, with their source. Optional arguments: species (e.g. apple, pear), varietyGroup (a group id such as early), taskType (e.g. watering, pruning, spraying) and month (1-12). Returns found=false when no rule matches.",
     action: "view",
     effect: "read",
     story: "AI-09",
-    implemented: false,
+    implemented: true,
   },
   {
     name: "preview_care_plan",

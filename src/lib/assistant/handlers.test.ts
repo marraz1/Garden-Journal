@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ getState: vi.fn() }));
+const h = vi.hoisted(() => ({ getState: vi.fn(), careRules: vi.fn() }));
 vi.mock("@/actions/assistant", () => ({ getAssistantGardenState: h.getState }));
+vi.mock("@/actions/assistant-care-rules", () => ({ listCareRulesForAssistant: h.careRules }));
 
 import { ASSISTANT_HANDLERS } from "./handlers";
 import { ASSISTANT_TOOLS } from "./tools";
 
-beforeEach(() => h.getState.mockReset());
+beforeEach(() => {
+  h.getState.mockReset();
+  h.careRules.mockReset();
+});
 
 describe("assistant tool handlers", () => {
   it("every implemented tool has a handler, and every handler belongs to an implemented tool", () => {
@@ -37,5 +41,30 @@ describe("assistant tool handlers", () => {
       ok: false,
       error: "notFound",
     });
+  });
+
+  it("the registry lists exactly get_garden_state and list_care_rules, each with a handler", () => {
+    expect(Object.keys(ASSISTANT_HANDLERS).sort()).toEqual(["get_garden_state", "list_care_rules"]);
+  });
+
+  it("list_care_rules passes the model's filters and the app locale to the action", async () => {
+    const result = { ok: true as const, data: { found: false } };
+    h.careRules.mockResolvedValue(result);
+    const args = { species: "apple", month: 4 };
+    expect(
+      await ASSISTANT_HANDLERS.list_care_rules.execute(args, { gardenId: "g1", locale: "en" }),
+    ).toBe(result);
+    expect(h.careRules).toHaveBeenCalledWith(args, "en");
+  });
+
+  it("list_care_rules schema offers species, taskType, month 1-12 and varietyGroup", () => {
+    const props = (
+      ASSISTANT_HANDLERS.list_care_rules.inputSchema as {
+        properties: Record<string, Record<string, unknown>>;
+      }
+    ).properties;
+    expect(Object.keys(props).sort()).toEqual(["month", "species", "taskType", "varietyGroup"]);
+    expect(props.month).toMatchObject({ minimum: 1, maximum: 12 });
+    expect(props.species.enum).toContain("apple");
   });
 });

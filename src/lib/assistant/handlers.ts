@@ -1,4 +1,6 @@
 import { getAssistantGardenState } from "@/actions/assistant";
+import { listCareRulesForAssistant } from "@/actions/assistant-care-rules";
+import { CARE_SPECIES, CARE_TASK_TYPES } from "@/lib/care/schema";
 import type { ActionResult } from "@/lib/action-result";
 
 /**
@@ -11,6 +13,8 @@ import type { ActionResult } from "@/lib/action-result";
  */
 export interface AssistantToolContext {
   gardenId: string;
+  /** App locale (`lt` or `en`); anything but `en` answers in Lithuanian. */
+  locale?: string;
 }
 
 export interface AssistantToolHandler {
@@ -27,5 +31,19 @@ export const ASSISTANT_HANDLERS: Record<string, AssistantToolHandler> = {
   get_garden_state: {
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: (_args, ctx) => getAssistantGardenState(ctx.gardenId),
+  },
+  list_care_rules: {
+    // The model supplies the filters; `listCareRulesForAssistant` validates them strictly.
+    inputSchema: {
+      type: "object",
+      properties: {
+        species: { type: "string", enum: [...CARE_SPECIES] },
+        varietyGroup: { type: "string", maxLength: 40 },
+        taskType: { type: "string", enum: [...CARE_TASK_TYPES] },
+        month: { type: "integer", minimum: 1, maximum: 12 },
+      },
+      additionalProperties: false,
+    },
+    execute: (args, ctx) => listCareRulesForAssistant(args, ctx.locale),
   },
 };
