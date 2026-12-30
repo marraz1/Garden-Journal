@@ -48,7 +48,7 @@ export const ASSISTANT_TOOLS: readonly AssistantToolSpec[] = [
     action: "view",
     effect: "read",
     story: "AI-09",
-    implemented: false,
+    implemented: true,
   },
   {
     name: "preview_care_plan",

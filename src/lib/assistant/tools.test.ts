@@ -20,8 +20,10 @@ describe("assistant tool registry", () => {
     expect(ASSISTANT_TOOLS.map((t) => t.name).sort()).toEqual([...SECTION_5].sort());
   });
 
-  it("implemented tools are none yet (later stories flip the flag with a handler)", () => {
-    expect(implementedTools()).toEqual([]);
+  it("list_care_rules is implemented by AI-09; no other tool may be implemented without a story", () => {
+    const impl = implementedTools().map((t) => t.name);
+    expect(impl).toContain("list_care_rules");
+    for (const t of implementedTools()) expect(t.story, t.name).toMatch(/^AI-\d+$/);
   });
 
   it("every tool names the story that builds it and has a description", () => {
@@ -58,7 +60,10 @@ describe("assistant tool registry", () => {
     });
 
     it("never offers an unimplemented tool, whatever the role", () => {
-      expect(toolsForRole("owner")).toEqual([]);
+      expect(toolsForRole("owner").every((t) => t.implemented)).toBe(true);
+      expect(toolsForRole("owner").map((t) => t.name)).toEqual(
+        implementedTools().map((t) => t.name),
+      );
     });
   });
 });

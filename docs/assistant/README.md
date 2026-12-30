@@ -35,7 +35,7 @@ test's allow list (`src/lib/public-surface.test.ts`) with exactly one import.
 | Tool | Gate | Effect | Story | Implemented |
 | --- | --- | --- | --- | --- |
 | `get_garden_state` | viewer | read | AI-08 | no |
-| `list_care_rules` | viewer | read | AI-09 | no |
+| `list_care_rules` | viewer | read | AI-09 | yes (`listCareRulesForAssistant`, `src/actions/assistant-care-rules.ts`) |
 | `preview_care_plan` | viewer | read | AI-19 | no |
 | `apply_care_plan` | editor | irreversible | AI-20 | no |
 | `create_task` | editor | irreversible | AI-15 | no |

@@ -666,6 +666,7 @@
     "metricOutOfRange": "Įveskite tinkamą, tikėtiną derliaus arba aukščio skaičių",
     "planStale": "Jūsų sodas pasikeitė, todėl planas atnaujintas. Patikrinkite pasirinkimą ir dar kartą spauskite „Pridėti“.",
     "planFiltersInvalid": "Plano filtrai netinkami. Patikrinkite laikotarpį, augalus ir darbų tipus.",
+    "careRulesInputInvalid": "Priežiūros taisyklių užklausa netinkama. Patikrinkite augalo rūšį, darbo tipą ir mėnesį.",
     "selectionEmpty": "Pasirinkite bent vieną darbą, kurį norite pridėti.",
     "selectionTooLarge": "Vienu metu pasirinkta per daug darbų. Pridėkite mažiau ir bandykite dar kartą.",
     "selectionInvalid": "Pasirinkimas netinkamas. Uždarykite planą ir atidarykite iš naujo.",
