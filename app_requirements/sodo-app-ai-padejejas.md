@@ -11,6 +11,8 @@
 |---|---|---|
 | 2026-12-30 | **API raktas saugomas tik naršyklėje.** | Rakto nėra DB, serverio veiksmuose ir žurnaluose. Kiekviename įrenginyje jį reikia įvesti atskirai. |
 | 2026-12-30 | **Atsijungus raktas lieka naršyklėje.** | Jį pašalina pats naudotojas padėjėjo nustatymuose (R2.7). Bendro kompiuterio rizika priimta (R7.6). |
+| 2026-12-30 | **Programos raktas atskiras nuo demo `/agent/`.** | Programa turi savo saugyklą naršyklėje ir nenaudoja demo `byok.js` (R7.5). |
+| 2026-12-30 | **Padėjėjas rodomas ir V1 sodams.** | Darbai, augalai ir planai veikia; plano objektų ten nėra. |
 | 2026-12-30 | Padėjėjas atidaromas **pokalbio mygtuku**, ne atskirame puslapyje. | Viešas demo `/agent/` lieka kaip yra. |
 
 Kiti pasirinkimai šiame dokumente yra pasiūlymai. Neatsakyti klausimai surašyti 9 skyriuje.
@@ -141,7 +143,7 @@ Naršyklė: pokalbio langas ── raktas, žinutės ──► AI tiekėjas
       └── įrankiai (be rakto) ──► serverio veiksmai ──► requireGardenAccess ──► DB
 ```
 
-- **Vykdymo aplinka.** Siūloma naudoti esamą `public/agent/runtime/` be pakeitimų, imant tik variklį (`engine.js`) ir rakto funkcijas (`byok.js`), o sąsają kurti React komponentais. Runtime sąsaja (`ui.js`) netinka: jos tekstai angliški, o žinutės laukas vienos eilutės.
+- **Vykdymo aplinka.** Siūloma naudoti esamą `public/agent/runtime/` be pakeitimų, imant tik variklį (`engine.js`), o sąsają ir rakto saugojimą kurti patiems. Variklis raktą, tiekėjo adresą ir modelį gauna per konstruktorių, todėl `byok.js` jam nereikalingas. Runtime sąsaja (`ui.js`) netinka: jos tekstai angliški, o žinutės laukas vienos eilutės.
 - **Pirmas darbas – techninis bandymas.** Reikia įrodyti, kad variklis veikia be `ui.js`, su atskiru programos manifestu ir programos įrankiais. Jei ne, renkamasi: plonas savas klientas arba biblioteka.
 - **Atskiras tinklas.** Programos agentų tinklas ir manifestas laikomi atskirai nuo `/agent/`, kad konkursinis demo nepasikeistų.
 - **Įkėlimas.** Vykdymo aplinka įkeliama tik pirmą kartą atidarius langą.
@@ -154,7 +156,7 @@ Naršyklė: pokalbio langas ── raktas, žinutės ──► AI tiekėjas
 - **R7.2** `localStorage` gali perskaityti bet koks puslapyje veikiantis scenarijus. Todėl modelio atsakymai rodomi kaip tekstas arba išvalytas Markdown, be neapdoroto HTML, o nuorodos leidžiamos tik `https` ir programos vidaus.
 - **R7.3** Siūloma `Content-Security-Policy`, ribojanti `script-src`. `connect-src` sąrašą sunku padaryti griežtą, jei leidžiamas laisvas tiekėjo adresas; tai nuspręsti įgyvendinant.
 - **R7.4** Darbų pavadinimai, pastabos ir objektų vardai, kuriuos įrašė kiti nariai, modeliui perduodami kaip duomenys, ne nurodymai. Vien instrukcijos modeliui nepakanka, todėl galioja R4.2–R4.3 ir serverio teisės.
-- **R7.5** Demo ir programa veikia tame pačiame domene, o `byok.js` naudoja vieną saugyklą. Raktas, įvestas `/agent/`, matomas ir programoje, ir atvirkščiai. Žr. 9 skyrių.
+- **R7.5** Demo ir programa veikia tame pačiame domene, o raktai laikomi atskirai: programa naudoja savo `localStorage` ir `sessionStorage` raktų vardus ir neskaito bei nekeičia `nsweb-byok-*` įrašų. `otari-connect.js` ir `openrouter-connect.js` raktą įrašo į demo saugyklą, todėl R2.3 prisijungimui reikia savo kodo. Atskiri vardai nėra saugumo riba: tame pačiame domene veikiantis scenarijus gali perskaityti abu.
 - **R7.6** Raktas priklauso naršyklei, ne paskyrai. Atsijungus jis lieka, todėl bendrame kompiuteryje jį galėtų naudoti kitas prisijungęs žmogus. Ši rizika priimta; raktą pašalina R2.7.
 - **R7.7** Privatumo tekste nurodyti, kad bendro sodo duomenys siunčiami to nario, kuris kalbasi, pasirinktam tiekėjui.
 
@@ -169,8 +171,7 @@ Naršyklė: pokalbio langas ── raktas, žinutės ──► AI tiekėjas
 
 ## 9. Neatsakyti klausimai
 
-1. **Bendras raktas su demo?** Siūlau palikti bendrą: įvedus kartą veikia abiejose vietose. Alternatyva – atskira saugykla.
-2. **Ar rodyti padėjėją V1 sodams?** Siūlau taip, nes darbai ir augalai ten tie patys; tik objektų plane nebus.
+Šiuo metu nėra. Visi atsakyti 2026-12-30, žr. 0 skyrių.
 
 ## 10. Etapai
 
