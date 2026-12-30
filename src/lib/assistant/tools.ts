@@ -1,0 +1,124 @@
+import type { MemberRole } from "@/db/schema";
+import { can, type GardenAction } from "@/lib/permissions";
+
+/**
+ * The in-app assistant's tool registry (AI-04, #330).
+ *
+ * One row per tool in section 5 of `app_requirements/sodo-app-ai-padejejas.en.md`. The agent network
+ * and the manifest are built from the rows with `implemented: true` and nothing else, so the model
+ * is never offered a tool that has no handler. A later story ships a tool by writing its handler,
+ * registering it with the engine and flipping its flag (see docs/assistant/README.md); a test fails
+ * if the flag and the network ever disagree.
+ *
+ * The registry is pure data: it holds no handler. Permissions are still enforced by the server
+ * action through `requireGardenAccess`; `action` here only decides which tools are passed to the
+ * model for a role (section 4: a viewer is not given tools that change data).
+ */
+
+/** The effect the runtime's action registry knows. Only `irreversible` asks the user to confirm. */
+export type ToolEffect = "read" | "write" | "irreversible";
+
+export interface AssistantToolSpec {
+  /** Name as in section 5. The model sees it as `website_<name>`. */
+  name: string;
+  /** What the model is told the tool does. Written for the model, in English. */
+  description: string;
+  /** The garden action the backing server action requires; fixes the role gate. */
+  action: GardenAction;
+  /** Runtime effect. Saving tools use `irreversible` so the engine asks (AI-14). */
+  effect: ToolEffect;
+  /** The story that implements it. */
+  story: string;
+  /** True only when the handler exists and is registered with the engine. */
+  implemented: boolean;
+}
+
+export const ASSISTANT_TOOLS: readonly AssistantToolSpec[] = [
+  {
+    name: "get_garden_state",
+    description: "Reads today's date and the active garden's objects, beds, plants and tasks.",
+    action: "view",
+    effect: "read",
+    story: "AI-08",
+    implemented: false,
+  },
+  {
+    name: "list_care_rules",
+    description: "Reads the care rules, with their source, for a species, task type or month.",
+    action: "view",
+    effect: "read",
+    story: "AI-09",
+    implemented: false,
+  },
+  {
+    name: "preview_care_plan",
+    description: "Previews a care plan for a period and filters. Changes nothing.",
+    action: "view",
+    effect: "read",
+    story: "AI-19",
+    implemented: false,
+  },
+  {
+    name: "apply_care_plan",
+    description: "Saves the tasks of a previewed care plan that the user selected.",
+    action: "editContent",
+    effect: "irreversible",
+    story: "AI-20",
+    implemented: false,
+  },
+  {
+    name: "create_task",
+    description: "Creates one task.",
+    action: "editContent",
+    effect: "irreversible",
+    story: "AI-15",
+    implemented: false,
+  },
+  {
+    name: "complete_task",
+    description: "Marks a task done.",
+    action: "editContent",
+    effect: "irreversible",
+    story: "AI-15",
+    implemented: false,
+  },
+  {
+    name: "reschedule_task",
+    description: "Changes only the due date of a task.",
+    action: "editContent",
+    effect: "irreversible",
+    story: "AI-16",
+    implemented: false,
+  },
+  {
+    name: "add_plant",
+    description: "Adds a plant to an existing bed.",
+    action: "editContent",
+    effect: "irreversible",
+    story: "AI-17",
+    implemented: false,
+  },
+  {
+    name: "open_page",
+    description: "Gives a link to a task, an object or the plan. Navigation only.",
+    action: "view",
+    effect: "read",
+    story: "AI-17",
+    implemented: false,
+  },
+];
+
+/** Tools the model may be offered: only those with a handler. */
+export function implementedTools(
+  tools: readonly AssistantToolSpec[] = ASSISTANT_TOOLS,
+): AssistantToolSpec[] {
+  return tools.filter((t) => t.implemented);
+}
+
+/** Implemented tools the given role may use. A viewer gets only the tools that do not change data. */
+export function toolsForRole(
+  role: MemberRole,
+  tools: readonly AssistantToolSpec[] = ASSISTANT_TOOLS,
+): AssistantToolSpec[] {
+  return implementedTools(tools).filter((t) => can(role, t.action));
+}

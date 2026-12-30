@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { ASSISTANT_TOOLS, implementedTools, toolsForRole, type AssistantToolSpec } from "./tools";
+
+// Section 5 of app_requirements/sodo-app-ai-padejejas.en.md. Keep this list literal: adding a tool
+// to the registry must be a conscious edit here too.
+const SECTION_5 = [
+  "get_garden_state",
+  "list_care_rules",
+  "preview_care_plan",
+  "apply_care_plan",
+  "create_task",
+  "complete_task",
+  "reschedule_task",
+  "add_plant",
+  "open_page",
+];
+
+describe("assistant tool registry", () => {
+  it("lists exactly the tools of section 5, once each", () => {
+    expect(ASSISTANT_TOOLS.map((t) => t.name).sort()).toEqual([...SECTION_5].sort());
+  });
+
+  it("implemented tools are none yet (later stories flip the flag with a handler)", () => {
+    expect(implementedTools()).toEqual([]);
+  });
+
+  it("every tool names the story that builds it and has a description", () => {
+    for (const t of ASSISTANT_TOOLS) {
+      expect(t.story, t.name).toMatch(/^AI-\d+$/);
+      expect(t.description.length, t.name).toBeGreaterThan(10);
+    }
+  });
+
+  it("tools that change data need editContent and ask for confirmation; reads need only view", () => {
+    for (const t of ASSISTANT_TOOLS) {
+      if (t.effect === "read") expect(t.action, t.name).toBe("view");
+      else {
+        expect(t.action, t.name).toBe("editContent");
+        expect(t.effect, t.name).toBe("irreversible");
+      }
+    }
+  });
+
+  describe("role gate", () => {
+    const all: AssistantToolSpec[] = ASSISTANT_TOOLS.map((t) => ({ ...t, implemented: true }));
+    const names = (role: "viewer" | "editor" | "owner") =>
+      toolsForRole(role, all).map((t) => t.name);
+
+    it("a viewer gets only the tools that do not change data", () => {
+      expect(names("viewer").sort()).toEqual(
+        ["get_garden_state", "list_care_rules", "open_page", "preview_care_plan"].sort(),
+      );
+    });
+
+    it("editors and owners get every implemented tool", () => {
+      expect(names("editor").sort()).toEqual([...SECTION_5].sort());
+      expect(names("owner").sort()).toEqual([...SECTION_5].sort());
+    });
+
+    it("never offers an unimplemented tool, whatever the role", () => {
+      expect(toolsForRole("owner")).toEqual([]);
+    });
+  });
+});
