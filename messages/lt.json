@@ -104,13 +104,50 @@
     "comingSoon": "Bus pasiekiama vėliau",
     "messageList": "Pokalbis su sodo padėjėju",
     "welcome": "Labas! Aš sodo padėjėjas. Čia galėsite klausti apie savo sodą ir prašyti suplanuoti darbus.",
-    "notReady": "Pokalbis dar neprijungtas: žinučių siuntimas atsiras vėliau.",
     "messageLabel": "Jūsų žinutė sodo padėjėjui",
     "messagePlaceholder": "Klauskite arba paprašykite…",
     "send": "Siųsti",
     "loading": "Kraunamas sodo padėjėjas",
     "loadError": "Nepavyko užkrauti padėjėjo. Patikrinkite ryšį ir bandykite dar kartą.",
-    "retry": "Bandyti dar kartą"
+    "retry": "Bandyti dar kartą",
+    "working": "Dirba…",
+    "stop": "Sustabdyti",
+    "authorUser": "Jūs:",
+    "authorAssistant": "Padėjėjas:",
+    "stopped": "Sustabdyta. Jau išsaugoti pakeitimai lieka išsaugoti.",
+    "step": {
+      "listLabel": "Ką daro padėjėjas",
+      "thinking": "Galvoja…",
+      "tools": {
+        "get_garden_state": {
+          "running": "Skaitau jūsų sodą…",
+          "done": "Perskaičiau jūsų sodą",
+          "failed": "Nepavyko perskaityti jūsų sodo",
+          "stopped": "Sustabdyta skaitant jūsų sodą"
+        },
+        "list_care_rules": {
+          "running": "Tikrinu priežiūros taisykles…",
+          "done": "Patikrinau priežiūros taisykles",
+          "failed": "Nepavyko patikrinti priežiūros taisyklių",
+          "stopped": "Sustabdyta tikrinant priežiūros taisykles"
+        }
+      },
+      "generic": {
+        "running": "Dirbu…",
+        "done": "Baigiau žingsnį",
+        "failed": "Žingsnis nepavyko",
+        "stopped": "Sustabdyta žingsnio metu"
+      }
+    },
+    "chatError": {
+      "notConnected": "Padėjėjas dar neprijungtas prie DI tiekėjo. Prijunkite jį nustatymuose.",
+      "noGarden": "Pirmiausia pasirinkite sodą, tada klauskite dar kartą.",
+      "keyRejected": "Tiekėjas nepriėmė jūsų rakto. Patikrinkite raktą nustatymuose.",
+      "rateLimited": "Tiekėjas praneša, kad buvo per daug užklausų arba limitas išnaudotas. Pabandykite po akimirkos.",
+      "network": "Nepavyko pasiekti tiekėjo. Patikrinkite ryšį ir bandykite dar kartą.",
+      "empty": "Padėjėjas neatsakė. Pabandykite paklausti dar kartą.",
+      "generic": "Kažkas nepavyko, todėl padėjėjas negalėjo baigti. Bandykite dar kartą."
+    }
   },
   "agentDemo": {
     "link": "Išbandykite DI demo"

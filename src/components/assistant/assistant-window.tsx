@@ -1,17 +1,30 @@
 "use client";
 
-import { useEffect, useId, useRef, type CSSProperties } from "react";
-import { useTranslations } from "next-intl";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { SendHorizontal, Settings, SquarePen, Sprout, X } from "lucide-react";
+import { SendHorizontal, Settings, Square, SquarePen, Sprout, X } from "lucide-react";
+import type { Locale } from "@/i18n/routing";
 import { ASSISTANT_WINDOW_ATTR } from "@/lib/assistant-button";
 import { tabLeavesWindow } from "@/lib/assistant-focus";
 import { assistantWindowMode } from "@/lib/assistant-window";
 import { cn } from "@/lib/utils";
 import { useAssistant } from "./assistant-provider";
+import { ConversationLog } from "./assistant-conversation";
 import { AssistantSetup } from "./assistant-setup";
 import { useAiSetup } from "./use-ai-setup";
+import { useChat } from "./use-chat";
 import { useIsDesktop, useSheetBox } from "./use-assistant-viewport";
+
+/** The message box grows with its text up to about five lines, then scrolls. */
+const MAX_BOX_HEIGHT = 132;
 
 const HEADER_BUTTON =
   "flex size-11 shrink-0 items-center justify-center rounded-[14px] text-primary-foreground transition-colors hover:bg-primary-foreground/15 focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-0 focus-visible:outline-none";
@@ -35,7 +48,36 @@ export default function AssistantWindow() {
   const mode = assistantWindowMode(isDesktop);
   const sheetBox = useSheetBox(mode === "sheet" && open);
   const contentRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const locale = useLocale() as Locale;
+  const { snapshot, controller } = useChat();
+  const { busy } = snapshot;
+
+  const submit = () => {
+    if (busy || draft.trim() === "") return;
+    const text = draft;
+    // The box is cleared at once; the message appears in the log in the same render.
+    setDraft("");
+    void controller.send(text, { locale });
+  };
+  const newChat = () => {
+    controller.reset();
+    inputRef.current?.focus();
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    // Enter sends, Shift+Enter adds a line. Enter that confirms an IME word is not a send.
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      submit();
+    }
+  };
+  // Size the box to its text. Layout effect so it never flashes at the wrong height.
+  useLayoutEffect(() => {
+    const box = inputRef.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${Math.min(box.scrollHeight, MAX_BOX_HEIGHT)}px`;
+  }, [draft, setup]);
   // After "Save and start" the setup form unmounts and focus would fall to the page;
   // move it to the message box (web) or the window (phone, no keyboard unasked).
   const hadSetup = useRef(setup !== null);
@@ -118,22 +160,24 @@ export default function AssistantWindow() {
                 {t("windowTitle")}
               </DialogPrimitive.Title>
               <span className="truncate leading-5">
-                {setup
-                  ? t("windowConnected", { provider: setup.providerName })
-                  : t("windowNotConnected")}
+                {busy
+                  ? t("working")
+                  : setup
+                    ? t("windowConnected", { provider: setup.providerName })
+                    : t("windowNotConnected")}
               </span>
             </div>
-            {/* New chat and Settings arrive with AI-10 and AI-06; aria-disabled keeps them focusable so the reason is reachable. */}
             <button
               type="button"
-              aria-disabled="true"
+              onClick={newChat}
               aria-label={t("newChat")}
-              title={t("comingSoon")}
-              aria-describedby={soonId}
-              className={cn(HEADER_BUTTON, "cursor-not-allowed opacity-60")}
+              title={t("newChat")}
+              data-testid="assistant-new-chat"
+              className={HEADER_BUTTON}
             >
               <SquarePen className="size-5" aria-hidden />
             </button>
+            {/* Settings arrives with AI-06; aria-disabled keeps it focusable so the reason is reachable. */}
             <button
               type="button"
               aria-disabled="true"
@@ -155,45 +199,47 @@ export default function AssistantWindow() {
 
           {setup ? (
             <>
-              <div
-                role="log"
-                aria-label={t("messageList")}
-                className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
-              >
-                <p className="max-w-[88%] self-start rounded-[6px_18px_18px_18px] bg-muted px-3.5 py-2.5 text-base">
-                  {t("welcome")}
-                </p>
-                <p className="mt-auto rounded-2xl border border-dashed border-border px-3.5 py-2.5 text-base text-muted-foreground">
-                  {t("notReady")}
-                </p>
-              </div>
+              <ConversationLog snapshot={snapshot} />
 
               <div className="shrink-0 border-t border-border bg-card px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <form
-                  onSubmit={(e) => e.preventDefault()}
-                  className="flex items-center gap-1 rounded-[18px] border border-border bg-background p-1"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    submit();
+                  }}
+                  className="flex items-end gap-1 rounded-[18px] border border-border bg-background p-1"
                 >
-                  <input
+                  <textarea
                     ref={inputRef}
-                    type="text"
+                    rows={1}
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={onKeyDown}
                     aria-label={t("messageLabel")}
                     placeholder={t("messagePlaceholder")}
                     autoComplete="off"
                     enterKeyHint="send"
-                    className="h-11 min-w-0 flex-1 bg-transparent px-2.5 text-base text-foreground outline-none placeholder:text-muted-foreground"
+                    data-testid="assistant-input"
+                    className="max-h-[132px] min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2.5 py-2.5 text-base leading-6 text-foreground outline-none placeholder:text-muted-foreground"
                   />
-                  {/* Sending arrives with AI-10; the box accepts text so the keyboard behaviour is real. */}
+                  {/* One button for both states, so keyboard focus stays on it when Send becomes Stop. */}
                   <button
-                    type="submit"
-                    aria-disabled="true"
-                    aria-label={t("send")}
-                    title={t("comingSoon")}
-                    aria-describedby={soonId}
-                    className="flex size-11 shrink-0 cursor-not-allowed items-center justify-center rounded-[14px] bg-primary text-primary-foreground opacity-50"
+                    type={busy ? "button" : "submit"}
+                    onClick={busy ? () => controller.stop() : undefined}
+                    disabled={!busy && draft.trim() === ""}
+                    aria-label={busy ? t("stop") : t("send")}
+                    title={busy ? t("stop") : t("send")}
+                    data-testid={busy ? "assistant-stop" : "assistant-send"}
+                    className={cn(
+                      "flex size-11 shrink-0 items-center justify-center rounded-[14px] transition-colors disabled:opacity-50",
+                      busy ? "bg-foreground text-background" : "bg-primary text-primary-foreground",
+                    )}
                   >
-                    <SendHorizontal className="size-5" aria-hidden />
+                    {busy ? (
+                      <Square className="size-4 fill-current" aria-hidden />
+                    ) : (
+                      <SendHorizontal className="size-5" aria-hidden />
+                    )}
                   </button>
                 </form>
               </div>

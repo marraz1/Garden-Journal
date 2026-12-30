@@ -25,7 +25,7 @@ export function restoreFocus(
 }
 
 const TABBABLE =
-  'button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+  'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
 /**
  * True when Tab (or Shift+Tab) would leave the window from its last (first)

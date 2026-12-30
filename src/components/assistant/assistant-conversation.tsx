@@ -1,0 +1,165 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
+import { Check, CircleAlert, Minus } from "lucide-react";
+import type {
+  ChatErrorKind,
+  ChatMessage,
+  ChatSnapshot,
+  ChatStep,
+} from "@/lib/assistant/conversation";
+import { cn } from "@/lib/utils";
+import { MessageText } from "./message-text";
+
+type Translate = ReturnType<typeof useTranslations<"assistant">>;
+
+/** Tools that have their own sentences; any other registry tool uses the generic ones. */
+export function stepSentence(t: Translate, step: ChatStep): string {
+  const known = t.has(`step.tools.${step.tool}.running`);
+  const base = known ? `step.tools.${step.tool}` : "step.generic";
+  return t(`${base}.${step.status}` as never);
+}
+
+function StepIcon({ status }: { status: ChatStep["status"] }) {
+  const circle = "flex size-[18px] shrink-0 items-center justify-center rounded-full";
+  if (status === "done")
+    return (
+      <span aria-hidden className={cn(circle, "bg-primary text-primary-foreground")}>
+        <Check className="size-3" />
+      </span>
+    );
+  if (status === "failed")
+    return (
+      <span aria-hidden className={cn(circle, "bg-destructive text-white")}>
+        <CircleAlert className="size-3" />
+      </span>
+    );
+  if (status === "stopped")
+    return (
+      <span
+        aria-hidden
+        className={cn(
+          circle,
+          "border-[1.5px] border-dashed border-muted-foreground text-muted-foreground",
+        )}
+      >
+        <Minus className="size-3" />
+      </span>
+    );
+  // Running: a ring that breathes. The pulse is switched off for reduced motion.
+  return (
+    <span aria-hidden className={cn(circle, "border-2 border-primary motion-safe:animate-pulse")} />
+  );
+}
+
+/** The steps as sentences in the app language. Only a tool name is known here: no arguments, no JSON. */
+export function ProgressSteps({
+  steps,
+  thinking,
+}: {
+  steps: readonly ChatStep[];
+  /** The model is working and no tool is running right now. */
+  thinking?: boolean;
+}) {
+  const t = useTranslations("assistant");
+  if (steps.length === 0 && !thinking) return null;
+  return (
+    <ul aria-label={t("step.listLabel")} className="flex flex-col" data-testid="assistant-steps">
+      {steps.map((step) => (
+        <li
+          key={step.id}
+          data-status={step.status}
+          className="flex min-h-7 items-center gap-2 text-base"
+        >
+          <StepIcon status={step.status} />
+          <span
+            className={cn(
+              "min-w-0 [overflow-wrap:anywhere]",
+              step.status === "running" && "font-medium",
+            )}
+          >
+            {stepSentence(t, step)}
+          </span>
+        </li>
+      ))}
+      {thinking && (
+        <li data-status="running" className="flex min-h-7 items-center gap-2 text-base">
+          <StepIcon status="running" />
+          <span className="font-medium">{t("step.thinking")}</span>
+        </li>
+      )}
+    </ul>
+  );
+}
+
+function ErrorText({ kind }: { kind: ChatErrorKind }) {
+  const t = useTranslations("assistant");
+  return <MessageText text={t(`chatError.${kind}`)} />;
+}
+
+const BUBBLE_ASSISTANT =
+  "max-w-[88%] self-start rounded-[6px_18px_18px_18px] bg-muted px-3.5 py-2.5";
+
+function AssistantMessage({ message }: { message: Exclude<ChatMessage, { role: "user" }> }) {
+  const t = useTranslations("assistant");
+  return (
+    <div
+      className={cn(BUBBLE_ASSISTANT, "flex min-w-0 flex-col gap-2 text-base")}
+      data-testid="assistant-message"
+      data-kind={message.kind}
+    >
+      <span className="sr-only">{t("authorAssistant")}</span>
+      {message.steps.length > 0 && <ProgressSteps steps={message.steps} />}
+      {message.kind === "text" && <MessageText text={message.text} />}
+      {message.kind === "stopped" && <MessageText text={t("stopped")} />}
+      {message.kind === "error" && <ErrorText kind={message.error} />}
+    </div>
+  );
+}
+
+/** The scrolling conversation: welcome line, messages, and the working card while a turn runs. */
+export function ConversationLog({ snapshot }: { snapshot: ChatSnapshot }) {
+  const t = useTranslations("assistant");
+  const endRef = useRef<HTMLDivElement>(null);
+  const { messages, busy, steps } = snapshot;
+  const toolRunning = steps.some((s) => s.status === "running");
+
+  // Keep the newest line in view as messages and steps arrive.
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: "end" });
+  }, [messages.length, steps, busy]);
+
+  return (
+    <div
+      role="log"
+      aria-label={t("messageList")}
+      className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto p-4"
+    >
+      <p className={cn(BUBBLE_ASSISTANT, "text-base")}>{t("welcome")}</p>
+      {messages.map((m) =>
+        m.role === "user" ? (
+          <div
+            key={m.id}
+            data-testid="user-message"
+            className="max-w-[84%] min-w-0 self-end rounded-[18px_18px_6px_18px] bg-primary px-3.5 py-2.5 text-base text-primary-foreground"
+          >
+            <span className="sr-only">{t("authorUser")}</span>
+            <MessageText text={m.text} />
+          </div>
+        ) : (
+          <AssistantMessage key={m.id} message={m} />
+        ),
+      )}
+      {busy && (
+        <div
+          data-testid="assistant-working"
+          className="flex min-w-0 flex-col gap-1 self-stretch rounded-[6px_18px_18px_18px] border border-border bg-card px-4 py-3"
+        >
+          <ProgressSteps steps={steps} thinking={!toolRunning} />
+        </div>
+      )}
+      <div ref={endRef} aria-hidden />
+    </div>
+  );
+}
