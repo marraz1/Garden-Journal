@@ -327,7 +327,12 @@ describe("settings layout and a11y (QA D1, D2, D4, D5)", () => {
     click(row.querySelector("span span")!);
     expect(q('button[role="switch"]').getAttribute("aria-checked")).toBe("false");
     for (const name of ["Check connection", "Save"]) {
-      expect(byText(name).className).toContain("h-11");
+      const cls = byText(name).className;
+      expect(cls).toContain("h-11");
+      // flex-1 (basis 0) would collapse the height in the phone's column layout.
+      expect(cls).toContain("shrink-0");
+      expect(cls).toContain("sm:flex-1");
+      expect(cls.split(/\s+/)).not.toContain("flex-1");
     }
   });
 
@@ -353,6 +358,20 @@ describe("settings layout and a11y (QA D1, D2, D4, D5)", () => {
     type(q<HTMLSelectElement>('select[id$="-provider"]'), "openrouter");
     await submit();
     expect(document.activeElement).toBe(q('input[id$="-key"]'));
+  });
+
+  it("Cancel and Esc return focus to the Delete button", () => {
+    renderSettings();
+    click(byText("Delete key and settings"));
+    click(byText("Cancel"));
+    expect(document.activeElement).toBe(byText("Delete key and settings"));
+    click(byText("Delete key and settings"));
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+      );
+    });
+    expect(document.activeElement).toBe(byText("Delete key and settings"));
   });
 
   it("Replace focuses the new key field", () => {

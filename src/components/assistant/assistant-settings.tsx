@@ -64,12 +64,22 @@ export function AssistantSettings({
 
   const [confirming, setConfirming] = useState(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
+  const deleteBtnRef = useRef<HTMLButtonElement>(null);
+  const refocusDelete = useRef(false);
+  // Cancel or Esc unmounts the focused confirmation; hand focus back to the Delete button.
+  useEffect(() => {
+    if (!confirming && refocusDelete.current) {
+      refocusDelete.current = false;
+      deleteBtnRef.current?.focus();
+    }
+  }, [confirming]);
   // The window skips its own Esc-to-close while confirming (it reads this via the callback).
   useEffect(() => {
     onConfirmingChange?.(confirming);
     if (!confirming) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        refocusDelete.current = true;
         setConfirming(false);
         setDeleteFailed(false);
       }
@@ -418,7 +428,7 @@ export function AssistantSettings({
             disabled={busy !== null}
             aria-busy={busy === "check"}
             onClick={() => void run("check")}
-            className="flex-1"
+            className="shrink-0 sm:flex-1"
           >
             {busy === "check" ? te("checking") : t("check")}
           </Button>
@@ -427,7 +437,7 @@ export function AssistantSettings({
             size="touch"
             disabled={busy !== null}
             aria-busy={busy === "save"}
-            className="flex-1"
+            className="shrink-0 sm:flex-1"
           >
             {busy === "save" ? te("checking") : t("save")}
           </Button>
@@ -487,6 +497,7 @@ export function AssistantSettings({
                   size="touch"
                   autoFocus
                   onClick={() => {
+                    refocusDelete.current = true;
                     setConfirming(false);
                     setDeleteFailed(false);
                   }}
@@ -508,6 +519,7 @@ export function AssistantSettings({
             </div>
           ) : (
             <Button
+              ref={deleteBtnRef}
               type="button"
               variant="outline"
               size="touch"
