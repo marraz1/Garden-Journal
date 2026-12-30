@@ -190,15 +190,18 @@ export class LlmSettings {
     state.observers.push(observer);
   }
 
-  /** Make the settings hint and the chat log live regions, so errors are announced. */
+  /**
+   * Make the settings hint a live region, so errors are announced. The chat list (#ns-msgs) is
+   * deliberately NOT a log: it also holds action receipts (raw JSON) and private notes, which a
+   * log would read aloud. Replies are announced from the page's own filtered log
+   * (#assistant-live, AssistantMount.announceReplies).
+   */
   static announceHints() {
     const hint = state.root?.querySelector("#ns-profile-hint");
     if (hint) {
       hint.setAttribute("role", "status");
       hint.setAttribute("aria-live", "polite");
     }
-    const log = state.root?.querySelector("#ns-msgs");
-    if (log) log.setAttribute("role", "log");
   }
 
   /** A Cancel button next to Send, shown only while a turn runs. */
