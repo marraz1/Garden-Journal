@@ -140,8 +140,8 @@ function speciesIndex(ruleSet: CareRuleSet): Map<string, string> {
       (l): l is string => typeof l === "string" && l.length > 0,
     );
     for (const label of labels) {
-      const key = normalizeVarietyName(label);
-      if (!index.has(key)) index.set(key, file.species);
+      const norm = normalizeVarietyName(label);
+      if (!index.has(norm)) index.set(norm, file.species);
     }
   }
   return index;
