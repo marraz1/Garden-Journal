@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, type CSSProperties } from "react";
+import { useEffect, useId, useRef, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { SendHorizontal, Settings, SquarePen, Sprout, X } from "lucide-react";
@@ -9,6 +9,8 @@ import { tabLeavesWindow } from "@/lib/assistant-focus";
 import { assistantWindowMode } from "@/lib/assistant-window";
 import { cn } from "@/lib/utils";
 import { useAssistant } from "./assistant-provider";
+import { AssistantSetup } from "./assistant-setup";
+import { useAiSetup } from "./use-ai-setup";
 import { useIsDesktop, useSheetBox } from "./use-assistant-viewport";
 
 const HEADER_BUTTON =
@@ -27,12 +29,25 @@ const HEADER_BUTTON =
 export default function AssistantWindow() {
   const t = useTranslations("assistant");
   const { open, setOpen, returnFocus, draft, setDraft } = useAssistant();
+  const setup = useAiSetup();
   const soonId = useId();
   const isDesktop = useIsDesktop();
   const mode = assistantWindowMode(isDesktop);
   const sheetBox = useSheetBox(mode === "sheet" && open);
   const contentRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // After "Save and start" the setup form unmounts and focus would fall to the page;
+  // move it to the message box (web) or the window (phone, no keyboard unasked).
+  const hadSetup = useRef(setup !== null);
+  useEffect(() => {
+    if (setup && !hadSetup.current) {
+      (mode === "floating"
+        ? (inputRef.current ?? contentRef.current)
+        : contentRef.current
+      )?.focus();
+    }
+    hadSetup.current = setup !== null;
+  }, [setup, mode]);
 
   const sheetStyle: CSSProperties | undefined = sheetBox
     ? { top: sheetBox.top, height: sheetBox.height, bottom: "auto" }
@@ -70,7 +85,11 @@ export default function AssistantWindow() {
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             // Web: straight into the message box. Phone: the window itself, so the keyboard does not pop up unasked.
-            (mode === "floating" ? inputRef.current : contentRef.current)?.focus();
+            // No saved key: the setup screen has no message box, so the window itself takes focus.
+            (mode === "floating"
+              ? (inputRef.current ?? contentRef.current)
+              : contentRef.current
+            )?.focus();
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
@@ -98,7 +117,11 @@ export default function AssistantWindow() {
               <DialogPrimitive.Title className="truncate leading-5 font-semibold">
                 {t("windowTitle")}
               </DialogPrimitive.Title>
-              <span className="truncate leading-5">{t("windowSubtitle")}</span>
+              <span className="truncate leading-5">
+                {setup
+                  ? t("windowConnected", { provider: setup.providerName })
+                  : t("windowNotConnected")}
+              </span>
             </div>
             {/* New chat and Settings arrive with AI-10 and AI-06; aria-disabled keeps them focusable so the reason is reachable. */}
             <button
@@ -130,48 +153,54 @@ export default function AssistantWindow() {
             </DialogPrimitive.Close>
           </header>
 
-          <div
-            role="log"
-            aria-label={t("messageList")}
-            className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
-          >
-            <p className="max-w-[88%] self-start rounded-[6px_18px_18px_18px] bg-muted px-3.5 py-2.5 text-base">
-              {t("welcome")}
-            </p>
-            <p className="mt-auto rounded-2xl border border-dashed border-border px-3.5 py-2.5 text-base text-muted-foreground">
-              {t("notReady")}
-            </p>
-          </div>
-
-          <div className="shrink-0 border-t border-border bg-card px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <form
-              onSubmit={(e) => e.preventDefault()}
-              className="flex items-center gap-1 rounded-[18px] border border-border bg-background p-1"
-            >
-              <input
-                ref={inputRef}
-                type="text"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                aria-label={t("messageLabel")}
-                placeholder={t("messagePlaceholder")}
-                autoComplete="off"
-                enterKeyHint="send"
-                className="h-11 min-w-0 flex-1 bg-transparent px-2.5 text-base text-foreground outline-none placeholder:text-muted-foreground"
-              />
-              {/* Sending arrives with AI-10; the box accepts text so the keyboard behaviour is real. */}
-              <button
-                type="submit"
-                aria-disabled="true"
-                aria-label={t("send")}
-                title={t("comingSoon")}
-                aria-describedby={soonId}
-                className="flex size-11 shrink-0 cursor-not-allowed items-center justify-center rounded-[14px] bg-primary text-primary-foreground opacity-50"
+          {setup ? (
+            <>
+              <div
+                role="log"
+                aria-label={t("messageList")}
+                className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
               >
-                <SendHorizontal className="size-5" aria-hidden />
-              </button>
-            </form>
-          </div>
+                <p className="max-w-[88%] self-start rounded-[6px_18px_18px_18px] bg-muted px-3.5 py-2.5 text-base">
+                  {t("welcome")}
+                </p>
+                <p className="mt-auto rounded-2xl border border-dashed border-border px-3.5 py-2.5 text-base text-muted-foreground">
+                  {t("notReady")}
+                </p>
+              </div>
+
+              <div className="shrink-0 border-t border-border bg-card px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <form
+                  onSubmit={(e) => e.preventDefault()}
+                  className="flex items-center gap-1 rounded-[18px] border border-border bg-background p-1"
+                >
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    aria-label={t("messageLabel")}
+                    placeholder={t("messagePlaceholder")}
+                    autoComplete="off"
+                    enterKeyHint="send"
+                    className="h-11 min-w-0 flex-1 bg-transparent px-2.5 text-base text-foreground outline-none placeholder:text-muted-foreground"
+                  />
+                  {/* Sending arrives with AI-10; the box accepts text so the keyboard behaviour is real. */}
+                  <button
+                    type="submit"
+                    aria-disabled="true"
+                    aria-label={t("send")}
+                    title={t("comingSoon")}
+                    aria-describedby={soonId}
+                    className="flex size-11 shrink-0 cursor-not-allowed items-center justify-center rounded-[14px] bg-primary text-primary-foreground opacity-50"
+                  >
+                    <SendHorizontal className="size-5" aria-hidden />
+                  </button>
+                </form>
+              </div>
+            </>
+          ) : (
+            <AssistantSetup />
+          )}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
