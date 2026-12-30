@@ -37,7 +37,7 @@ function setWidth(w: number) {
   act(() => listeners.forEach((fn) => fn()));
 }
 
-function render() {
+function render(load?: () => Promise<{ default: React.ComponentType }>) {
   act(() => {
     root.render(
       createElement(NextIntlClientProvider, {
@@ -47,7 +47,7 @@ function render() {
           AssistantProvider,
           null,
           createElement(ChatButton, { hasActiveGarden: true }),
-          createElement(AssistantWindowHost),
+          createElement(AssistantWindowHost, load ? { load } : {}),
         ),
       }),
     );
@@ -60,6 +60,11 @@ const toggle = () =>
   document.querySelector<HTMLButtonElement>('[data-testid="assistant-dock-toggle"]');
 const input = () => document.querySelector<HTMLInputElement>("input")!;
 const dockVar = () => document.documentElement.style.getPropertyValue("--assistant-dock");
+
+async function openChat() {
+  act(() => document.querySelector<HTMLButtonElement>('[data-testid="assistant-button"]')!.click());
+  await settle();
+}
 
 async function openWindow() {
   act(() => document.querySelector<HTMLButtonElement>('[data-testid="assistant-button"]')!.click());
@@ -196,5 +201,34 @@ describe("assistant docking", () => {
     toggle()!.focus();
     act(() => toggle()!.click());
     expect(document.activeElement).toBe(toggle());
+  });
+
+  it("reserves no gutter while the window code is loading or has failed", async () => {
+    installViewport(1400);
+    localStorage.setItem("gj-ai-dock-v1", "docked");
+    render(() => new Promise(() => {}));
+    await openChat();
+    expect(document.querySelector('[data-testid="assistant-loading"]')).not.toBeNull();
+    expect(dockVar()).toBe("");
+  });
+
+  it("reserves no gutter when loading failed", async () => {
+    installViewport(1400);
+    localStorage.setItem("gj-ai-dock-v1", "docked");
+    render(() => Promise.reject(new Error("offline")));
+    await openChat();
+    expect(document.querySelector('[data-testid="assistant-retry"]')).not.toBeNull();
+    expect(dockVar()).toBe("");
+  });
+
+  it("the toggle keeps one label and a state-specific tooltip", async () => {
+    installViewport(1400);
+    render();
+    await openWindow();
+    const label = toggle()!.getAttribute("aria-label");
+    expect(toggle()!.title).toBe("Dock the assistant at the side");
+    act(() => toggle()!.click());
+    expect(toggle()!.getAttribute("aria-label")).toBe(label);
+    expect(toggle()!.title).toBe("Return to the small window");
   });
 });

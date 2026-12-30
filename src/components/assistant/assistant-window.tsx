@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, type CSSProperties } from "react";
+import { useEffect, useId, useRef, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import {
@@ -14,9 +14,12 @@ import {
 } from "lucide-react";
 import { ASSISTANT_WINDOW_ATTR } from "@/lib/assistant-button";
 import { tabLeavesWindow } from "@/lib/assistant-focus";
+import { ASSISTANT_DOCK_CSS_VAR, ASSISTANT_DOCK_WIDTH } from "@/lib/assistant-dock";
 import { assistantWindowMode } from "@/lib/assistant-window";
 import { cn } from "@/lib/utils";
 import { useAssistant } from "./assistant-provider";
+import { AssistantSetup } from "./assistant-setup";
+import { useAiSetup } from "./use-ai-setup";
 import { useIsDesktop, useSheetBox } from "./use-assistant-viewport";
 
 const HEADER_BUTTON =
@@ -38,6 +41,7 @@ export default function AssistantWindow() {
   const t = useTranslations("assistant");
   const { open, setOpen, returnFocus, draft, setDraft, canDock, docked, setDocked } =
     useAssistant();
+  const setup = useAiSetup();
   const soonId = useId();
   const isDesktop = useIsDesktop();
   const mode = assistantWindowMode(isDesktop, docked);
@@ -45,6 +49,27 @@ export default function AssistantWindow() {
   const sheetBox = useSheetBox(mode === "sheet" && open);
   const contentRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // After "Save and start" the setup form unmounts and focus would fall to the page;
+  // move it to the message box (web) or the window (phone, no keyboard unasked).
+  const hadSetup = useRef(setup !== null);
+  useEffect(() => {
+    if (setup && !hadSetup.current) {
+      (nonModal ? (inputRef.current ?? contentRef.current) : contentRef.current)?.focus();
+    }
+    hadSetup.current = setup !== null;
+  }, [setup, nonModal]);
+
+  // The page makes room only while the docked panel is really on screen. This lives here, not
+  // in the provider: while the lazy chunk loads or failed, the host shows a small floating
+  // card and a reserved 420px gutter would sit empty.
+  useEffect(() => {
+    if (!(docked && open)) return;
+    const root = document.documentElement;
+    root.style.setProperty(ASSISTANT_DOCK_CSS_VAR, `${ASSISTANT_DOCK_WIDTH}px`);
+    return () => {
+      root.style.removeProperty(ASSISTANT_DOCK_CSS_VAR);
+    };
+  }, [docked, open]);
 
   const sheetStyle: CSSProperties | undefined = sheetBox
     ? { top: sheetBox.top, height: sheetBox.height, bottom: "auto" }
@@ -82,7 +107,8 @@ export default function AssistantWindow() {
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             // Web: straight into the message box. Phone: the window itself, so the keyboard does not pop up unasked.
-            (nonModal ? inputRef.current : contentRef.current)?.focus();
+            // No saved key: the setup screen has no message box, so the window itself takes focus.
+            (nonModal ? (inputRef.current ?? contentRef.current) : contentRef.current)?.focus();
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
@@ -101,18 +127,26 @@ export default function AssistantWindow() {
           <span id={soonId} className="sr-only">
             {t("comingSoon")}
           </span>
-          <header className="flex h-16 shrink-0 items-center gap-2.5 bg-primary pr-1.5 pl-4 text-primary-foreground">
+          {/* With the dock toggle there are five 44px buttons: the avatar goes (floating web) and the text wraps rather than truncates, so title and subtitle stay readable in both languages. */}
+          <header className="flex min-h-16 shrink-0 items-center gap-1.5 bg-primary py-1 pr-1.5 pl-4 text-primary-foreground">
             <span
               aria-hidden
-              className="hidden size-9 shrink-0 items-center justify-center rounded-full bg-primary-foreground text-primary min-[400px]:flex"
+              className={cn(
+                "mr-1 hidden size-9 shrink-0 items-center justify-center rounded-full bg-primary-foreground text-primary",
+                mode === "floating" && canDock ? "" : "min-[400px]:flex",
+              )}
             >
               <Sprout className="size-5" />
             </span>
             <div className="flex min-w-0 flex-1 flex-col">
-              <DialogPrimitive.Title className="truncate leading-5 font-semibold">
+              <DialogPrimitive.Title className="leading-5 font-semibold [overflow-wrap:anywhere]">
                 {t("windowTitle")}
               </DialogPrimitive.Title>
-              <span className="truncate leading-5">{t("windowSubtitle")}</span>
+              <span className="leading-5 [overflow-wrap:anywhere]">
+                {setup
+                  ? t("windowConnected", { provider: setup.providerName })
+                  : t("windowNotConnected")}
+              </span>
             </div>
             {/* New chat and Settings arrive with AI-10 and AI-06; aria-disabled keeps them focusable so the reason is reachable. */}
             <button
@@ -141,7 +175,7 @@ export default function AssistantWindow() {
                 type="button"
                 aria-pressed={docked}
                 aria-label={t("dock")}
-                title={t("dock")}
+                title={docked ? t("undock") : t("dock")}
                 data-testid="assistant-dock-toggle"
                 onClick={() => setDocked(!docked)}
                 className={cn(HEADER_BUTTON, docked && "bg-primary-foreground/20")}
@@ -162,48 +196,54 @@ export default function AssistantWindow() {
             </DialogPrimitive.Close>
           </header>
 
-          <div
-            role="log"
-            aria-label={t("messageList")}
-            className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
-          >
-            <p className="max-w-[88%] self-start rounded-[6px_18px_18px_18px] bg-muted px-3.5 py-2.5 text-base">
-              {t("welcome")}
-            </p>
-            <p className="mt-auto rounded-2xl border border-dashed border-border px-3.5 py-2.5 text-base text-muted-foreground">
-              {t("notReady")}
-            </p>
-          </div>
-
-          <div className="shrink-0 border-t border-border bg-card px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <form
-              onSubmit={(e) => e.preventDefault()}
-              className="flex items-center gap-1 rounded-[18px] border border-border bg-background p-1"
-            >
-              <input
-                ref={inputRef}
-                type="text"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                aria-label={t("messageLabel")}
-                placeholder={t("messagePlaceholder")}
-                autoComplete="off"
-                enterKeyHint="send"
-                className="h-11 min-w-0 flex-1 bg-transparent px-2.5 text-base text-foreground outline-none placeholder:text-muted-foreground"
-              />
-              {/* Sending arrives with AI-10; the box accepts text so the keyboard behaviour is real. */}
-              <button
-                type="submit"
-                aria-disabled="true"
-                aria-label={t("send")}
-                title={t("comingSoon")}
-                aria-describedby={soonId}
-                className="flex size-11 shrink-0 cursor-not-allowed items-center justify-center rounded-[14px] bg-primary text-primary-foreground opacity-50"
+          {setup ? (
+            <>
+              <div
+                role="log"
+                aria-label={t("messageList")}
+                className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
               >
-                <SendHorizontal className="size-5" aria-hidden />
-              </button>
-            </form>
-          </div>
+                <p className="max-w-[88%] self-start rounded-[6px_18px_18px_18px] bg-muted px-3.5 py-2.5 text-base">
+                  {t("welcome")}
+                </p>
+                <p className="mt-auto rounded-2xl border border-dashed border-border px-3.5 py-2.5 text-base text-muted-foreground">
+                  {t("notReady")}
+                </p>
+              </div>
+
+              <div className="shrink-0 border-t border-border bg-card px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <form
+                  onSubmit={(e) => e.preventDefault()}
+                  className="flex items-center gap-1 rounded-[18px] border border-border bg-background p-1"
+                >
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    aria-label={t("messageLabel")}
+                    placeholder={t("messagePlaceholder")}
+                    autoComplete="off"
+                    enterKeyHint="send"
+                    className="h-11 min-w-0 flex-1 bg-transparent px-2.5 text-base text-foreground outline-none placeholder:text-muted-foreground"
+                  />
+                  {/* Sending arrives with AI-10; the box accepts text so the keyboard behaviour is real. */}
+                  <button
+                    type="submit"
+                    aria-disabled="true"
+                    aria-label={t("send")}
+                    title={t("comingSoon")}
+                    aria-describedby={soonId}
+                    className="flex size-11 shrink-0 cursor-not-allowed items-center justify-center rounded-[14px] bg-primary text-primary-foreground opacity-50"
+                  >
+                    <SendHorizontal className="size-5" aria-hidden />
+                  </button>
+                </form>
+              </div>
+            </>
+          ) : (
+            <AssistantSetup />
+          )}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

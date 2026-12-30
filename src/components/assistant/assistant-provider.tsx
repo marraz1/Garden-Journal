@@ -13,10 +13,8 @@ import {
 } from "react";
 import { restoreFocus } from "@/lib/assistant-focus";
 import {
-  ASSISTANT_DOCK_CSS_VAR,
   ASSISTANT_DOCK_QUERY,
   ASSISTANT_DOCK_STORAGE_KEY,
-  ASSISTANT_DOCK_WIDTH,
   effectiveDocked,
   parseDockPreference,
   type AssistantDockPreference,
@@ -130,15 +128,6 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
     writeDockPref(next ? "docked" : "floating");
   }, []);
   const docked = effectiveDocked(dockPref, canDock);
-  // The page makes room only while the panel is actually showing.
-  useEffect(() => {
-    if (!(docked && open)) return;
-    const root = document.documentElement;
-    root.style.setProperty(ASSISTANT_DOCK_CSS_VAR, `${ASSISTANT_DOCK_WIDTH}px`);
-    return () => {
-      root.style.removeProperty(ASSISTANT_DOCK_CSS_VAR);
-    };
-  }, [docked, open]);
   const value = useMemo(
     () => ({
       open,

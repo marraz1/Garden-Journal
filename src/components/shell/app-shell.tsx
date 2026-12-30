@@ -6,6 +6,7 @@ import { usePathname } from "@/i18n/navigation";
 import { resolveAddSheetMode } from "@/lib/add-sheet";
 import { cn } from "@/lib/utils";
 import type { GardenSummary } from "@/lib/gardens";
+import { AssistantConnectReturn } from "@/components/assistant/assistant-connect-return";
 import { AssistantProvider } from "@/components/assistant/assistant-provider";
 import { AssistantHint } from "@/components/assistant/assistant-hint";
 import { ChatButton } from "@/components/assistant/chat-button";
@@ -51,6 +52,7 @@ export function AppShell({
 
   return (
     <AssistantProvider>
+      <AssistantConnectReturn />
       <div className="flex min-h-dvh">
         <SideNav canAdd={canAdd} onQuickAdd={openQuickAdd} />
 

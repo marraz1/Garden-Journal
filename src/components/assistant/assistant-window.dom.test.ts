@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
+import { SETUP_STORAGE_KEY } from "@/lib/assistant/ai-storage";
 import { AssistantProvider, useAssistant } from "./assistant-provider";
 import { AssistantWindowHost } from "./assistant-window-host";
 import { ChatButton } from "./chat-button";
@@ -64,11 +65,23 @@ async function openWindow() {
 }
 
 beforeEach(() => {
+  // The window shows the chat only once a provider is saved (AI-05); these tests are about the shell.
+  localStorage.setItem(
+    SETUP_STORAGE_KEY,
+    JSON.stringify({
+      providerId: "otari",
+      providerName: "Otari",
+      router: "https://api.otari.ai/api/v1",
+      model: "m",
+      key: "test-not-a-key",
+    }),
+  );
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
 });
 afterEach(() => {
+  localStorage.clear();
   act(() => root.unmount());
   document.body.innerHTML = "";
   document.body.removeAttribute("style");
