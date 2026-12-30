@@ -36,7 +36,20 @@
     "profile": "Profile"
   },
   "assistant": {
-    "open": "Open the garden assistant"
+    "open": "Open the garden assistant",
+    "hide": "Close the garden assistant",
+    "windowTitle": "Garden assistant",
+    "windowSubtitle": "Chat coming soon",
+    "newChat": "New chat",
+    "windowSettings": "Assistant settings",
+    "windowClose": "Close",
+    "comingSoon": "Available in a later update",
+    "messageList": "Conversation with the garden assistant",
+    "welcome": "Hi! I'm the garden assistant. Here you will be able to ask about your garden and have work planned for you.",
+    "notReady": "The chat is not connected yet: sending messages arrives in a later update.",
+    "messageLabel": "Your message to the garden assistant",
+    "messagePlaceholder": "Ask or request…",
+    "send": "Send"
   },
   "agentDemo": {
     "link": "Try the AI demo"
