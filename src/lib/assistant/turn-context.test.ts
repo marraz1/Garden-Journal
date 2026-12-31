@@ -38,3 +38,11 @@ describe("view-only results", () => {
     });
   });
 });
+
+describe("turn notes (AI-15)", () => {
+  it("adds one-off notes between the language line and the message", () => {
+    const text = withTurnContext("en", "editor", "hello", ["The user pressed Undo."]);
+    expect(text).toMatch(/Answer in English[^]*\nThe user pressed Undo\.\n\nhello$/);
+    expect(withTurnContext("en", "editor", "hello")).not.toMatch(/Undo/);
+  });
+});

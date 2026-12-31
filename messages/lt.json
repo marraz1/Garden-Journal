@@ -170,6 +170,18 @@
           "done": "Patikrinau priežiūros taisykles",
           "failed": "Nepavyko patikrinti priežiūros taisyklių",
           "stopped": "Sustabdyta tikrinant priežiūros taisykles"
+        },
+        "create_task": {
+          "running": "Išsaugau darbą…",
+          "done": "Išsaugojau darbą",
+          "failed": "Nepavyko išsaugoti darbo",
+          "stopped": "Sustota išsaugant darbą"
+        },
+        "complete_task": {
+          "running": "Pažymiu darbą atliktu…",
+          "done": "Pažymėjau darbą atliktu",
+          "failed": "Nepavyko pažymėti darbo atliktu",
+          "stopped": "Sustota žymint darbą atliktu"
         }
       },
       "generic": {
@@ -228,6 +240,11 @@
       "showLess": "Rodyti mažiau",
       "tooLarge": "Šis pakeitimas per didelis, kad jį galima būtų patikrinti čia, todėl jo patvirtinti negalima. Atsisakykite ir paprašykite mažesnio pakeitimo.",
       "repeatNote": "Tai dar vienas pakeitimas tame pačiame prašyme, todėl padėjėjas visada paklausia."
+    },
+    "undo": {
+      "button": "Atšaukti",
+      "done": "Atšaukta",
+      "failed": "Nepavyko atšaukti. Bandykite dar kartą."
     }
   },
   "agentDemo": {
@@ -868,7 +885,8 @@
     "importTooManyTasks": "Plane per daug užduočių, kad jas būtų galima importuoti vienu metu (riba – 100).",
     "importChecksum": "Failas buvo pakeistas po eksporto, todėl neimportuotas. Eksportuokite jį iš demonstracinės versijos dar kartą.",
     "importEmpty": "Plano faile nėra užduočių, kurias būtų galima importuoti.",
-    "viewOnly": "Šį sodą galite tik peržiūrėti"
+    "viewOnly": "Šį sodą galite tik peržiūrėti",
+    "undoUnavailable": "Daugiau atšaukti nebegalima, nes kitas darbas jau pakeistas."
   },
   "objectEdit": {
     "title": "Redaguoti objektą",

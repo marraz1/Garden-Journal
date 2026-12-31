@@ -170,6 +170,18 @@
           "done": "Checked the care rules",
           "failed": "Could not check the care rules",
           "stopped": "Stopped while checking the care rules"
+        },
+        "create_task": {
+          "running": "Saving the task…",
+          "done": "Saved the task",
+          "failed": "Could not save the task",
+          "stopped": "Stopped while saving the task"
+        },
+        "complete_task": {
+          "running": "Marking the task done…",
+          "done": "Marked the task done",
+          "failed": "Could not mark the task done",
+          "stopped": "Stopped while marking the task done"
         }
       },
       "generic": {
@@ -228,6 +240,11 @@
       "showLess": "Show fewer details",
       "tooLarge": "This change is too large to check here, so it cannot be confirmed. Decline it and ask for a smaller change.",
       "repeatNote": "This is another change in the same request, so the assistant always asks first."
+    },
+    "undo": {
+      "button": "Undo",
+      "done": "Undone",
+      "failed": "Could not undo. Try again."
     }
   },
   "agentDemo": {
@@ -868,7 +885,8 @@
     "importTooManyTasks": "The plan has too many tasks to import at once (the limit is 100).",
     "importChecksum": "The file was changed after it was exported, so it was not imported. Export it again from the demo.",
     "importEmpty": "The plan file has no tasks to import.",
-    "viewOnly": "You can only view this garden"
+    "viewOnly": "You can only view this garden",
+    "undoUnavailable": "This cannot be undone any more, because the next task was already changed."
   },
   "objectEdit": {
     "title": "Edit object",

@@ -51,6 +51,21 @@ describe("assistant instructions", () => {
     expect(text).toMatch(/saved is false or unknown/);
   });
 
+  it("teaches the task rules of AI-15: ask for a missing date, Vilnius dates, which task, next date, link", () => {
+    expect(ASSISTANT_INSTRUCTIONS_VERSION).toBeGreaterThanOrEqual(4);
+    expect(text).toMatch(
+      /gave no date for a new task, ask for it before you call the tool; do not guess/,
+    );
+    expect(text).toMatch(/Europe\/Vilnius/);
+    expect(text).toMatch(/never from your own idea of the date/);
+    expect(text).toMatch(
+      /more than one open task could be meant, list them with their dates and ask which one/,
+    );
+    expect(text).toMatch(/next\.dueDate.*date of the next occurrence/);
+    expect(text).toMatch(/link from tasksPath/);
+    expect(text).toMatch(/press Undo/);
+  });
+
   it("holds no unresolved placeholder, email, key or date", () => {
     expect(text).not.toMatch(/\{\w+\}/);
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
