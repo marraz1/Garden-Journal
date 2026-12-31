@@ -95,6 +95,11 @@ export default function AssistantWindow() {
   const { snapshot, controller } = useChat();
   const { busy } = snapshot;
 
+  // AI-12: a question that failed on a rejected key is sent again once the saved setup changes.
+  useEffect(() => {
+    if (setup) controller.resumeAfterKeyFix({ locale });
+  }, [setup, controller, locale]);
+
   const submit = () => {
     if (busy || draft.trim() === "") return;
     const text = draft;
@@ -299,6 +304,7 @@ export default function AssistantWindow() {
             <div className={cn("min-h-0 flex-1 flex-col", showSettings ? "hidden" : "flex")}>
               <ConversationLog
                 snapshot={snapshot}
+                onOpenSettings={() => setView("settings")}
                 onAnswer={(id, accepted) => {
                   controller.answer(id, accepted);
                   // The card unmounts with the focused button; hand focus back to the message box.

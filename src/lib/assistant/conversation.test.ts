@@ -497,3 +497,161 @@ describe("the conversation stays out of our server (R7)", () => {
     expect(logged).not.toContain("private");
   });
 });
+
+describe("errors the user can act on (AI-12)", () => {
+  function controllerWith(extra: Partial<ConstructorParameters<typeof ConversationController>[0]>) {
+    return new ConversationController({
+      getSetup: () => setup,
+      getGardenId: () => gardenId,
+      getRole: () => role,
+      getPrefs: () => prefs,
+      loadNames: async () => names,
+      originUrl: () => `${APP_ORIGIN}/api/assistant/agent`,
+      loadHandlers: async () => handlers,
+      tools: TOOLS,
+      loadRuntime: loadRuntimeFromDisk,
+      ...extra,
+    });
+  }
+
+  it("ends a model call that gets no answer in time with a timeout, and the box is free again", async () => {
+    chat = controllerWith({ timeoutMs: 40 });
+    script({ hang: true });
+    await chat.send("slow one", { locale: "en" });
+    expect(last()).toMatchObject({ kind: "error", error: "timeout" });
+    expect(chat.getSnapshot().busy).toBe(false);
+  });
+
+  it("is a stop, not a timeout, when the user stops before the limit", async () => {
+    chat = controllerWith({ timeoutMs: 5_000 });
+    script({ hang: true });
+    const sending = chat.send("slow one", { locale: "en" });
+    await until(() => provider.modelCalls.length === 1, "model call");
+    chat.stop();
+    await sending;
+    expect(last()).toMatchObject({ kind: "stopped" });
+  });
+
+  it("uses 90 seconds by default", async () => {
+    const { MODEL_TIMEOUT_MS } = await import("./chat-errors");
+    expect(MODEL_TIMEOUT_MS).toBe(90_000);
+  });
+
+  it("tells the user when the model cannot use tools", async () => {
+    script({ status: 404, body: "No endpoints found that support tool use" });
+    await chat.send("hi", { locale: "en" });
+    expect(last()).toMatchObject({ kind: "error", error: "noTools" });
+  });
+
+  it("says the assistant could not be loaded when the runtime is missing", async () => {
+    chat = controllerWith({
+      loadRuntime: async () => {
+        throw new TypeError("Failed to fetch dynamically imported module");
+      },
+    });
+    await chat.send("hi", { locale: "en" });
+    expect(last()).toMatchObject({ kind: "error", error: "runtimeLoad" });
+    expect(chat.getSnapshot().busy).toBe(false);
+    // Nothing went to the provider, and the next try loads again.
+    expect(provider.requests).toHaveLength(0);
+  });
+
+  it("never puts the key in an error message, for any kind", async () => {
+    const replies: ScriptedReply[] = [
+      { status: 401, body: `key ${FAKE_KEY} is wrong` },
+      { status: 403, body: FAKE_KEY },
+      { status: 429, body: FAKE_KEY },
+      { status: 404, body: `tools not supported ${FAKE_KEY}` },
+      { status: 500, body: FAKE_KEY },
+      { offline: true },
+    ];
+    for (const reply of replies) {
+      script(reply);
+      await chat.send("hi", { locale: "en" });
+    }
+    expect(JSON.stringify(chat.getSnapshot())).not.toContain(FAKE_KEY);
+    expect(
+      messages()
+        .filter((m) => m.role === "assistant")
+        .map((m) => (m as { error: string }).error),
+    ).toEqual(["keyRejected", "keyRejected", "rateLimited", "noTools", "generic", "network"]);
+  });
+
+  it("keeps the question after a rejected key and sends it again once the key is fixed", async () => {
+    script({ status: 401 });
+    await chat.send("Which tasks are overdue?", { locale: "en" });
+    expect(last()).toMatchObject({ kind: "error", error: "keyRejected", kept: true });
+    const calls = provider.modelCalls.length;
+
+    // Nothing changed yet: no resend.
+    expect(chat.resumeAfterKeyFix({ locale: "en" })).toBe(false);
+
+    setup = { ...SETUP, key: "test-not-a-key-2" };
+    script({ text: "Two tasks." });
+    expect(chat.resumeAfterKeyFix({ locale: "en" })).toBe(true);
+    await until(() => !chat.getSnapshot().busy, "resent turn");
+
+    expect(provider.modelCalls).toHaveLength(calls + 1);
+    expect(provider.modelCalls.at(-1)!.headers.authorization).toBe("Bearer test-not-a-key-2");
+    // The question appears once; the error line is replaced by the answer.
+    expect(messages().filter((m) => m.role === "user")).toHaveLength(1);
+    expect(messages().some((m) => m.role === "assistant" && m.kind === "error")).toBe(false);
+    expect(last()).toMatchObject({ kind: "text", text: "Two tasks." });
+    // Only once.
+    expect(chat.resumeAfterKeyFix({ locale: "en" })).toBe(false);
+  });
+
+  it("does not resend when the user asked something else or started a new chat", async () => {
+    script({ status: 401 }, { text: "ok" });
+    await chat.send("first", { locale: "en" });
+    setup = { ...SETUP, key: "test-not-a-key-2" };
+    await chat.send("second", { locale: "en" });
+    expect(chat.resumeAfterKeyFix({ locale: "en" })).toBe(false);
+
+    setup = SETUP;
+    script({ status: 401 });
+    await chat.send("third", { locale: "en" });
+    chat.reset();
+    setup = { ...SETUP, key: "test-not-a-key-3" };
+    expect(chat.resumeAfterKeyFix({ locale: "en" })).toBe(false);
+  });
+
+  it("keeps the question only for a rejected key", async () => {
+    script({ status: 429 });
+    await chat.send("hi", { locale: "en" });
+    expect(last()).not.toHaveProperty("kept");
+  });
+
+  it("shows the errors.* key of a failed server action on its step", async () => {
+    handlers.create_task.execute.mockResolvedValue({ ok: false, error: "notFound" });
+    script({ tool: "create_task" }, { text: "Could not." });
+    await chat.send("add", { locale: "en" });
+    expect(last()).toMatchObject({ steps: [{ status: "failed", error: "notFound" }] });
+  });
+
+  it("repeats the same failed action at most 2 times, then refuses without calling it", async () => {
+    handlers.get_garden_state.execute.mockResolvedValue({ ok: false, error: "generic" });
+    script(
+      { tool: "get_garden_state" },
+      { tool: "get_garden_state" },
+      { tool: "get_garden_state" },
+      { tool: "get_garden_state" },
+      { text: "I could not save it." },
+    );
+    await chat.send("add", { locale: "en" });
+    // First try plus two repeats; the fourth is not sent to the server action.
+    expect(handlers.get_garden_state.execute).toHaveBeenCalledTimes(3);
+    const { result } = JSON.parse(toolMessages().at(-1)!.content);
+    expect(result).toMatchObject({ ok: false, error: "retryLimit", saved: false });
+    expect(last()).toMatchObject({ kind: "text", text: "I could not save it." });
+  });
+
+  it("counts retries per turn: a new question may try the action again", async () => {
+    handlers.create_task.execute.mockResolvedValue({ ok: false, error: "generic" });
+    script({ tool: "create_task" }, { text: "no" });
+    await chat.send("one", { locale: "en" });
+    script({ tool: "create_task" }, { text: "no" });
+    await chat.send("two", { locale: "en" });
+    expect(handlers.create_task.execute).toHaveBeenCalledTimes(2);
+  });
+});

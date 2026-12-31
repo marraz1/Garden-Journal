@@ -9,6 +9,7 @@ import type {
   ChatSnapshot,
   ChatStep,
 } from "@/lib/assistant/conversation";
+import { offersSettings } from "@/lib/assistant/chat-errors";
 import { cn } from "@/lib/utils";
 import { ConfirmationCard } from "./confirmation-card";
 import { MessageText } from "./message-text";
@@ -57,6 +58,12 @@ function StepIcon({ status }: { status: ChatStep["status"] }) {
 }
 
 /** The steps as sentences in the app language. Only a tool name is known here: no arguments, no JSON. */
+/** The text of a server action's refusal, from `errors.*`; a key the catalog lacks reads as generic. */
+function ActionErrorText({ errorKey }: { errorKey: string }) {
+  const te = useTranslations("errors");
+  return <>{te.has(errorKey as never) ? te(errorKey as never) : te("generic")}</>;
+}
+
 export function ProgressSteps({
   steps,
   thinking,
@@ -73,16 +80,23 @@ export function ProgressSteps({
         <li
           key={step.id}
           data-status={step.status}
-          className="flex min-h-7 items-center gap-2 text-base"
+          className="flex min-h-7 items-start gap-2 text-base"
         >
-          <StepIcon status={step.status} />
+          <span className="flex h-7 items-center">
+            <StepIcon status={step.status} />
+          </span>
           <span
             className={cn(
-              "min-w-0 [overflow-wrap:anywhere]",
+              "min-w-0 py-0.5 [overflow-wrap:anywhere]",
               step.status === "running" && "font-medium",
             )}
           >
             {stepSentence(t, step)}
+            {step.status === "failed" && step.error && (
+              <span data-testid="step-error" className="block text-muted-foreground">
+                <ActionErrorText errorKey={step.error} />
+              </span>
+            )}
           </span>
         </li>
       ))}
@@ -96,15 +110,45 @@ export function ProgressSteps({
   );
 }
 
-function ErrorText({ kind }: { kind: ChatErrorKind }) {
+function ErrorText({
+  kind,
+  kept,
+  onOpenSettings,
+}: {
+  kind: ChatErrorKind;
+  kept?: boolean;
+  onOpenSettings?: () => void;
+}) {
   const t = useTranslations("assistant");
-  return <MessageText text={t(`chatError.${kind}`)} />;
+  return (
+    <>
+      <MessageText text={t(`chatError.${kind}`)} />
+      {kept && <p data-testid="error-kept">{t("chatError.kept")}</p>}
+      {onOpenSettings && offersSettings(kind) && (
+        <button
+          type="button"
+          data-testid="error-open-settings"
+          onClick={onOpenSettings}
+          className="inline-flex min-h-11 items-center self-start rounded-[14px] bg-primary px-4 text-base font-medium text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          {t("chatError.openSettings")}
+        </button>
+      )}
+      <p className="text-muted-foreground">{t("chatError.appStillWorks")}</p>
+    </>
+  );
 }
 
 const BUBBLE_ASSISTANT =
   "max-w-[88%] self-start rounded-[6px_18px_18px_18px] bg-muted px-3.5 py-2.5";
 
-function AssistantMessage({ message }: { message: Exclude<ChatMessage, { role: "user" }> }) {
+function AssistantMessage({
+  message,
+  onOpenSettings,
+}: {
+  message: Exclude<ChatMessage, { role: "user" }>;
+  onOpenSettings?: () => void;
+}) {
   const t = useTranslations("assistant");
   return (
     <div
@@ -116,7 +160,9 @@ function AssistantMessage({ message }: { message: Exclude<ChatMessage, { role: "
       {message.steps.length > 0 && <ProgressSteps steps={message.steps} />}
       {message.kind === "text" && <MessageText text={message.text} format="reply" />}
       {message.kind === "stopped" && <MessageText text={t("stopped")} />}
-      {message.kind === "error" && <ErrorText kind={message.error} />}
+      {message.kind === "error" && (
+        <ErrorText kind={message.error} kept={message.kept} onOpenSettings={onOpenSettings} />
+      )}
     </div>
   );
 }
@@ -126,8 +172,11 @@ export function ConversationLog({
   snapshot,
   onAnswer,
   welcome,
+  onOpenSettings,
 }: {
   snapshot: ChatSnapshot;
+  /** The settings button on an error that a key, model or provider change can fix (AI-12). */
+  onOpenSettings?: () => void;
   /** Confirm or Decline pressed on the confirmation card (AI-14). */
   onAnswer?: (id: string, accepted: boolean) => void;
   /** Replaces the plain welcome line (AI-11: greeting and suggested questions). */
@@ -161,7 +210,7 @@ export function ConversationLog({
             <MessageText text={m.text} />
           </div>
         ) : (
-          <AssistantMessage key={m.id} message={m} />
+          <AssistantMessage key={m.id} message={m} onOpenSettings={onOpenSettings} />
         ),
       )}
       {busy && (
