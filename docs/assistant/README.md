@@ -43,8 +43,8 @@ test's allow list (`src/lib/public-surface.test.ts`) with exactly one import.
 | `create_task` | editor | irreversible | AI-15 | no |
 | `complete_task` | editor | irreversible | AI-15 | no |
 | `reschedule_task` | editor | irreversible | AI-16 | yes (`rescheduleTask`, `src/actions/tasks.ts`) |
-| `add_plant` | editor | irreversible | AI-17 | no |
-| `open_page` | viewer | read | AI-17 | no |
+| `add_plant` | editor | irreversible | AI-17 | yes (`addPlantFromAssistant`, `src/actions/assistant-plants.ts`) |
+| `open_page` | viewer | read | AI-17 | yes (`openPageForAssistant`, `src/actions/assistant-links.ts`) |
 
 Until a row is implemented the network lists no tool and the instructions tell the model it has none.
 Saving tools use effect `irreversible` because only that effect makes the engine ask the user to confirm.
@@ -68,6 +68,14 @@ Saving tools use effect `irreversible` because only that effect makes the engine
 - Result: `{ id, title, dueDate, previousDueDate }`. The instructions tell the model to name the task and its new date in the reply.
 - Relative dates ("tomorrow", "next Monday") are worked out by the model from `today` in `get_garden_state` (Europe/Vilnius); the schema takes `format: "date"`, which the runtime checks as a real day.
 - Asking: one task, no list, so no `batchArg`; the "Ask before every change" switch decides, and a second change in the same turn always asks.
+
+## `add_plant` and `open_page` (AI-17, #343)
+
+- `add_plant(bedId, name, variety?, quantity?, plantedDate?, status?)`: `addPlantFromAssistant(gardenId, args)` checks `requireGardenAccess(gardenId, "editContent")` first, validates the arguments strictly (extra keys such as `gardenId` or `catalogId` are refused), and looks the bed up inside the app's garden (another garden's bed is `notFound`). The model never sends a catalogue id: the server matches the typed name against the Lithuanian, English and Latin catalogue names (whole name, ignoring case and accents, `plant-match.ts`) and links the entry, otherwise it saves the name as typed. It then calls `createPlant`. One plant, so no `batchArg`; the "Ask before every change" switch decides.
+- The bed must be named. If it is missing or unclear the instructions make the model ask which bed, without calling the tool.
+- A tree, bush or any other object is not added by this tool: the model must not choose a place. It calls `open_page` with `target: "plan"` and `addKind`; the link is `/plan?add=<kind>` (`/en/plan?add=<kind>`), which the plan already honours (`PlanPendingAdd`, V2-17/18): the user then marks the place. `addKind` must be a kind the editor can mark or draw; a viewer gets no add link.
+- `open_page(target, id?, addKind?)`: `task` (list page `/tasks`; there is no page per task), `object`, `bed` (a map bed goes to its object page) and `plan`. The record must belong to the app's garden. The result's `path` carries the locale prefix (`localizedPath`: `/en/...` for English, none for Lithuanian) and the model puts it in a markdown link.
+- Following a link keeps the conversation: the chat state lives in `AssistantProvider` in `AppShell`, in the shared `(app)` layout, so an in-app navigation does not unmount it (pinned by `app-shell.persist.test.ts`). Replies render links with `next/link` through the safe renderer, which allows only in-app paths and https. On a phone the sheet covers the page, so a click on an in-app link closes the sheet (`onNavigate`); the conversation stays and the chat button reopens it. The web window stays beside the page.
 
 ## Roles and asking before a change (AI-14, #340)
 
