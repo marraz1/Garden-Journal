@@ -7,7 +7,8 @@ import {
   type ChatSnapshot,
   type RuntimeModules,
 } from "./conversation";
-import type { AiSetup } from "./ai-storage";
+import type { AiPrefs, AiSetup } from "./ai-storage";
+import type { NameIndex } from "./confirmation";
 import type { AssistantToolHandler } from "./handlers";
 import { ASSISTANT_TOOLS, type AssistantToolSpec } from "./tools";
 import {
@@ -40,7 +41,6 @@ const WRITE_TOOL: AssistantToolSpec = {
   name: "create_task",
   description: "Creates one task.",
   action: "editContent",
-  // `write` runs without the confirmation card, which is AI-14's job, not this story's.
   effect: "write",
   story: "AI-15",
   implemented: true,
@@ -61,6 +61,9 @@ let handlers: Record<string, ReturnType<typeof handler>>;
 let gardenId: string | null;
 let setup: AiSetup | null;
 let role: MemberRole | null;
+/** Off by default here: the older tests cover a single change that runs without a card (AI-14 tests ask). */
+let prefs: AiPrefs;
+let names: NameIndex;
 let chat: ConversationController;
 let snapshots: ChatSnapshot[];
 
@@ -91,6 +94,8 @@ beforeEach(() => {
   gardenId = "garden-1";
   setup = SETUP;
   role = "editor";
+  prefs = { askBeforeChange: false };
+  names = new Map();
   handlers = {
     get_garden_state: handler(async () => ({ ok: true, data: { garden: { name: "Orchard" } } })),
     list_care_rules: {
@@ -108,6 +113,8 @@ beforeEach(() => {
     getSetup: () => setup,
     getGardenId: () => gardenId,
     getRole: () => role,
+    getPrefs: () => prefs,
+    loadNames: async () => names,
     originUrl: () => `${APP_ORIGIN}/api/assistant/agent`,
     loadHandlers: async () => handlers,
     tools: TOOLS,

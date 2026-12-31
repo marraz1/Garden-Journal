@@ -28,6 +28,8 @@ test's allow list (`src/lib/public-surface.test.ts`) with exactly one import.
 - `tools.ts`: the registry, one row per tool of section 5, with the role gate (`action`), the runtime `effect`, the owning story and `implemented`. `toolsForRole` gives a viewer only tools that do not change data.
 - `instructions.ts`: the versioned instruction text and the `{tool_section}` placeholder filled from the registry.
 - `language.ts`: `languageInstruction(locale)`. The network is static JSON, so the chat prepends this line to every user message (`withLanguageInstruction`).
+- `turn-context.ts`: the per-turn lines before the user message: the language, and for a viewer (or an unknown role) that the user can only view this garden (AI-14).
+- `confirmation.ts`: asking before a change (AI-14). Pure: decides whether to ask and builds the card content from the call's structured arguments.
 - `network.ts`: builds the manifest and network.
 
 ## Target tool list (section 5)
@@ -58,6 +60,15 @@ Saving tools use effect `irreversible` because only that effect makes the engine
 - References: a task's `bedId`/`plantId`/`objectId`, a plant's `bedId`/`objectId` and a bed's `objectId` are kept only when they point at a record of this garden (`scopeReferences`); anything else becomes null. Own ids are read per garden (up to 5,000 per kind).
 - Texts typed by members are data (R7.4): the result carries `notice`, the instructions say the same, and texts are flattened to one line.
 - Works for V1 gardens (beds, no objects) and V2 gardens.
+
+## Roles and asking before a change (AI-14, #340)
+
+- **Role gate.** `toolsForRole` registers only read tools for a viewer; the engine's signature includes the tool set, so a role change builds a new engine on the next message (history carries over). Each call re-checks the role (`viewOnly` result, no server call). The server action stays the authority: if this page does not know yet, the action's `forbidden` comes back and the model is told the user can only view this garden (`tool-result.ts`).
+- **Asking.** Every tool whose `effect` is not `read` is registered with the engine as `irreversible` (`engineEffect`), because the engine asks only for that. `engine.onActionConfirm` is wired in `conversation.ts` (`askBeforeChange`): switch on, ask; switch off, a single change runs; `alwaysConfirm` on the row, a `batchArg` list of two or more, or a request of several actions asks regardless of the switch. The card (`confirmation-card.tsx`) is drawn from `snapshot.pending`, built from the arguments and the names in `get_garden_state`; only `controller.answer(id, accepted)` (the buttons) settles it. Decline gives the model a receipt with status `cancelled` and the step shows "declined". Stop, New chat and a garden switch cancel a pending question.
+- **Several changes in one turn.** The first change of a user turn may run without asking when the switch is off; the second and later ones in the same turn always ask (the card says why), whether the model sends them in one step or in several. This stops a batch being split into single calls. The count starts again with each user message.
+- **The card never hides anything silently.** Values are shown in full as plain text (objects and lists too). The collapsed card shows 5 lines per field and 120 characters per line, with "+N more" and an ellipsis; when anything is hidden, Confirm stays off until "Show all details" is pressed. A call too deep or too large to show (see `REVIEW_LIMITS`) can only be declined. Closing the window with a card open declines it.
+- **Id argument convention (AI-15 to AI-17).** Name an argument that holds a record id after the record and end it in `Id` or `Ids`: `bedId`, `targetBedId`, `parentTaskId`, `plantIds` (matched ignoring case, on the end of the key; kinds: bed, plant, object, task). The card then shows the garden's name for it, and "not found in this garden" for an id it does not know. Other keys are shown as typed.
+- **Adding a tool that saves.** Set `effect: "irreversible"`, and `batchArg` (the name of its list argument) or `alwaysConfirm` when it saves several things. Add the tool name under `assistant.confirm.tools` and its argument keys under `assistant.confirm.field` in both catalogs; a key without a label is shown by its schema name.
 
 ## How to add a tool
 

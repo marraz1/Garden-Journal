@@ -23,6 +23,10 @@ export type ModelToolResult =
 
 const FAILED_NOTE =
   "This action failed. Nothing was saved. Do not tell the user it is done; say what went wrong in plain words.";
+const VIEW_ONLY_NOTE =
+  "The user can only view this garden, so this change was refused. Nothing was saved. Do not tell the user it is done. Tell them, in their language, that they can only view this garden. Do not try again and do not look for another way.";
+/** The error keys that mean the signed-in user may not change this garden (see errors.* in the catalogs). */
+const VIEW_ONLY_ERRORS: ReadonlySet<string> = new Set(["viewOnly", "forbidden"]);
 const UNKNOWN_NOTE =
   "The result of this action is unknown (the call did not complete). Do not tell the user it is done and do not repeat it; ask them to check the garden.";
 
@@ -33,8 +37,13 @@ export function toModelResult(result: ActionResult<unknown>): ModelToolResult {
     error: result.error,
     ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}),
     saved: false,
-    note: FAILED_NOTE,
+    note: VIEW_ONLY_ERRORS.has(result.error) ? VIEW_ONLY_NOTE : FAILED_NOTE,
   };
+}
+
+/** What a tool returns when the user's role does not allow it, before any server call (AI-14). */
+export function viewOnlyResult(): ModelToolResult {
+  return toModelResult({ ok: false, error: "viewOnly" });
 }
 
 /** A handler that threw (network down, server error page): the change may or may not have happened. */

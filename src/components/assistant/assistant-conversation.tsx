@@ -10,12 +10,15 @@ import type {
   ChatStep,
 } from "@/lib/assistant/conversation";
 import { cn } from "@/lib/utils";
+import { ConfirmationCard } from "./confirmation-card";
 import { MessageText } from "./message-text";
 
 type Translate = ReturnType<typeof useTranslations<"assistant">>;
 
 /** Tools that have their own sentences; any other registry tool uses the generic ones. */
 export function stepSentence(t: Translate, step: ChatStep): string {
+  // A declined change has one sentence for every tool: nothing was changed.
+  if (step.status === "declined") return t("step.declined");
   const known = t.has(`step.tools.${step.tool}.running`);
   const base = known ? `step.tools.${step.tool}` : "step.generic";
   return t(`${base}.${step.status}` as never);
@@ -35,7 +38,7 @@ function StepIcon({ status }: { status: ChatStep["status"] }) {
         <CircleAlert className="size-3" />
       </span>
     );
-  if (status === "stopped")
+  if (status === "stopped" || status === "declined")
     return (
       <span
         aria-hidden
@@ -121,21 +124,24 @@ function AssistantMessage({ message }: { message: Exclude<ChatMessage, { role: "
 /** The scrolling conversation: welcome line, messages, and the working card while a turn runs. */
 export function ConversationLog({
   snapshot,
+  onAnswer,
   welcome,
 }: {
   snapshot: ChatSnapshot;
+  /** Confirm or Decline pressed on the confirmation card (AI-14). */
+  onAnswer?: (id: string, accepted: boolean) => void;
   /** Replaces the plain welcome line (AI-11: greeting and suggested questions). */
   welcome?: ReactNode;
 }) {
   const t = useTranslations("assistant");
   const endRef = useRef<HTMLDivElement>(null);
-  const { messages, busy, steps } = snapshot;
+  const { messages, busy, steps, pending } = snapshot;
   const toolRunning = steps.some((s) => s.status === "running");
 
   // Keep the newest line in view as messages and steps arrive.
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: "end" });
-  }, [messages.length, steps, busy]);
+  }, [messages.length, steps, busy, pending]);
 
   return (
     <div
@@ -163,8 +169,11 @@ export function ConversationLog({
           data-testid="assistant-working"
           className="flex min-w-0 flex-col gap-1 self-stretch rounded-[6px_18px_18px_18px] border border-border bg-card px-4 py-3"
         >
-          <ProgressSteps steps={steps} thinking={!toolRunning} />
+          <ProgressSteps steps={steps} thinking={!toolRunning && !pending} />
         </div>
+      )}
+      {pending && onAnswer && (
+        <ConfirmationCard key={pending.id} pending={pending} onAnswer={onAnswer} />
       )}
       <div ref={endRef} aria-hidden />
     </div>

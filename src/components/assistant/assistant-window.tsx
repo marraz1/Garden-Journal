@@ -299,6 +299,11 @@ export default function AssistantWindow() {
             <div className={cn("min-h-0 flex-1 flex-col", showSettings ? "hidden" : "flex")}>
               <ConversationLog
                 snapshot={snapshot}
+                onAnswer={(id, accepted) => {
+                  controller.answer(id, accepted);
+                  // The card unmounts with the focused button; hand focus back to the message box.
+                  inputRef.current?.focus();
+                }}
                 welcome={
                   <AssistantWelcome
                     gardenId={getGardenId()}
