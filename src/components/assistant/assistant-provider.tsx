@@ -231,7 +231,7 @@ export function AssistantProvider({
       openerRef.current = active instanceof HTMLElement ? active : null;
     }
     setOpenState(next);
-  }, []);
+  }, [setQuiet]);
   const dismissNotice = useCallback(() => {
     setNews((n) => (n.notice === null ? n : { ...n, notice: null }));
   }, []);
