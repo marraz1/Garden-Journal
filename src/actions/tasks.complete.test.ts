@@ -93,7 +93,7 @@ vi.mock("@/db", () => {
   return { db };
 });
 
-import { completeTask } from "./tasks";
+import { completeTask, reopenTask } from "./tasks";
 
 const OPEN = {
   id: "t1",
@@ -128,7 +128,10 @@ beforeEach(() => {
 describe("completeTask atomicity (#259 a)", () => {
   it("runs the status update and the insert inside one transaction", async () => {
     const r = await completeTask("t1");
-    expect(r).toEqual({ ok: true, data: { spawnedId: "next1", nextDate: "2026-02-28" } });
+    expect(r).toEqual({
+      ok: true,
+      data: { spawnedId: "next1", nextDate: "2026-02-28", alreadyDone: false },
+    });
     expect(h.log).toEqual(["begin", "tx:update", "tx:insert", "commit"]);
   });
 
@@ -141,7 +144,7 @@ describe("completeTask atomicity (#259 a)", () => {
   it("losing the race inserts nothing and reports the already-done outcome", async () => {
     h.lost = true;
     const r = await completeTask("t1");
-    expect(r).toEqual({ ok: true, data: { spawnedId: null, nextDate: null } });
+    expect(r).toEqual({ ok: true, data: { spawnedId: null, nextDate: null, alreadyDone: true } });
     expect(h.inserted).toEqual([]);
   });
 
@@ -163,7 +166,7 @@ describe("completeTask atomicity (#259 a)", () => {
     h.task = { ...OPEN, status: "done" };
     expect(await completeTask("t1")).toEqual({
       ok: true,
-      data: { spawnedId: null, nextDate: null },
+      data: { spawnedId: null, nextDate: null, alreadyDone: true },
     });
     expect(h.log).toEqual([]);
   });
@@ -198,5 +201,28 @@ describe("completeTask monthly anchor (#259 b)", () => {
     h.task = { ...OPEN, recurrence: { freq: "weekly", interval: 1 }, dueDate: "2026-05-01" };
     await completeTask("t1");
     expect(h.inserted[0]).toMatchObject({ dueDate: "2026-05-08" });
+  });
+});
+
+describe("reopenTask only removes a spawned row of the same series (#259)", () => {
+  it("the delete is limited to an open occurrence of this task's series", async () => {
+    h.task = { ...OPEN, status: "done" };
+    const deleteWheres: unknown[] = [];
+    const { db } = await import("@/db");
+    (db as unknown as { delete: unknown }).delete = () => ({
+      where: async (w: unknown) => {
+        deleteWheres.push(w);
+      },
+    });
+    await reopenTask("t1", "next1");
+    expect(deleteWheres[0]).toEqual({
+      and: [
+        { eq: ["id", "next1"] },
+        { eq: ["garden_id", "g1"] },
+        { eq: ["status", "open"] },
+        { eq: ["series_id", "t1"] },
+        expect.anything(),
+      ],
+    });
   });
 });

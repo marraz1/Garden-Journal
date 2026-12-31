@@ -11,6 +11,8 @@ const h = vi.hoisted(() => ({
   inserted: [] as unknown[],
   updated: [] as unknown[],
   deleted: 0,
+  /** The conditional completion update finds the row no longer open. */
+  lostRace: false,
   linksOk: true,
   /** The `where` predicate of every select, to prove the garden scoping is in the query. */
   wheres: [] as unknown[],
@@ -56,7 +58,7 @@ vi.mock("@/db", () => {
         return {
           where: () => ({
             then: (res: (v: undefined) => void) => res(undefined),
-            returning: async () => [{ id: "t1" }],
+            returning: async () => (h.lostRace ? [] : [{ id: "t1" }]),
           }),
         };
       },
@@ -110,6 +112,7 @@ beforeEach(() => {
   h.inserted = [];
   h.updated = [];
   h.deleted = 0;
+  h.lostRace = false;
   h.linksOk = true;
   h.guard.mockReset();
   h.guard.mockResolvedValue({ user: { id: "u1" }, role: "editor" });
@@ -212,6 +215,14 @@ describe("createTaskForAssistant", () => {
 });
 
 describe("completeTaskForAssistant", () => {
+  it("a caller that loses the completion race is told the task was already done (#259)", async () => {
+    h.selects = [[weekly], [weekly]];
+    h.lostRace = true;
+    const r = await completeTaskForAssistant("g1", { taskId: "t1" });
+    expect(r).toMatchObject({ ok: true, data: { alreadyDone: true, next: null } });
+    expect(h.inserted).toEqual([]);
+  });
+
   it("marks the task done and reports no next occurrence for a one-off", async () => {
     h.selects = [[task], [task]];
     const r = await completeTaskForAssistant("g1", { taskId: "t1" });

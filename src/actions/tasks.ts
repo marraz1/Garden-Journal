@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, asc, eq, or } from "drizzle-orm";
+import { and, asc, eq, ne, or } from "drizzle-orm";
 import { format, isValid, parseISO } from "date-fns";
 import { z } from "zod";
 import { db } from "@/db";
@@ -140,13 +140,15 @@ export async function updateTask(taskId: string, input: unknown): Promise<Action
  */
 export async function completeTask(
   taskId: string,
-): Promise<ActionResult<{ spawnedId: string | null; nextDate: string | null }>> {
+): Promise<
+  ActionResult<{ spawnedId: string | null; nextDate: string | null; alreadyDone: boolean }>
+> {
   return withAction(async () => {
     const task = await loadTask(taskId);
     if (!task) return fail("notFound");
     const { user } = await requireGardenAccess(task.gardenId, "editContent");
 
-    if (task.status === "done") return ok({ spawnedId: null, nextDate: null });
+    if (task.status === "done") return ok({ spawnedId: null, nextDate: null, alreadyDone: true });
 
     // The status flip and the next occurrence commit together, and the flip only succeeds on a
     // row that is still open: of two parallel completions exactly one gets a row back and spawns.
@@ -156,8 +158,12 @@ export async function completeTask(
         .set({ status: "done", completedAt: new Date(), completedBy: user.id })
         .where(and(eq(tasks.id, taskId), eq(tasks.status, "open")))
         .returning({ id: tasks.id });
-      if (flipped.length === 0) return { spawnedId: null, nextDate: null };
+      // Lost the race (another completion got there first): report it, spawn nothing.
+      if (flipped.length === 0) return { spawnedId: null, nextDate: null, alreadyDone: true };
 
+      // Limit: there is no stored anchor, so it is the series' earliest remaining due date. If
+      // that first row has been deleted the anchor becomes the earliest surviving one (e.g. a
+      // series that clamped to the 28th stays on the 28th). Fixing that needs a column.
       let anchorDay: number | undefined;
       if (task.recurrence?.freq === "monthly") {
         const sid = task.seriesId ?? task.id;
@@ -173,12 +179,12 @@ export async function completeTask(
       }
 
       const next = nextDueDate(task.recurrence, task.dueDate, task.recurrenceEndsAt, anchorDay);
-      if (!next) return { spawnedId: null, nextDate: null };
+      if (!next) return { spawnedId: null, nextDate: null, alreadyDone: false };
       const [spawned] = await tx
         .insert(tasks)
         .values(nextOccurrenceValues(task, next))
         .returning({ id: tasks.id });
-      return { spawnedId: spawned.id, nextDate: next };
+      return { spawnedId: spawned.id, nextDate: next, alreadyDone: false };
     });
 
     revalidateTaskViews();
@@ -199,11 +205,16 @@ export async function reopenTask(taskId: string, spawnedId?: string): Promise<Ac
       .where(eq(tasks.id, taskId));
 
     if (spawnedId) {
-      await db
-        .delete(tasks)
-        .where(
-          and(eq(tasks.id, spawnedId), eq(tasks.gardenId, task.gardenId), eq(tasks.status, "open")),
-        );
+      await db.delete(tasks).where(
+        and(
+          eq(tasks.id, spawnedId),
+          eq(tasks.gardenId, task.gardenId),
+          eq(tasks.status, "open"),
+          // Only an occurrence of this same series; never another task that happens to be open.
+          eq(tasks.seriesId, task.seriesId ?? task.id),
+          ne(tasks.id, taskId),
+        ),
+      );
     }
 
     revalidateTaskViews();

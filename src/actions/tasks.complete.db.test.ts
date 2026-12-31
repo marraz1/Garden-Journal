@@ -108,4 +108,23 @@ describe.skipIf(!enabled)("completeTask race and monthly anchor (dev branch)", (
       "2026-03-31:open",
     ]);
   }, 60_000);
+
+  it("a hand uncheck passes the spawned id; an id of another series is never deleted; a race loser is alreadyDone", async () => {
+    const a = await make("pair-a", "2026-06-01", { freq: "weekly", interval: 1 });
+    const other = await make("pair-b", "2026-06-02", { freq: "weekly", interval: 1 });
+    const done = await T.completeTask(a);
+    if (!done.ok || !done.data.spawnedId) throw new Error("no spawn");
+    expect((await T.completeTask(a)).ok && (await T.completeTask(a))).toMatchObject({
+      data: { alreadyDone: true, spawnedId: null },
+    });
+    // Foreign open task id as `spawnedId`: reopen works, the foreign task survives.
+    await T.reopenTask(a, other);
+    expect(await db.select().from(S.tasks).where(eq(S.tasks.id, other))).toHaveLength(1);
+    // The real spawned occurrence is removed (what the checkbox now sends on uncheck).
+    await T.reopenTask(a, done.data.spawnedId);
+    const final = (await db.select().from(S.tasks).where(eq(S.tasks.gardenId, gardenId))).filter(
+      (r) => r.title === `${TAG}-pair-a`,
+    );
+    expect(final.map((r) => `${r.dueDate}:${r.status}`)).toEqual(["2026-06-01:open"]);
+  }, 60_000);
 });
