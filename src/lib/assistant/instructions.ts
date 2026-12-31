@@ -8,7 +8,7 @@ import type { AssistantToolSpec } from "./tools";
  * instructions best and the answer language is set per turn (see language.ts).
  * No garden data, dates, keys or personal data belong in this text: they come from tool results.
  */
-export const ASSISTANT_INSTRUCTIONS_VERSION = 4;
+export const ASSISTANT_INSTRUCTIONS_VERSION = 5;
 
 const TEMPLATE = `
 You are the assistant inside the Garden Journal app. You help the signed-in user look after their own garden: fruit trees, berries and vegetables, what they need and when, and which tasks are open.

@@ -278,3 +278,19 @@ describe("id keys (D5)", () => {
     expect(by.bed).toEqual(["b1"]); // not an id key: shown as typed
   });
 });
+
+describe("reschedule_task card (AI-16)", () => {
+  it("shows the task's name and the new date, and asks when the switch is on", () => {
+    const names = new Map([["task:t1", "Apipurkšti obelis"]]);
+    const c = call("website_reschedule_task", { taskId: "t1", dueDate: "2026-05-09" });
+    const [item] = buildConfirmItems([c], names);
+    expect(item.tool).toBe("reschedule_task");
+    expect(item.reviewable).toBe(true);
+    expect(item.fields.map((f) => [f.key, f.values[0].text])).toEqual([
+      ["taskId", "Apipurkšti obelis"],
+      ["dueDate", "2026-05-09"],
+    ]);
+    expect(confirmationDecision([c], ON, ASSISTANT_TOOLS).ask).toBe(true);
+    expect(confirmationDecision([c], OFF, ASSISTANT_TOOLS).ask).toBe(false);
+  });
+});

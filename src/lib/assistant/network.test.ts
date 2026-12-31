@@ -40,9 +40,15 @@ describe("app agent network", () => {
     }
   });
 
-  it("lists exactly the implemented tools: reads, then create_task and complete_task (AI-15)", () => {
+  it("lists exactly the implemented tools (reads, AI-15 task tools, AI-16 reschedule_task)", () => {
     const w = wiring(ASSISTANT_TOOLS);
-    const names = ["get_garden_state", "list_care_rules", "create_task", "complete_task"];
+    const names = [
+      "get_garden_state",
+      "list_care_rules",
+      "create_task",
+      "complete_task",
+      "reschedule_task",
+    ];
     expect([...w.manifestTools].sort()).toEqual([...names].sort());
     const sorted = names.map((n) => `website_${n}`).sort();
     expect([...w.toolbox].sort()).toEqual(sorted);

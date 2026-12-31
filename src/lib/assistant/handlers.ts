@@ -5,6 +5,7 @@ import {
   createTaskForAssistant,
   undoCompleteTaskForAssistant,
 } from "@/actions/assistant-tasks";
+import { rescheduleTask } from "@/actions/tasks";
 import { TASK_TYPES } from "@/lib/task-types";
 import { CARE_SPECIES, CARE_TASK_TYPES } from "@/lib/care/schema";
 import type { ActionResult } from "@/lib/action-result";
@@ -117,5 +118,18 @@ export const ASSISTANT_HANDLERS: Record<string, AssistantToolHandler> = {
       run: (target, ctx) =>
         undoCompleteTaskForAssistant(ctx.gardenId, target.taskId, target.nextId),
     },
+  },
+  reschedule_task: {
+    // The model names the task and the day; the garden is taken from the task by the action.
+    inputSchema: {
+      type: "object",
+      properties: {
+        taskId: { type: "string", minLength: 1, maxLength: 64 },
+        dueDate: { type: "string", format: "date", description: "yyyy-MM-dd" },
+      },
+      required: ["taskId", "dueDate"],
+      additionalProperties: false,
+    },
+    execute: (args) => rescheduleTask(String(args.taskId ?? ""), String(args.dueDate ?? "")),
   },
 };
