@@ -207,6 +207,10 @@ export const progressLogSchema = z
   });
 export type ProgressLogInput = z.infer<typeof progressLogSchema>;
 
+/** Assignable member roles; "owner" is deliberately absent. */
+export const memberRoleSchema = z.enum(["editor", "viewer"]);
+export const plantStatusSchema = z.enum(["planned", "planted", "harvesting", "removed"]);
+
 export const inviteSchema = z.object({
   gardenId: z.string().min(1),
   role: z.enum(["editor", "viewer"]).default("editor"),

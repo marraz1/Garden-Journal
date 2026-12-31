@@ -23,6 +23,7 @@ import {
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 import { localizedPath } from "@/i18n/paths";
 import { resolveAppUrl } from "@/lib/app-url";
+import { describeError } from "@/lib/safe-log";
 
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 
@@ -81,7 +82,7 @@ export async function signInWithPassword(input: unknown): Promise<ActionResult> 
         return fail("invalidCredentials");
       }
       if (error instanceof Error && /NEXT_REDIRECT/.test(error.message)) throw error;
-      console.error("[auth] sign-in failed", error);
+      console.error("[auth] sign-in failed", describeError(error));
       return fail("invalidCredentials");
     }
 
@@ -200,25 +201,23 @@ export async function resetPassword(input: unknown): Promise<ActionResult> {
     const passwordHash = await hashPassword(password);
 
     const updatedUserId = await db.transaction(async (tx) => {
+      // Consume the token and learn its owner in one statement: of two parallel
+      // redemptions the second finds used_at already set and gets no row.
       const [row] = await tx
-        .select({ id: passwordResetTokens.id, userId: passwordResetTokens.userId })
-        .from(passwordResetTokens)
+        .update(passwordResetTokens)
+        .set({ usedAt: new Date() })
         .where(
           and(
             eq(passwordResetTokens.tokenHash, tokenHash),
             isNull(passwordResetTokens.usedAt),
-            gt(passwordResetTokens.expiresAt, new Date()),
+            gt(passwordResetTokens.expiresAt, sql`now()`),
           ),
         )
-        .limit(1);
+        .returning({ userId: passwordResetTokens.userId });
 
       if (!row) return null;
 
       await tx.update(users).set({ passwordHash }).where(eq(users.id, row.userId));
-      await tx
-        .update(passwordResetTokens)
-        .set({ usedAt: new Date() })
-        .where(eq(passwordResetTokens.id, row.id));
 
       // Any other outstanding link for this account is now void.
       await tx

@@ -12,6 +12,7 @@ import { expectedBlobHost } from "@/lib/garden-image";
 import { objectInGarden, taskLinksInGarden } from "@/lib/object-link";
 import { progressLogSchema } from "@/lib/validation";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
+import { describeError } from "@/lib/safe-log";
 
 export async function createProgressLog(
   gardenId: string,
@@ -113,7 +114,7 @@ export async function deleteProgressLog(logId: string): Promise<ActionResult> {
       try {
         await del(urls);
       } catch (error) {
-        console.error("[progress] blob cleanup failed", error);
+        console.error("[progress] blob cleanup failed", describeError(error));
       }
     }
 
