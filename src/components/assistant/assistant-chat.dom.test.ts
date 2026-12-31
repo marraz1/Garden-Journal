@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import lt from "../../../messages/lt.json";
 import { ASSISTANT_DOCK_STORAGE_KEY } from "@/lib/assistant-dock";
-import { SETUP_STORAGE_KEY } from "@/lib/assistant/ai-storage";
+import { saveSetup, SETUP_STORAGE_KEY } from "@/lib/assistant/ai-storage";
 import { ConversationController, type RuntimeModules } from "@/lib/assistant/conversation";
 import type { AssistantToolHandler } from "@/lib/assistant/handlers";
 import { ASSISTANT_TOOLS } from "@/lib/assistant/tools";
@@ -306,6 +306,90 @@ describe("progress steps", () => {
     act(() => sendButton()!.click());
     await until(() => assistantMessages().length === 1, "answer");
     expect(assistantMessages()[0].textContent).toContain("Could not read your garden");
+  });
+});
+
+describe("errors (AI-12)", () => {
+  const errorCard = () => assistantMessages().at(-1) as HTMLElement;
+
+  it("a rejected key shows the message and a 44px button that opens the settings", async () => {
+    script({ status: 401, body: FAKE_KEY });
+    render();
+    await openWindow();
+    type("Which tasks are overdue?");
+    act(() => sendButton()!.click());
+    await until(() => !!q("error-open-settings"), "error card");
+    expect(errorCard().textContent).toContain(en.assistant.chatError.keyRejected);
+    expect(errorCard().textContent).toContain(en.assistant.chatError.kept);
+    expect(errorCard().textContent).toContain(en.assistant.chatError.appStillWorks);
+    expect(document.body.textContent).not.toContain(FAKE_KEY);
+    const button = q<HTMLButtonElement>("error-open-settings")!;
+    expect(button.className).toContain("min-h-11");
+    act(() => button.click());
+    expect(q("assistant-settings")).not.toBeNull();
+  });
+
+  it("sends the question again, once, when a new key is saved", async () => {
+    script({ status: 401 }, { text: "Two tasks are overdue." });
+    render();
+    await openWindow();
+    type("Which tasks are overdue?");
+    act(() => sendButton()!.click());
+    await until(() => !!q("error-open-settings"), "error card");
+    const before = provider.modelCalls.length;
+    act(() => {
+      saveSetup({
+        providerId: "custom",
+        providerName: "provider.test",
+        router: PROVIDER_ROUTER,
+        model: "fake-model",
+        key: "test-not-a-key-2",
+      });
+    });
+    await until(() => assistantMessages().length === 1 && !q("error-open-settings"), "answer");
+    await until(() => assistantMessages()[0].textContent!.includes("Two tasks"), "text");
+    expect(provider.modelCalls).toHaveLength(before + 1);
+    expect(userMessages().map((m) => m.textContent)).toEqual(["You:Which tasks are overdue?"]);
+  });
+
+  it("shows advice for rate limit, tools and network, with the settings button", async () => {
+    render();
+    await openWindow();
+    const cases: [ScriptedReply, keyof typeof en.assistant.chatError][] = [
+      [{ status: 429 }, "rateLimited"],
+      [{ status: 404, body: "No endpoints found that support tool use" }, "noTools"],
+      [{ offline: true }, "network"],
+    ];
+    for (const [reply, kind] of cases) {
+      script(reply);
+      type("hi");
+      act(() => sendButton()!.click());
+      await until(() => !!errorCard() && !stopButton(), kind);
+      expect(errorCard().textContent).toContain(en.assistant.chatError[kind]);
+      expect(errorCard().querySelector('[data-testid="error-open-settings"]')).not.toBeNull();
+    }
+  });
+
+  it("header asks to check the key after a rejected key", async () => {
+    script({ status: 401 });
+    render();
+    await openWindow();
+    type("hi");
+    act(() => sendButton()!.click());
+    await until(() => !!q("error-open-settings"), "error card");
+    expect(win()!.textContent).toContain(en.assistant.windowCheckKey);
+    expect(win()!.textContent).not.toContain("Connected to");
+  });
+
+  it("shows the errors.* text under a step whose server action refused", async () => {
+    gardenState.execute = vi.fn(async () => ({ ok: false as const, error: "notFound" }));
+    script({ tool: "get_garden_state" }, { text: "I could not read it." });
+    render();
+    await openWindow();
+    type("hi");
+    act(() => sendButton()!.click());
+    await until(() => assistantMessages().length === 1, "answer");
+    expect(q("step-error")!.textContent).toBe(en.errors.notFound);
   });
 });
 

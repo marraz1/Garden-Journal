@@ -148,7 +148,7 @@
     "messagePlaceholder": "Klauskite arba paprašykite…",
     "send": "Siųsti",
     "loading": "Kraunamas sodo padėjėjas",
-    "loadError": "Nepavyko užkrauti padėjėjo. Patikrinkite ryšį ir bandykite dar kartą.",
+    "loadError": "Nepavyko užkrauti padėjėjo. Patikrinkite ryšį ir bandykite dar kartą. Likusi programa veikia kaip įprasta.",
     "retry": "Bandyti dar kartą",
     "working": "Dirba…",
     "stop": "Sustabdyti",
@@ -189,11 +189,18 @@
     "chatError": {
       "notConnected": "Padėjėjas dar neprijungtas prie DI tiekėjo. Prijunkite jį nustatymuose.",
       "noGarden": "Pirmiausia pasirinkite sodą, tada klauskite dar kartą.",
-      "keyRejected": "Tiekėjas nepriėmė jūsų rakto. Patikrinkite raktą nustatymuose.",
-      "rateLimited": "Tiekėjas praneša, kad buvo per daug užklausų arba limitas išnaudotas. Pabandykite po akimirkos.",
-      "network": "Nepavyko pasiekti tiekėjo. Patikrinkite ryšį ir bandykite dar kartą.",
+      "keyRejected": "Tiekėjas nepriėmė rakto. Patikrinkite raktą nustatymuose arba įklijuokite naują.",
+      "rateLimited": "Tiekėjas praneša, kad per daug užklausų arba limitas išnaudotas. Palaukite akimirką arba nustatymuose pasirinkite kitą modelį.",
+      "network": "Nepavyko pasiekti tiekėjo. Patikrinkite ryšį ir tiekėjo nustatymus; tiekėjas gali neleisti užklausų iš naršyklės.",
       "empty": "Padėjėjas neatsakė. Pabandykite paklausti dar kartą.",
-      "generic": "Kažkas nepavyko, todėl padėjėjas negalėjo baigti. Bandykite dar kartą."
+      "generic": "Kažkas nepavyko, todėl padėjėjas negalėjo baigti. Bandykite dar kartą.",
+      "kept": "Jūsų klausimas liko. Išsiųsime jį, kai tik raktas bus sutvarkytas.",
+      "timeout": "Tiekėjas neatsakė per 90 sekundžių. Bandykite dar kartą arba nustatymuose pasirinkite greitesnį modelį.",
+      "noTools": "Šis modelis nenaudoja įrankių, todėl padėjėjas su juo neveikia. Nustatymuose pasirinkite modelį, kuris palaiko įrankius.",
+      "runtimeLoad": "Nepavyko įkelti padėjėjo. Patikrinkite ryšį ir bandykite dar kartą.",
+      "openSettings": "Atidaryti nustatymus",
+      "appStillWorks": "Sodas ir darbai veikia ir be padėjėjo.",
+      "keptRetry": "Jūsų klausimas liko. Paspauskite „Bandyti dar kartą“, kad jį išsiųstume."
     },
     "dock": "Prisegti asistentą prie šono",
     "undock": "Grąžinti į mažą langą",
@@ -234,7 +241,8 @@
       "showLess": "Rodyti mažiau",
       "tooLarge": "Šis pakeitimas per didelis, kad jį galima būtų patikrinti čia, todėl jo patvirtinti negalima. Atsisakykite ir paprašykite mažesnio pakeitimo.",
       "repeatNote": "Tai dar vienas pakeitimas tame pačiame prašyme, todėl padėjėjas visada paklausia."
-    }
+    },
+    "windowCheckKey": "Reikia patikrinti raktą"
   },
   "agentDemo": {
     "link": "Išbandykite DI demo"
@@ -875,7 +883,8 @@
     "importTooManyTasks": "Plane per daug užduočių, kad jas būtų galima importuoti vienu metu (riba – 100).",
     "importChecksum": "Failas buvo pakeistas po eksporto, todėl neimportuotas. Eksportuokite jį iš demonstracinės versijos dar kartą.",
     "importEmpty": "Plano faile nėra užduočių, kurias būtų galima importuoti.",
-    "viewOnly": "Šį sodą galite tik peržiūrėti"
+    "viewOnly": "Šį sodą galite tik peržiūrėti",
+    "retryLimit": "Padėjėjas nustojo kartoti šį veiksmą, nes jis nuolat nepavyko."
   },
   "objectEdit": {
     "title": "Redaguoti objektą",
