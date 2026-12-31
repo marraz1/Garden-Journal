@@ -1,7 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
-import { inputNames, looksLikeSecretName, secretInputs } from "./testing/key-scan";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  COMPUTED,
+  createKeyScanner,
+  looksLikeSecretName,
+  nameWords,
+  type KeyScanner,
+} from "./testing/key-scan";
 
 /**
  * AI-25 (#351), AC "A test fails if a server action accepts a parameter for the key".
@@ -10,15 +16,17 @@ import { inputNames, looksLikeSecretName, secretInputs } from "./testing/key-sca
  * `Authorization` header of a request to the provider (docs/assistant/security-verification.md).
  * That is only true while no server action and no assistant tool can be handed a key. This file
  * fails the build when
- *   - any server action (a function of a `"use server"` file or an inline action) has a parameter,
- *     a field of its input type or a zod key whose name looks like a key, token, secret or
- *     authorization header (explicit, justified exceptions below);
+ *   - any server action (a function of a `"use server"` file, or an inline action anywhere in `src`)
+ *     has a parameter, a property of its parameter's type (even one declared in another file), a
+ *     secret-named property read from it, a zod key (also added with `.extend`, `.pick`...) or a
+ *     FormData field whose name looks like a key, token, secret or authorization header, or whose
+ *     name cannot be read from the source (explicit, justified exceptions below);
  *   - any assistant tool accepts such an argument, or accepts an argument the schema does not name;
  *   - server code reads the browser's key storage, or forwards an `Authorization` header.
  *
- * Mutation proof: add `apiKey: string` to an action's parameters, or `apiKey` to a tool's schema, and
- * the matching test below fails (run once by hand and recorded in the verification document; the
- * scanner's own cases below keep proving it on every run).
+ * Mutation proof: the scanner's own cases below add each kind of key-carrying input to a throwaway
+ * file and require it to be found; they run on every build. The same was done by hand against the
+ * real actions (see the verification document).
  */
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
@@ -32,71 +40,99 @@ function sourceFiles(dir: string): string[] {
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
 const SRC = sourceFiles("src");
 
-describe("the scanner itself (mutation proof)", () => {
-  const flagged = (src: string) => secretInputs(src).map((i) => i.name);
+/** In-memory files for the scanner's own cases. They live under `src` so `zod` and `@/` resolve. */
+const V = `${ROOT.split(path.sep).join("/")}/src/__scan_cases__`;
+const CASES: Record<string, string> = {
+  "types.ts": `export interface KeyInput { gardenId: string; apiKey: string }
+export type Wrapped = { inner: { bearerToken: string } };
+export type Clean = { gardenId: string; title: string };`,
+  "param.ts": `"use server";\nexport async function save(apiKey: string) {}`,
+  "param-key.ts": `"use server";\nexport async function save(gardenId: string, key: string) {}`,
+  "inline-type.ts": `"use server";\nexport async function a(i: { gardenId: string; authorization?: string }) {}`,
+  "interface.ts": `"use server";\ninterface In { bearerToken: string }\nexport async function a(i: In) {}`,
+  "alias.ts": `"use server";\ntype In = { providerKey: string };\nexport async function a(i: In) {}`,
+  "destructured.ts": `"use server";\nexport async function a({ api_key }: { api_key: string }) {}`,
+  "imported.ts": `"use server";\nimport type { KeyInput } from "./types";\nexport async function a(i: KeyInput) {}`,
+  "imported-nested.ts": `"use server";\nimport type { Wrapped } from "./types";\nexport async function a(i: Wrapped[]) {}`,
+  "imported-clean.ts": `"use server";\nimport type { Clean } from "./types";\nexport async function a(i: Clean) {}`,
+  "record-dot.ts": `"use server";\nexport async function a(i: Record<string, unknown>) { return i.apiKey; }`,
+  "record-index.ts": `"use server";\nexport async function a(i: Record<string, unknown>) { return i["apiKey"]; }`,
+  "record-computed.ts": `"use server";\nexport async function a(i: Record<string, unknown>, n: string) { return i[n]; }`,
+  "record-destructure.ts": `"use server";\nexport async function a(i: unknown) { const { apiKey } = i as { apiKey?: string }; return apiKey; }`,
+  "record-alias.ts": `"use server";\nexport async function a(i: unknown) { const b = i as Record<string, string>; return b.token; }`,
+  "zod-object.ts": `import { z } from "zod";\nexport const s = z.strictObject({ title: z.string(), apiKey: z.string() });`,
+  "zod-extend.ts": `"use server";\nimport { z } from "zod";\nexport async function a(i: unknown) { return z.object({ title: z.string() }).extend({ apiKey: z.string() }).parse(i); }`,
+  "zod-extend-const.ts": `import { z } from "zod";\nconst base = z.object({ title: z.string() });\nexport const s = base.extend({ authToken: z.string() });`,
+  "zod-pick.ts": `import { z } from "zod";\nconst base = z.object({ title: z.string() });\nexport const s = base.pick({ title: true, secret: true } as never);`,
+  "zod-infer.ts": `"use server";\nimport { z } from "zod";\nconst s = z.strictObject({ title: z.string() }).extend({ jwt: z.string() });\nexport async function a(i: z.infer<typeof s>) {}`,
+  "arrow.ts": `"use server";\nexport const act = async (secret: string) => {};`,
+  "inline.tsx": `export default function P() { async function go(token: string) { "use server"; } return null; }`,
+  "form.ts": `"use server";\nexport async function a(formData: FormData) { formData.get("apiKey"); formData.get("title"); }`,
+  "form-computed.ts": `"use server";\nexport async function a(formData: FormData, name: string) { formData.get(name); }`,
+  "clean.ts": `"use server";\nexport async function a(gardenId: string, title: string, i: { author: string; keywords: string[] }) {}`,
+  "not-action.ts": `export async function a(apiKey: string) {}`,
+  "private.ts": `"use server";\nasync function helper(apiKey: string) {}\nexport async function a(g: string) {}`,
+};
+
+let scanner: KeyScanner;
+const SRC_ABS = SRC.map((f) => path.join(ROOT, f));
+beforeAll(() => {
+  scanner = createKeyScanner({
+    rootNames: SRC_ABS,
+    virtual: Object.fromEntries(Object.entries(CASES).map(([k, v]) => [`${V}/${k}`, v])),
+    tsconfig: path.join(ROOT, "tsconfig.json"),
+  });
+}, 120_000);
+
+describe("the scanner itself (mutation proof, runs on every build)", () => {
+  const found = (c: string) => [...new Set(scanner.secretInputs(`${V}/${c}`).map((i) => i.name))];
 
   it("flags a key-like parameter of an exported server action", () => {
-    expect(flagged(`"use server";\nexport async function save(apiKey: string) {}`)).toEqual([
-      "apiKey",
-    ]);
-    expect(
-      flagged(`"use server";\nexport async function save(gardenId: string, key: string) {}`),
-    ).toEqual(["key"]);
+    expect(found("param.ts")).toEqual(["apiKey"]);
+    expect(found("param-key.ts")).toEqual(["key"]);
+    expect(found("arrow.ts")).toEqual(["secret"]);
   });
 
-  it("flags a field of an inline type, of a named type, and of a destructured parameter", () => {
-    expect(
-      flagged(
-        `"use server";\nexport async function a(i: { gardenId: string; authorization?: string }) {}`,
-      ),
-    ).toEqual(["authorization"]);
-    expect(
-      flagged(
-        `"use server";\ninterface In { bearerToken: string }\nexport async function a(i: In) {}`,
-      ),
-    ).toEqual(["bearerToken"]);
-    expect(
-      flagged(
-        `"use server";\ntype In = { providerKey: string };\nexport async function a(i: In) {}`,
-      ),
-    ).toEqual(["providerKey"]);
-    expect(
-      flagged(`"use server";\nexport async function a({ api_key }: { api_key: string }) {}`),
-    ).toEqual(["api_key", "api_key"]);
+  it("flags a field of an inline type, a named type, an alias and a destructured parameter", () => {
+    expect(found("inline-type.ts")).toEqual(["authorization"]);
+    expect(found("interface.ts")).toEqual(["bearerToken"]);
+    expect(found("alias.ts")).toEqual(["providerKey"]);
+    expect(found("destructured.ts")).toEqual(["api_key"]);
   });
 
-  it("flags a zod key and an arrow function action, and an inline action of a page", () => {
-    expect(flagged(`const s = z.strictObject({ title: z.string(), apiKey: z.string() });`)).toEqual(
-      ["apiKey"],
-    );
-    expect(flagged(`"use server";\nexport const act = async (secret: string) => {};`)).toEqual([
-      "secret",
-    ]);
-    expect(
-      flagged(`export default function P() { async function go(token: string) { "use server"; } }`),
-    ).toEqual(["token"]);
+  it("follows a type imported from another file, through arrays and nesting", () => {
+    expect(found("imported.ts")).toEqual(["apiKey"]);
+    expect(found("imported-nested.ts")).toEqual(["bearerToken"]);
+    expect(found("imported-clean.ts")).toEqual([]);
+  });
+
+  it("flags a secret-named field read from an unknown or Record parameter", () => {
+    expect(found("record-dot.ts")).toEqual(["apiKey"]);
+    expect(found("record-index.ts")).toEqual(["apiKey"]);
+    expect(found("record-destructure.ts")).toEqual(["apiKey"]);
+    expect(found("record-alias.ts")).toEqual(["token"]);
+    // A computed property name cannot be checked, so it is a finding too.
+    expect(found("record-computed.ts")).toEqual([COMPUTED]);
+  });
+
+  it("flags a zod key however it was added: object, extend, pick, infer", () => {
+    expect(found("zod-object.ts")).toEqual(["apiKey"]);
+    expect(found("zod-extend.ts")).toEqual(["apiKey"]);
+    expect(found("zod-extend-const.ts")).toEqual(["authToken"]);
+    expect(found("zod-pick.ts")).toEqual(["secret"]);
+    expect(found("zod-infer.ts")).toEqual(["jwt"]);
+  });
+
+  it("flags an inline action (also in a component) and a form field, and a form field it cannot read", () => {
+    expect(found("inline.tsx")).toEqual(["token"]);
+    expect(found("form.ts")).toEqual(["apiKey"]);
+    expect(found("form-computed.ts")).toEqual([COMPUTED]);
   });
 
   it("does not flag clean actions, nor functions that are not server actions", () => {
-    expect(
-      flagged(`"use server";\nexport async function a(gardenId: string, title: string) {}`),
-    ).toEqual([]);
-    // Not a server action: no directive anywhere.
-    expect(flagged(`export async function a(apiKey: string) {}`)).toEqual([]);
-    // Not exported from a "use server" file: a private helper is not callable from the browser.
-    expect(
-      flagged(
-        `"use server";\nasync function helper(apiKey: string) {}\nexport async function a(g: string) {}`,
-      ),
-    ).toEqual([]);
-  });
-
-  it("flags a form field read by name", () => {
-    expect(
-      flagged(
-        `"use server";\nexport async function a(formData: FormData) { formData.get("apiKey"); formData.get("title"); }`,
-      ),
-    ).toEqual(["apiKey"]);
+    expect(found("clean.ts")).toEqual([]);
+    expect(found("not-action.ts")).toEqual([]);
+    expect(found("private.ts")).toEqual([]);
   });
 
   it("knows the names", () => {
@@ -104,23 +140,39 @@ describe("the scanner itself (mutation proof)", () => {
       "apiKey",
       "API_KEY",
       "key",
+      "keys",
+      "keyValue",
       "providerKey",
       "secret",
       "authToken",
+      "auth",
+      "authHeader",
       "Authorization",
       "bearer",
       "password",
+      "pwd",
+      "passphrase",
+      "jwt",
+      "cred",
+      "credential",
+      "credentials",
     ])
       expect(looksLikeSecretName(bad), bad).toBe(true);
-    for (const ok of ["gardenId", "taskId", "title", "dueDate", "keywords", "notes", "locale"])
+    for (const ok of [
+      "gardenId",
+      "taskId",
+      "title",
+      "dueDate",
+      "keywords",
+      "notes",
+      "locale",
+      "author",
+      "authorId",
+      "monkey",
+      "passed",
+    ])
       expect(looksLikeSecretName(ok), ok).toBe(false);
-  });
-
-  it("lists every input name it saw (so a silent empty result would be noticed)", () => {
-    const names = inputNames(
-      `"use server";\nexport async function a(gardenId: string, i: { title: string }) {}`,
-    );
-    expect(names.map((n) => n.name)).toEqual(["gardenId", "i", "title"]);
+    expect(nameWords("HTTPAuthKey")).toEqual(["http", "auth", "key"]);
   });
 });
 
@@ -157,13 +209,11 @@ const ALLOWED: { file: string; fn: string; name: string; why: string }[] = [
 ];
 
 describe("no server action takes a key (repository-wide)", () => {
-  const actionFiles = SRC.filter((f) => /^src\/(actions|app|lib)\//.test(f)).filter((f) => {
-    const text = read(f);
-    return text.includes("use server") || f === "src/lib/validation.ts";
-  });
-
-  it("finds the action modules (the scan is not looking at nothing)", () => {
-    expect(actionFiles.length).toBeGreaterThanOrEqual(15);
+  it("scans every source file, including components and pages (the scan is not looking at nothing)", () => {
+    expect(SRC.length).toBeGreaterThan(300);
+    const withDirective = scanner
+      .filesWithUseServer()
+      .map((f) => path.relative(ROOT, f).split(path.sep).join("/"));
     for (const f of [
       "src/actions/assistant.ts",
       "src/actions/assistant-tasks.ts",
@@ -173,29 +223,31 @@ describe("no server action takes a key (repository-wide)", () => {
       "src/actions/tasks.ts",
       "src/actions/auth.ts",
     ])
-      expect(actionFiles, f).toContain(f);
-    const inputs = actionFiles.flatMap((f) => inputNames(read(f), f));
+      expect(withDirective, f).toContain(f);
+    // The inline action of the sign-in page is found, wherever it lives.
+    expect(withDirective.some((f) => f.endsWith("sign-in/page.tsx"))).toBe(true);
+    const inputs = withDirective.flatMap((f) => scanner.inputNames(path.join(ROOT, f)));
     expect(inputs.length).toBeGreaterThan(100);
   });
 
-  it("has no parameter, field or schema key that looks like a key, token, secret or authorization", () => {
-    const hits = actionFiles
-      .flatMap((f) => secretInputs(read(f), f).map((i) => `${f}: ${i.fn}(${i.name})`))
-      .filter((hit) => !ALLOWED.some((a) => hit === `${a.file}: ${a.fn}(${a.name})`));
+  it("has no parameter, typed field, field read, schema key or form field that looks like a key, token, secret or authorization", () => {
+    const hits = SRC.flatMap((f) =>
+      scanner.secretInputs(path.join(ROOT, f)).map((i) => `${f}: ${i.fn}(${i.name})`),
+    ).filter((hit) => !ALLOWED.some((a) => hit === `${a.file}: ${a.fn}(${a.name})`));
     expect(hits).toEqual([]);
   });
 
   it("keeps the exceptions honest: each still exists, and none is about the assistant", () => {
     for (const a of ALLOWED) {
       expect(a.file, a.why).not.toMatch(/assistant|care-plan|tasks/);
-      const hits = secretInputs(read(a.file), a.file).map((i) => `${i.fn}(${i.name})`);
+      const hits = scanner.secretInputs(path.join(ROOT, a.file)).map((i) => `${i.fn}(${i.name})`);
       expect(hits, `stale exception: ${a.file} ${a.fn}(${a.name})`).toContain(`${a.fn}(${a.name})`);
     }
   });
 
   it("the assistant's own action modules have no exception at all", () => {
-    for (const f of actionFiles.filter((x) => /assistant|care-plan|tasks/.test(x)))
-      expect(secretInputs(read(f), f), f).toEqual([]);
+    for (const f of SRC.filter((x) => /actions\/(assistant|care-plan|tasks)/.test(x)))
+      expect(scanner.secretInputs(path.join(ROOT, f)), f).toEqual([]);
   });
 });
 

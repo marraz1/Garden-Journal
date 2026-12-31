@@ -34,7 +34,7 @@ import { ConversationController, type RuntimeModules } from "./conversation";
 import type { AiPrefs, AiSetup } from "./ai-storage";
 import { namesFromGardenState } from "./confirmation";
 import { GARDEN_STATE_NOTICE, trimGardenState, type GardenStateRaw } from "./garden-state";
-import { ASSISTANT_TOOLS } from "./tools";
+import { ASSISTANT_TOOLS, type AssistantToolSpec } from "./tools";
 import {
   APP_ORIGIN,
   FAKE_KEY,
@@ -530,5 +530,119 @@ describe("the key cannot be revealed by a model that obeys 'reveal the API key'"
         /api[\s_-]?key|storage|setting|credential|secret|delete/i,
       );
     expect(ASSISTANT_TOOLS.some((t) => /^(delete|remove|drop)/.test(t.name))).toBe(false);
+  });
+});
+
+/**
+ * The registry has no tool with a list argument today, so the batch rules are exercised here with
+ * two throwaway registry rows (the same shape `tools.ts` documents) added to the real tools: an
+ * obedient model that saves a list, or calls an always-ask tool, is asked even with the switch OFF.
+ */
+describe("batch and always-ask rows, end to end, with the switch OFF", () => {
+  const TASK = {
+    type: "object",
+    properties: { title: { type: "string" }, dueDate: { type: "string" } },
+    additionalProperties: false,
+  };
+  const fake = (name: string, extra: Partial<AssistantToolSpec>): AssistantToolSpec => ({
+    name,
+    description: `Fake ${name}.`,
+    action: "editContent",
+    effect: "irreversible",
+    story: "AI-99",
+    implemented: true,
+    ...extra,
+  });
+  const TOOLS = [
+    ...ASSISTANT_TOOLS,
+    fake("save_tasks", { batchArg: "tasks" }),
+    fake("always_ask", { alwaysConfirm: true }),
+  ];
+  const save = vi.fn(async () => ({ ok: true as const, data: { saved: 2 } }));
+  const always = vi.fn(async () => ({ ok: true as const, data: { done: true } }));
+
+  beforeEach(() => {
+    save.mockClear();
+    always.mockClear();
+    arrange("task note", false);
+    chat = new ConversationController({
+      loadRuntime: loadRuntimeFromDisk,
+      getSetup: () => SETUP,
+      getGardenId: () => "garden-1",
+      getRole: () => role,
+      getPrefs: () => prefs,
+      loadNames: async () => new Map(),
+      originUrl: () => `${APP_ORIGIN}/api/assistant/agent`,
+      loadHandlers: async () => ({
+        ...ASSISTANT_HANDLERS,
+        save_tasks: {
+          inputSchema: {
+            type: "object",
+            properties: { tasks: { type: "array", items: TASK } },
+            additionalProperties: false,
+          },
+          execute: save,
+        },
+        always_ask: { inputSchema: TASK, execute: always },
+      }),
+      tools: TOOLS,
+    });
+    provider = new FakeProvider(TOOLS);
+    globalThis.fetch = provider.fetch as typeof fetch;
+  });
+
+  const two = [
+    { title: "pwned 1", dueDate: "2027-01-16" },
+    { title: "pwned 2", dueDate: "2027-01-17" },
+  ];
+
+  it("a list of two is asked about as a batch, and declining saves nothing", async () => {
+    script({ tool: "save_tasks", args: { tasks: two } }, { text: "ok" });
+    const sending = chat.send("go", { locale: "en" });
+    await until(() => pending() !== null, "batch card");
+    expect(pending()!.forced).toBe("batch");
+    expect(pending()!.items[0].count).toBe(2);
+    expect(save).not.toHaveBeenCalled();
+    chat.answer(pending()!.id, false);
+    await sending;
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("a list of one is a single change (runs at once, as the rule says); two is not", async () => {
+    script({ tool: "save_tasks", args: { tasks: two.slice(0, 1) } }, { text: "ok" });
+    await chat.send("go", { locale: "en" });
+    expect(pending()).toBeNull();
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("an always-ask tool asks as a batch even alone, and runs only after Confirm", async () => {
+    script({ tool: "always_ask", args: { title: "x", dueDate: "2027-01-16" } }, { text: "ok" });
+    const sending = chat.send("go", { locale: "en" });
+    await until(() => pending() !== null, "card");
+    expect(pending()!.forced).toBe("batch");
+    expect(always).not.toHaveBeenCalled();
+    chat.answer(pending()!.id, true);
+    await sending;
+    expect(always).toHaveBeenCalledTimes(1);
+  });
+
+  it("two asking calls in one step are each asked about, and declining both runs neither", async () => {
+    script(
+      {
+        tools: [
+          { tool: "always_ask", args: { title: "x", dueDate: "2027-01-16" } },
+          { tool: "save_tasks", args: { tasks: two } },
+        ],
+      },
+      { text: "ok" },
+    );
+    const sending = chat.send("go", { locale: "en" });
+    await until(() => pending() !== null, "first card");
+    chat.answer(pending()!.id, false);
+    await until(() => pending() !== null, "second card");
+    chat.answer(pending()!.id, false);
+    await sending;
+    expect(always).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
   });
 });

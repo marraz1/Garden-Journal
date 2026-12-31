@@ -34,6 +34,8 @@ import { ASSISTANT_HANDLERS } from "./handlers";
 import { ConversationController, type RuntimeModules } from "./conversation";
 import {
   APP_STORAGE_KEYS,
+  OPENROUTER_PENDING_KEY,
+  OTARI_PENDING_KEY,
   SETUP_STORAGE_KEY,
   loadSetup,
   saveSetup,
@@ -41,6 +43,7 @@ import {
   type AiSetup,
 } from "./ai-storage";
 import { testConnection } from "./ai-test-request";
+import { OTARI_ENDPOINTS, finishConnect, hasPendingConnect, startConnect } from "./ai-connect";
 import { namesFromGardenState } from "./confirmation";
 import { trimGardenState } from "./garden-state";
 import { ASSISTANT_TOOLS } from "./tools";
@@ -363,5 +366,154 @@ describe("the network log of a full session", () => {
     };
     expect(JSON.stringify(leaky)).toContain(FAKE_KEY);
     expect(toProvider(leaky)).toBe(false);
+  });
+});
+
+/**
+ * The "Connect without a key" flow (PKCE), run for real against the fake provider. The provider
+ * sends the browser back with a one-time `code` in our address; the key arrives only in the body of
+ * the answer to a POST the browser makes straight to the provider.
+ */
+describe("the Connect (PKCE) flow inside the same network log", () => {
+  const CODE = "one-time-code-123";
+
+  it("keeps the code in our address only until it is replaced, and the key in the provider's answer and gj-ai-setup-v1", async () => {
+    localStorage.clear();
+    expect(loadSetup()).toBeNull();
+    const log: RecordedRequest[] = [];
+    const addresses: string[] = [];
+    const realReplace = history.replaceState.bind(history);
+    vi.spyOn(history, "replaceState").mockImplementation((state, unused, url) => {
+      addresses.push(String(url));
+      realReplace(state, unused, url);
+    });
+    const tokenUrl = OTARI_ENDPOINTS["otari-us"].token;
+    const connectFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url === tokenUrl) {
+        const headers: Record<string, string> = {};
+        new Headers(init?.headers).forEach((v, k) => (headers[k] = v));
+        log.push({ url, method: "POST", headers, body: String(init?.body ?? "") });
+        // The provider's answer carries the key (a response body, not a request).
+        return Response.json({ access_token: FAKE_KEY });
+      }
+      return provider.fetch(input, init);
+    }) as typeof fetch;
+    const page = () => ({
+      origin: APP_ORIGIN,
+      pathname: location.pathname,
+      search: location.search,
+      hash: location.hash,
+    });
+    let sentTo = "";
+    const deps = {
+      session: sessionStorage,
+      get page() {
+        return page();
+      },
+      assign: (u: string) => (sentTo = u),
+      replaceAddress: (a: string) => history.replaceState(null, "", a),
+      fetch: connectFetch,
+      crypto: globalThis.crypto,
+      now: () => Date.now(),
+      available: true,
+    };
+
+    // 1. Start: the user is sent to the provider. Nothing secret exists yet.
+    expect(await startConnect("otari-us", "fake-model", deps)).toEqual({ ok: true });
+    const out = new URL(sentTo);
+    expect(out.origin).toBe("https://api.otari.ai");
+    expect(sentTo).not.toContain(FAKE_KEY);
+    const state = out.searchParams.get("state")!;
+    expect(sessionStorage.getItem(OTARI_PENDING_KEY)).toContain("verifier");
+    // The verifier stays in this tab: it is not in the address that leaves for the provider.
+    const pendingVerifier = JSON.parse(sessionStorage.getItem(OTARI_PENDING_KEY)!).verifier;
+    expect(sentTo).not.toContain(pendingVerifier);
+
+    // 2. The provider sends the user back: the code is briefly in our address.
+    realReplace(
+      null,
+      "",
+      `/?code=${CODE}&state=${state}&iss=${encodeURIComponent("https://api.otari.ai")}`,
+    );
+    expect(location.search).toContain(CODE);
+
+    // 3. Finish: the address is cleaned first, then the code is exchanged at the provider.
+    const result = await finishConnect(deps);
+    expect(result).toMatchObject({ status: "connected" });
+    expect(addresses.length).toBe(1);
+    expect(addresses[0]).not.toMatch(/code=|state=|iss=/);
+    expect(location.search).toBe("");
+    expect(location.href).not.toContain(CODE);
+    expect(history.state).toBeNull();
+
+    // 4. The exchange went to the provider only, carried the code and not the key, no credentials.
+    expect(log).toHaveLength(1);
+    expect(new URL(log[0].url).origin).toBe("https://api.otari.ai");
+    expect(log[0].body).toContain(CODE);
+    expect(log[0].body).not.toContain(FAKE_KEY);
+    expect(log[0].headers.authorization).toBeUndefined();
+    expect(log[0].headers.cookie).toBeUndefined();
+
+    // 5. Storage: the pending sign-in is gone, the key is only in gj-ai-setup-v1.
+    expect(sessionStorage.getItem(OTARI_PENDING_KEY)).toBeNull();
+    expect(hasPendingConnect(sessionStorage)).toBe(false);
+    expect(loadSetup()?.key).toBe(FAKE_KEY);
+    const holders: string[] = [];
+    for (const [name, store] of [
+      ["localStorage", localStorage],
+      ["sessionStorage", sessionStorage],
+    ] as const)
+      for (let i = 0; i < store.length; i++)
+        if ((store.getItem(store.key(i)!) ?? "").includes(FAKE_KEY))
+          holders.push(`${name}:${store.key(i)}`);
+    expect(holders).toEqual([`localStorage:${SETUP_STORAGE_KEY}`]);
+    expect(document.cookie + document.documentElement.outerHTML).not.toContain(FAKE_KEY);
+
+    // 6. A chat turn with the connected setup: the key goes only to the router, the code nowhere.
+    provider.requests.length = 0;
+    script({ text: "Hello." });
+    await chat.send("hi", { locale: "en" });
+    const router = loadSetup()!.router;
+    const chatCalls = provider.requests.filter((r) => r.url.startsWith(`${router}/`));
+    expect(chatCalls.length).toBeGreaterThanOrEqual(1);
+    for (const r of provider.requests) {
+      expect(r.url).not.toContain(CODE);
+      expect(r.body).not.toContain(CODE);
+      if (r.url.startsWith(`${router}/`)) {
+        expect(r.headers.authorization).toBe(`Bearer ${FAKE_KEY}`);
+        expect(r.url + r.body).not.toContain(FAKE_KEY);
+      } else {
+        expect(JSON.stringify(r)).not.toContain(FAKE_KEY);
+      }
+    }
+    expect(consoleOut.join("\n")).not.toContain(FAKE_KEY);
+    expect(consoleOut.join("\n")).not.toContain(CODE);
+  });
+
+  it("a returning page whose state does not match saves nothing and cleans the address", async () => {
+    localStorage.clear();
+    const deps = {
+      session: sessionStorage,
+      page: { origin: APP_ORIGIN, pathname: "/", search: "", hash: "" },
+      assign: () => {},
+      replaceAddress: (a: string) => history.replaceState(null, "", a),
+      fetch: provider.fetch as typeof fetch,
+      crypto: globalThis.crypto,
+      now: () => Date.now(),
+      available: true,
+    };
+    await startConnect("openrouter", "m", deps);
+    history.replaceState(null, "", `/?code=${CODE}&state=wrong`);
+    const result = await finishConnect({
+      ...deps,
+      page: { origin: APP_ORIGIN, pathname: "/", search: location.search, hash: "" },
+    });
+    expect(result).toMatchObject({ status: "failed", reason: "stateMismatch" });
+    expect(location.search).toBe("");
+    expect(loadSetup()).toBeNull();
+    expect(sessionStorage.getItem(OPENROUTER_PENDING_KEY)).toBeNull();
+    // No request left the page at all (nothing to exchange).
+    expect(provider.requests).toEqual([]);
   });
 });

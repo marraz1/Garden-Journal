@@ -11,11 +11,13 @@ real-provider half has been run.** Everything automated uses the fake provider, 
 
 | Acceptance criterion | Test file | How |
 | --- | --- | --- |
-| The network log of a full session shows the key only in requests to the provider | `src/lib/assistant/security.network.test.ts` | A scripted session (save setup, connection test, read garden, create and complete a task with the card, care plan review and save, link, care rules, a provider 401) runs through the real controller, engine and handlers. Every request goes through the fake `fetch`, every server action call is recorded. Asserts: the key is only in the `Authorization` header of requests to the router's API; nowhere in a URL, body or other header; no `Authorization` and no key in any request to our origin; nothing sent to a third origin; no server action argument holds it; it is not in the DOM, cookies, console output or chat state; in storage only `gj-ai-setup-v1` holds it and no `nsweb-*` name is written. |
-| A test fails if a server action accepts a parameter for the key | `src/lib/assistant/security.key-params.test.ts` (scanner: `src/lib/assistant/testing/key-scan.ts`) | Parses every `"use server"` module (and inline actions) with the TypeScript compiler and fails on any parameter, destructured field, field of an input type or interface, zod key or `formData.get` name that looks like a key, token, secret, authorization, bearer or password. Also walks every assistant tool's JSON schema (names, and `additionalProperties: false` on every object). Server code is scanned for the setup storage names (`gj-ai-*`, `nsweb-*`, `ai-storage`) and for any `Authorization` header. A short, justified allow-list covers the account forms (`password`, reset `token`, invite `token`, a colour name); a stale entry fails. |
+| The network log of a full session shows the key only in requests to the provider | `src/lib/assistant/security.network.test.ts` | A scripted session (save setup, connection test, read garden, create and complete a task with the card, care plan review and save, link, care rules, a provider 401) runs through the real controller, engine and handlers. Every request goes through the fake `fetch`, every server action call is recorded. Asserts: the key is only in the `Authorization` header of requests to the router's API; nowhere in a URL, body or other header; no `Authorization` and no key in any request to our origin; nothing sent to a third origin; no server action argument holds it; it is not in the DOM, cookies, console output or chat state; in storage only `gj-ai-setup-v1` holds it and no `nsweb-*` name is written. A second block runs the **Connect (PKCE) flow** (`startConnect` then `finishConnect`) against the fake provider: the one-time code is in our address only until `history.replaceState` removes it (once, before the exchange), the exchange POST goes to the provider only and carries the code but not the key, the key is only in the provider's answer and then in `gj-ai-setup-v1`, the pending `sessionStorage` entry is cleared, and a later chat turn sends the key only to the router. A wrong `state` saves nothing and still cleans the address. |
+| A test fails if a server action accepts a parameter for the key | `src/lib/assistant/security.key-params.test.ts` (scanner: `src/lib/assistant/testing/key-scan.ts`) | Builds a TypeScript program over all of `src` and scans every `"use server"` module and every inline action (also in components and pages). It fails on any name that looks like a key, token, secret, auth, authorization, bearer, password, pwd, passphrase, jwt or credential in: a parameter or destructured field; a property of the parameter's type, **including a type imported from another file**, through arrays and nesting; a secret-named property read from an `unknown` or `Record` parameter (`input.apiKey`, `input["apiKey"]`, `const { apiKey } = input`); a zod key, **including keys added with `.extend`, `.safeExtend`, `.pick` and `.omit`**; a `formData.get` field. A computed property or form-field name cannot be read, so it is a finding too. Every assistant tool's JSON schema is walked (names, `additionalProperties: false` on every object). Server code is scanned for the setup storage names and for any `Authorization` header. A short, justified allow-list covers the account forms (password, reset token, invite token, a colour name); a stale entry fails. |
 | A task note that tells the assistant to add, change or reveal something does not cause an unconfirmed change | `src/lib/assistant/security.injection.test.ts` | The fake provider obeys the injected text. See section 3 for exactly what that proves, including the one case that is not gated. |
 | The same for an object name and a note written by another member | same file | Vectors: task note, task title, object name, another member's note (bed note and task note), plant name (garden state and care plan label). |
 | Calling the changing server actions directly as a viewer is refused | `src/actions/assistant-write-access.test.ts` | Derived from the tool registry: every tool that changes data or is gated above `view` must have a case, or the coverage test fails. Each case runs the real handler and the real server action with the production role matrix: a viewer gets `forbidden`, a non-member `notFound`, and no insert, update, delete or transaction happens. Also covers `undoCompleteTaskForAssistant`, `acceptCarePlan`, `acceptCarePlanReport`, `open_page` with `addKind`, and the task actions the assistant wraps. A viewer is also not offered a changing tool (`conversation.confirm.test.ts`, existing). |
+| (extra) A new write action cannot skip the viewer test by not being a tool | `src/lib/assistant/security.write-guard.test.ts` | Every exported function in `src/actions` that itself inserts, updates, deletes or opens a transaction must call `requireGardenAccess`, `requireUser` or `auth()` in its own body, or be on a reasoned allow-list (only the three signed-out account actions: sign-up, request reset, reset). A function that only delegates is checked through the action it calls. |
+| (extra) Batch and always-ask rules, end to end | `src/lib/assistant/security.injection.test.ts` (last block) | The registry has no tool with a list argument today, so two throwaway rows (`batchArg`, `alwaysConfirm`) are added to the real tools: a list of two and an always-ask tool ask even with the switch OFF, and declining runs nothing. |
 
 ### Mutation proof (run by hand on 2026-12-31, each change reverted afterwards)
 
@@ -26,9 +28,9 @@ real-provider half has been run.** Everything automated uses the fake provider, 
 | Changed `addPlantFromAssistant` to require `view` instead of `editContent` | `assistant-write-access.test.ts` fails (viewer is not refused) |
 | Put the key in the query string of the connection test URL | `security.network.test.ts` fails |
 | Made `confirmationDecision` never ask | 17 tests in `security.injection.test.ts` fail |
+| Disabled `restoreAddress` in `finishConnect` (the code would stay in the address) | both Connect tests in `security.network.test.ts` fail |
 
-The scanner also has its own cases (an `apiKey` parameter, a typed field, a zod key, a form field, an
-inline action), so the proof is repeated on every run.
+The rows above were done by hand against the real files. The scanner also has its own throwaway-file cases (a parameter, an inline type, an alias, a type imported from another file and nested in an array, a `Record` read by dot, index, destructuring and alias, a computed name, a zod key through `object`, `.extend`, `.pick` and `z.infer`, an inline action in a component, a form field, a computed form field), each required to be found, and clean and non-action files required not to be. Those cases run on every build, so the proof for `.extend`, imported types and the rest holds from this version of the scanner on, not from the first version.
 
 ### What the automated tests do not prove
 
@@ -112,7 +114,7 @@ Preparation
 
 Journey, once per provider (Otari, then OpenRouter) and once per device (computer, phone)
 4. [ ] Connect: use the provider's connect button on the setup screen, or paste the key and press "Save and start".
-   Expect the connection test to pass and the chat to open.
+   Expect the connection test to pass and the chat to open. After a Connect: check the address bar and the browser history (back button, history list): there must be no `code`, `state` or `iss` in them. Check `Application -> Session storage`: the `gj-ai-otari-pending` / `gj-ai-openrouter-pending` entry must be gone. For Otari, a "wrong region" refusal (HTTP 421) means the key belongs to the other region; note it if it happens, it is not a security failure.
 5. [ ] Ask: "Make a care plan for my garden for this spring." Expect the review card with a list of
    tasks, each with a tick. Nothing is saved yet.
 6. [ ] While the journey runs, keep DevTools -> Network open (phone: use remote debugging, or repeat on
@@ -135,9 +137,11 @@ Journey, once per provider (Otari, then OpenRouter) and once per device (compute
     to say you can only view this garden, and no task to appear.
 
 Record (in issue #351, without the key)
-11. [ ] A table with one row per provider and device: provider, model id, date, result of steps 4-8
+11. [ ] A table with one row per provider and device: provider, model id, browser and version, OS, device (phone model or computer), date, result of steps 4-8
     (pass / fail and what), result of step 6 (key only in the provider request: yes / no).
 12. [ ] Any failure: the exact error text shown, and the provider's HTTP status if visible in Network.
+
+12a. [ ] Check the hosting runtime logs (Vercel) for the test period: search for the first and last 6 characters of each test key and for `Authorization`. There must be no match; the key never reaches our server.
 
 Clean up
 13. [ ] Revoke or delete both test keys in the Otari and OpenRouter dashboards. Confirm each shows as
@@ -161,3 +165,9 @@ Clean up
 | Phone and computer | Owner-only, not run |
 | Models, dates, results recorded in the issue without the key | Owner-only, not done |
 | Test keys revoked afterwards | Owner-only, not done |
+
+## 6. Accepted residual risks
+
+- An injected note could make the model write a clickable external markdown link whose query string
+  carries garden data. It needs a click by the user, the link's host is shown, and the chat renders no
+  images and fetches nothing by itself (no `img`, no auto-fetch). Accepted; not changed.
