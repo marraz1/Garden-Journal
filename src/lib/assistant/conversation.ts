@@ -5,7 +5,9 @@ import { withTurnContext } from "./turn-context";
 import { loadSetup, parsePrefs, readPrefsRaw, type AiPrefs, type AiSetup } from "./ai-storage";
 import {
   buildConfirmItems,
+  changesIn,
   confirmationDecision,
+  previewHidesDetail,
   toolsInRequest,
   type ConfirmRequestItem,
   type NameIndex,
@@ -151,6 +153,8 @@ interface Session {
 
 interface Run {
   id: number;
+  /** Changes this user turn has already asked about (or run). From the second on, the card is forced. */
+  changes: number;
   session: Session | null;
 }
 
@@ -233,7 +237,7 @@ export class ConversationController {
     const message = text.trim();
     if (message === "" || this.run) return false;
 
-    const run: Run = { id: ++this.runSeq, session: null };
+    const run: Run = { id: ++this.runSeq, changes: 0, session: null };
     this.run = run;
     this.append({ id: this.nextId("u"), role: "user", text: message });
     this.update({ busy: true, steps: [], pending: null });
@@ -437,7 +441,16 @@ export class ConversationController {
     // A role that no longer allows the change is refused by the handler; do not ask about it.
     const role = this.deps.getRole() ?? "viewer";
     if (toolsInRequest(items, this.deps.tools).some((t) => !can(role, t.action))) return true;
-    const { ask, forced } = confirmationDecision(items, this.deps.getPrefs(), this.deps.tools);
+    // Counted before any await, so calls made together in one model step are numbered in order.
+    const run = this.run;
+    const earlier = run.changes;
+    run.changes += changesIn(items, this.deps.tools);
+    const { ask, forced } = confirmationDecision(
+      items,
+      this.deps.getPrefs(),
+      this.deps.tools,
+      earlier,
+    );
     if (!ask) return true;
 
     let names: NameIndex = new Map();
@@ -451,10 +464,13 @@ export class ConversationController {
 
     // One question at a time: a second one (never expected) cancels rather than stacks.
     if (this.pendingResolve) return false;
+    const built = buildConfirmItems(items, names, this.deps.tools);
     const pending: PendingConfirmation = {
       id: this.nextId("c"),
-      items: buildConfirmItems(items, names, this.deps.tools),
+      items: built,
       forced,
+      needsExpand: previewHidesDetail(built),
+      reviewable: built.every((i) => i.reviewable),
     };
     return new Promise<boolean>((resolve) => {
       this.pendingResolve = (accepted) => {
@@ -472,6 +488,12 @@ export class ConversationController {
     const resolve = this.pendingResolve;
     this.update({ pending: null });
     resolve(accepted);
+  }
+
+  /** The window was closed with a card open: that counts as Decline, so the turn does not wait unseen. */
+  declinePending(): void {
+    const id = this.snapshot.pending?.id;
+    if (id) this.answer(id, false);
   }
 
   /** Cancels an open question (Stop, New chat, end of turn). */

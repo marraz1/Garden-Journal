@@ -25,6 +25,20 @@ describe("assistant tool handlers", () => {
     for (const name of Object.keys(ASSISTANT_HANDLERS)) expect(names.has(name), name).toBe(true);
   });
 
+  it("every tool that changes data and takes a list sets batchArg, so a batch always asks", () => {
+    for (const tool of ASSISTANT_TOOLS.filter((t) => t.implemented && t.effect !== "read")) {
+      const props = (ASSISTANT_HANDLERS[tool.name].inputSchema.properties ?? {}) as Record<
+        string,
+        { type?: string }
+      >;
+      const lists = Object.entries(props).filter(([, p]) => p.type === "array");
+      if (lists.length > 0) {
+        expect(tool.batchArg ?? tool.alwaysConfirm, tool.name).toBeTruthy();
+        if (tool.batchArg) expect(props[tool.batchArg]?.type, tool.name).toBe("array");
+      }
+    }
+  });
+
   it("get_garden_state takes no arguments from the model and reads the app's active garden", async () => {
     const result = { ok: true as const, data: { today: "2026-12-30" } };
     h.getState.mockResolvedValue(result);

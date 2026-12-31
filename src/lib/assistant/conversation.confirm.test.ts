@@ -199,7 +199,7 @@ describe("asking before a change (AC 3, 4, 5)", () => {
     const sending = chat.send("add a task", { locale: "en" });
     await until(() => pending() !== null, "card");
     const card = pending()!;
-    expect(card.forced).toBe(false);
+    expect(card.forced).toBeNull();
     expect(card.items).toHaveLength(1);
     expect(card.items[0].tool).toBe("create_task");
     expect(card.items[0].fields).toEqual([
@@ -256,7 +256,9 @@ describe("asking before a change (AC 3, 4, 5)", () => {
     expect(messages().filter((m) => m.role === "user")).toHaveLength(1);
     // An answer for another question, or a replay of an old one, does nothing.
     chat.answer("c999", true);
+    await wait(80);
     expect(handlers.create_task.execute).not.toHaveBeenCalled();
+    expect(pending()?.id).toBe(id);
     chat.answer(id, true);
     await sending;
     expect(handlers.create_task.execute).toHaveBeenCalledTimes(1);
@@ -324,11 +326,11 @@ describe("asking before a change (AC 3, 4, 5)", () => {
     const sending = chat.send("add two tasks", { locale: "en" });
     await until(() => pending() !== null, "card");
     expect(handlers.save_tasks.execute).not.toHaveBeenCalled();
-    expect(pending()).toMatchObject({ forced: true });
+    expect(pending()).toMatchObject({ forced: "batch" });
     expect(pending()!.items[0].count).toBe(2);
     expect(pending()!.items[0].fields[0].values.map((v) => v.text)).toEqual([
-      "title: Water, bedId: Tomato bed",
-      "title: Prune, bedId: Tomato bed",
+      "{title: Water, bedId: Tomato bed}",
+      "{title: Prune, bedId: Tomato bed}",
     ]);
     chat.answer(pending()!.id, true);
     await sending;
@@ -347,7 +349,7 @@ describe("asking before a change (AC 3, 4, 5)", () => {
     script({ tool: "apply_plan", args: { title: "x" } }, { text: "Saved." });
     const sending = chat.send("apply", { locale: "en" });
     await until(() => pending() !== null, "card");
-    expect(pending()!.forced).toBe(true);
+    expect(pending()!.forced).toBe("batch");
     chat.answer(pending()!.id, false);
     await sending;
     expect(handlers.apply_plan.execute).not.toHaveBeenCalled();
@@ -392,6 +394,89 @@ describe("asking before a change (AC 3, 4, 5)", () => {
     chat.answer(pending()!.id, true);
     await again;
     expect(handlers.create_task.execute).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("splitting a batch into separate calls (D1)", () => {
+  const one = (title: string) => ({ tool: "create_task", args: { title } });
+
+  it("three calls in one model step: the first runs, the second and third ask, with the switch off", async () => {
+    prefs = { askBeforeChange: false };
+    script({ tools: [one("a"), one("b"), one("c")] }, { text: "Done." });
+    const sending = chat.send("add three", { locale: "en" });
+    await until(() => pending() !== null, "card for the second change");
+    expect(handlers.create_task.execute).toHaveBeenCalledTimes(1);
+    expect(pending()).toMatchObject({ forced: "repeat" });
+    expect(pending()!.items[0].fields[0].values[0].text).toBe("b");
+    chat.answer(pending()!.id, true);
+    await until(
+      () => pending() !== null && pending()!.items[0].fields[0].values[0].text === "c",
+      "third card",
+    );
+    expect(handlers.create_task.execute).toHaveBeenCalledTimes(2);
+    chat.answer(pending()!.id, false);
+    await sending;
+    expect(handlers.create_task.execute).toHaveBeenCalledTimes(2);
+  });
+
+  it("three sequential steps in one turn: the same rule", async () => {
+    prefs = { askBeforeChange: false };
+    script(one("a"), one("b"), one("c"), { text: "Done." });
+    const sending = chat.send("add three", { locale: "en" });
+    await until(() => pending() !== null, "card for the second change");
+    expect(handlers.create_task.execute).toHaveBeenCalledTimes(1);
+    expect(pending()!.forced).toBe("repeat");
+    chat.answer(pending()!.id, true);
+    await until(() => pending() !== null, "card for the third change");
+    chat.answer(pending()!.id, true);
+    await sending;
+    expect(handlers.create_task.execute).toHaveBeenCalledTimes(3);
+  });
+
+  it("the count starts again with the next user message", async () => {
+    prefs = { askBeforeChange: false };
+    script(one("a"), { text: "1" }, one("b"), { text: "2" });
+    await chat.send("one", { locale: "en" });
+    await chat.send("two", { locale: "en" });
+    expect(handlers.create_task.execute).toHaveBeenCalledTimes(2);
+    expect(pending()).toBeNull();
+  });
+
+  it("a read between two changes does not count", async () => {
+    prefs = { askBeforeChange: false };
+    script(one("a"), { tool: "get_garden_state" }, { text: "ok" });
+    await chat.send("go", { locale: "en" });
+    expect(pending()).toBeNull();
+  });
+});
+
+describe("closing the window with a card open (declines it)", () => {
+  it("declinePending answers Decline: nothing runs and the turn finishes", async () => {
+    script({ tool: "create_task", args: ARGS }, { text: "Nothing was changed." });
+    const sending = chat.send("add", { locale: "en" });
+    await until(() => pending() !== null, "card");
+    chat.declinePending();
+    await sending;
+    expect(handlers.create_task.execute).not.toHaveBeenCalled();
+    expect(pending()).toBeNull();
+    expect(
+      toolMessages()
+        .map((m) => m.content)
+        .join(),
+    ).toMatch(/declined/i);
+    chat.declinePending(); // nothing open: harmless
+  });
+});
+
+describe("tools for an unknown role (T2)", () => {
+  it("registers read tools only when the role is null", async () => {
+    role = null;
+    script({ text: "ok" });
+    await chat.send("hi", { locale: "en" });
+    const tools = (
+      JSON.parse(provider.modelCalls[0].body).tools as { function: { name: string } }[]
+    ).map((t) => t.function.name);
+    expect(tools).toEqual(["website_get_garden_state", "website_list_care_rules"]);
   });
 });
 

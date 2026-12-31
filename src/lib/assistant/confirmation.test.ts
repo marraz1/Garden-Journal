@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   buildConfirmItems,
+  cutText,
+  previewField,
+  previewHidesDetail,
+  REVIEW_LIMITS,
+  tidy,
   confirmationDecision,
+  changesIn,
   isBatchChange,
   namesFromGardenState,
 } from "./confirmation";
@@ -46,18 +52,18 @@ describe("effects", () => {
 
 describe("confirmationDecision", () => {
   it("asks for a change when the switch is on, and does not mark it forced", () => {
-    expect(confirmationDecision([call("one")], ON, TOOLS)).toEqual({ ask: true, forced: false });
+    expect(confirmationDecision([call("one")], ON, TOOLS)).toEqual({ ask: true, forced: null });
   });
 
   it("runs a single change without asking when the switch is off", () => {
-    expect(confirmationDecision([call("one")], OFF, TOOLS)).toEqual({ ask: false, forced: false });
+    expect(confirmationDecision([call("one")], OFF, TOOLS)).toEqual({ ask: false, forced: null });
     expect(confirmationDecision([call("website_loose")], OFF, TOOLS).ask).toBe(false);
   });
 
   it("asks for several at once whatever the switch says", () => {
     const two = call("many", { tasks: [{ title: "a" }, { title: "b" }] });
-    expect(confirmationDecision([two], OFF, TOOLS)).toEqual({ ask: true, forced: true });
-    expect(confirmationDecision([two], ON, TOOLS)).toEqual({ ask: true, forced: false });
+    expect(confirmationDecision([two], OFF, TOOLS)).toEqual({ ask: true, forced: "batch" });
+    expect(confirmationDecision([two], ON, TOOLS)).toEqual({ ask: true, forced: null });
     expect(confirmationDecision([call("always")], OFF, TOOLS).ask).toBe(true);
     expect(confirmationDecision([call("one"), call("one")], OFF, TOOLS).ask).toBe(true);
   });
@@ -103,18 +109,6 @@ describe("buildConfirmItems", () => {
     expect(item.fields[0].values[0].text).toBe("<img src=x onerror=alert(1)> evil");
   });
 
-  it("cuts long text and long lists", () => {
-    const [item] = buildConfirmItems(
-      [call("many", { tasks: Array.from({ length: 100 }, (_, i) => ({ title: `t${i}` })) })],
-      names,
-      TOOLS,
-    );
-    expect(item.count).toBe(100);
-    expect(item.fields[0].values).toHaveLength(30);
-    const [long] = buildConfirmItems([call("one", { notes: "x".repeat(500) })], names, TOOLS);
-    expect(long.fields[0].values[0].text.length).toBe(200);
-  });
-
   it("drops empty values and an unknown tool keeps an empty name", () => {
     const [item] = buildConfirmItems([call("mystery", { a: null, b: "" })], names, TOOLS);
     expect(item.tool).toBe("");
@@ -136,5 +130,151 @@ describe("namesFromGardenState", () => {
     expect(names.get("plant:p1")).toBe("Obelis Antonovka");
     expect(names.get("task:t1")).toBe("Prune");
     expect(names.get("bed:o1")).toBeUndefined();
+  });
+});
+
+describe("later changes in one turn (D1)", () => {
+  it("forces a card from the second change on, with the switch off", () => {
+    expect(confirmationDecision([call("one")], OFF, TOOLS, 0)).toEqual({
+      ask: false,
+      forced: null,
+    });
+    expect(confirmationDecision([call("one")], OFF, TOOLS, 1)).toEqual({
+      ask: true,
+      forced: "repeat",
+    });
+    expect(confirmationDecision([call("one")], ON, TOOLS, 1)).toEqual({ ask: true, forced: null });
+    expect(confirmationDecision([call("reader")], OFF, TOOLS, 5).ask).toBe(false);
+  });
+
+  it("counts changes, not reads", () => {
+    expect(changesIn([call("one"), call("reader"), call("loose")], TOOLS)).toBe(2);
+  });
+});
+
+describe("nested values are shown in full (D2)", () => {
+  const names = new Map([["bed:b1", "Tomato bed"]]);
+  const fieldsOf = (args: Record<string, unknown>) =>
+    buildConfirmItems([call("one", args)], names, TOOLS)[0].fields;
+
+  it("renders objects, arrays, arrays of arrays and objects in an id field", () => {
+    const fields = fieldsOf({
+      recurrence: { every: "1d", until: { date: "2026-06-01" } },
+      tags: ["a", "b"],
+      grid: [[1, 2], [3]],
+      bedId: { evil: 1 },
+      bedIds: ["b1", "zz"],
+    });
+    const text = Object.fromEntries(fields.map((f) => [f.key, f.values.map((v) => v.text)]));
+    expect(text.recurrence).toEqual(["{every: 1d, until: {date: 2026-06-01}}"]);
+    expect(text.tags).toEqual(["a", "b"]);
+    expect(text.grid).toEqual(["[1, 2]", "[3]"]);
+    expect(text.bedId).toEqual(["{evil: 1}"]);
+    expect(fields.find((f) => f.key === "bedId")!.values[0].kind).toBe("text");
+    expect(text.bedIds).toEqual(["Tomato bed", "zz"]);
+  });
+
+  it("an id inside a nested object is named too", () => {
+    expect(fieldsOf({ target: { bedId: "b1" } })[0].values[0].text).toBe("{bedId: Tomato bed}");
+  });
+
+  it("a call too deep, too wide or too big cannot be reviewed", () => {
+    let deep: unknown = "x";
+    for (let i = 0; i < REVIEW_LIMITS.depth + 2; i++) deep = { n: deep };
+    expect(buildConfirmItems([call("one", { deep })], names, TOOLS)[0].reviewable).toBe(false);
+    const wide = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`k${i}`, "v"]));
+    expect(buildConfirmItems([call("one", wide)], names, TOOLS)[0].reviewable).toBe(false);
+    const big = { notes: "x".repeat(REVIEW_LIMITS.chars + 10) };
+    expect(buildConfirmItems([call("one", big)], names, TOOLS)[0].reviewable).toBe(false);
+    expect(buildConfirmItems([call("one", { notes: "fine" })], names, TOOLS)[0].reviewable).toBe(
+      true,
+    );
+  });
+});
+
+describe("nothing is cut without saying so (D3)", () => {
+  const names = new Map();
+  it("a 100-task list previews 5 lines and reports 95 more; the full list is kept", () => {
+    const tasks = Array.from({ length: 100 }, (_, i) => ({ title: `t${i}` }));
+    const [item] = buildConfirmItems([call("many", { tasks })], names, TOOLS);
+    const field = item.fields[0];
+    expect(field.values).toHaveLength(100);
+    const p = previewField(field);
+    expect(p.values).toHaveLength(5);
+    expect(p.more).toBe(95);
+    expect(previewHidesDetail([item])).toBe(true);
+  });
+
+  it("a long title that hides a trailing field in an object line is cut with an ellipsis and flagged", () => {
+    const task = { title: "x".repeat(300), dueDate: "2030-01-01" };
+    const [item] = buildConfirmItems([call("many", { tasks: [task] })], names, TOOLS);
+    expect(item.fields[0].values[0].text).toContain("dueDate: 2030-01-01"); // kept in full
+    const p = previewField(item.fields[0]);
+    expect(p.cut).toBe(true);
+    expect(p.values[0].text.endsWith("…")).toBe(true);
+    expect(p.values[0].text).not.toContain("dueDate");
+    expect(previewHidesDetail([item])).toBe(true);
+  });
+
+  it("short, few values hide nothing", () => {
+    const [item] = buildConfirmItems(
+      [call("one", { title: "Water", tags: ["a", "b"] })],
+      names,
+      TOOLS,
+    );
+    expect(previewHidesDetail([item])).toBe(false);
+  });
+
+  it("cutText counts code points and never leaves half a character", () => {
+    const text = "😀".repeat(10);
+    const c = cutText(text, 4);
+    expect(c.cut).toBe(true);
+    expect(c.text).toBe("😀😀😀…");
+    expect(cutText("abc", 3)).toEqual({ text: "abc", cut: false });
+  });
+});
+
+describe("tidy (D4)", () => {
+  it("removes invisible format characters and separators, and lone surrogates", () => {
+    const hostile =
+      "a\u061Cb\u2028c\u2029d\uFEFFe\u00ADf\u200Bg\u202Eh\u2066i\u{E0041}j\uD800k\u0000l\n m";
+    expect(tidy(hostile)).toBe("ab c defghijk l m");
+    expect(tidy("  spaced   out  ")).toBe("spaced out");
+  });
+
+  it("is safe on text that is only invisible", () => {
+    expect(tidy("\u200B\u202E\uFEFF")).toBe("");
+  });
+});
+
+describe("id keys (D5)", () => {
+  const names = new Map([
+    ["bed:b1", "Tomato bed"],
+    ["task:t1", "Prune"],
+    ["plant:p1", "Apple"],
+    ["object:o1", "Shed"],
+  ]);
+  it("names ids under any key that ends in the record's name and Id or Ids, in any case", () => {
+    const [item] = buildConfirmItems(
+      [
+        call("one", {
+          targetBedId: "b1",
+          parentTaskId: "t1",
+          plantIds: ["p1"],
+          OBJECTID: "o1",
+          bedids: ["b1", "nope"],
+          bed: "b1",
+        }),
+      ],
+      names,
+      TOOLS,
+    );
+    const by = Object.fromEntries(item.fields.map((f) => [f.key, f.values.map((v) => v.text)]));
+    expect(by.targetBedId).toEqual(["Tomato bed"]);
+    expect(by.parentTaskId).toEqual(["Prune"]);
+    expect(by.plantIds).toEqual(["Apple"]);
+    expect(by.OBJECTID).toEqual(["Shed"]);
+    expect(by.bedids).toEqual(["Tomato bed", "nope"]);
+    expect(by.bed).toEqual(["b1"]); // not an id key: shown as typed
   });
 });

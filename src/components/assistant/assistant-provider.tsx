@@ -128,7 +128,10 @@ export function AssistantProvider({
   const [draft, setDraft] = useState("");
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
+  const chatRef = useRef<ConversationController | null>(null);
   const setOpen = useCallback((next: boolean) => {
+    // A change waiting behind a closed window would sit unseen; closing declines it.
+    if (!next) chatRef.current?.declinePending();
     if (next) {
       setHasOpened(true);
       const active = document.activeElement;
@@ -140,7 +143,6 @@ export function AssistantProvider({
     restoreFocus([buttonRef.current, openerRef.current]);
   }, []);
   const [planEditing, setPlanEditing] = useState(false);
-  const chatRef = useRef<ConversationController | null>(null);
   const gardenIdRef = useRef<string | null>(gardenId);
   const getChat = useCallback((create: () => ConversationController) => {
     chatRef.current ??= create();

@@ -125,6 +125,16 @@ function type(text: string) {
 const script = (...replies: ScriptedReply[]) => (provider.script = replies);
 const card = () => q<HTMLElement>("assistant-confirmation");
 
+async function askWith(args: Record<string, unknown>) {
+  script({ tool: "create_task", args }, { text: "Nothing was changed." });
+  render();
+  act(() => q("assistant-button")!.click());
+  await until(() => !!q("assistant-window") && !!input(), "window");
+  type("add a task");
+  act(() => q<HTMLButtonElement>("assistant-send")!.click());
+  await until(() => card() !== null, "card");
+}
+
 async function askToCreate(locale: "en" | "lt" = "en") {
   script(
     {
@@ -164,6 +174,8 @@ beforeEach(() => {
     inputSchema: {
       type: "object",
       properties: {
+        notes: { type: "string" },
+        tags: { type: "array", items: { type: "string" } },
         title: { type: "string" },
         bedId: { type: "string" },
         dueDate: { type: "string" },
@@ -295,5 +307,42 @@ describe("the confirmation card", () => {
     );
     expect(create.execute).toHaveBeenCalledTimes(1);
     expect(card()).toBeNull();
+  });
+
+  it("closing the window with the card open declines it", async () => {
+    await askToCreate();
+    act(() => q<HTMLButtonElement>("assistant-window-close")!.click());
+    // The model is told the user declined, so the turn does not wait behind a closed window.
+    await until(() => provider.modelCalls.length === 2, "second model call");
+    expect(create.execute).not.toHaveBeenCalled();
+    expect(provider.modelCalls[1].body).toMatch(/declined/i);
+  });
+
+  it("when the preview hides something, Confirm waits until everything is shown", async () => {
+    const tags = Array.from({ length: 8 }, (_, i) => `tag${i}`);
+    await askWith({ title: "Water", notes: "n".repeat(300) + " END-MARK", tags });
+    const confirm = q<HTMLButtonElement>("assistant-confirm")!;
+    expect(confirm.disabled).toBe(true);
+    expect(card()!.textContent).toContain("+3 more");
+    expect(card()!.textContent).not.toContain("END-MARK");
+    const expand = q<HTMLButtonElement>("assistant-confirm-expand")!;
+    expect(expand.getAttribute("aria-expanded")).toBe("false");
+    act(() => expand.click());
+    expect(expand.getAttribute("aria-expanded")).toBe("true");
+    expect(card()!.textContent).toContain("END-MARK");
+    expect(card()!.textContent).toContain("tag7");
+    expect(confirm.disabled).toBe(false);
+    act(() => confirm.click());
+    await until(() => create.execute.mock.calls.length === 1, "ran");
+  });
+
+  it("a call too large to review can only be declined", async () => {
+    await askWith({ notes: "x".repeat(30000) });
+    expect(q<HTMLButtonElement>("assistant-confirm")!.disabled).toBe(true);
+    expect(card()!.textContent).toContain("too large");
+    expect(q("assistant-confirm-expand")).toBeNull();
+    act(() => q<HTMLButtonElement>("assistant-decline")!.click());
+    await settle(60);
+    expect(create.execute).not.toHaveBeenCalled();
   });
 });

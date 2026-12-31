@@ -204,7 +204,13 @@
         "quantity": "Quantity",
         "plantedDate": "Planted",
         "tasks": "Tasks"
-      }
+      },
+      "more": "+{count} more",
+      "hidden": "Some details are hidden. Show all of them before you confirm.",
+      "showAll": "Show all details",
+      "showLess": "Show fewer details",
+      "tooLarge": "This change is too large to check here, so it cannot be confirmed. Decline it and ask for a smaller change.",
+      "repeatNote": "This is another change in the same request, so the assistant always asks first."
     }
   },
   "agentDemo": {

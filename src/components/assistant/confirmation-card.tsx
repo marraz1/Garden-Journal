@@ -1,9 +1,15 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { ShieldQuestion } from "lucide-react";
-import type { ConfirmItem, ConfirmValue, PendingConfirmation } from "@/lib/assistant/confirmation";
+import {
+  previewField,
+  type ConfirmField,
+  type ConfirmItem,
+  type ConfirmValue,
+  type PendingConfirmation,
+} from "@/lib/assistant/confirmation";
 import { ASSISTANT_WINDOW_ATTR } from "@/lib/assistant-button";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +34,33 @@ function Value({ value }: { value: ConfirmValue }) {
   }
   if (value.kind === "unknown") return <>{t("confirm.notFound", { id: value.text })}</>;
   return <>{value.text}</>;
+}
+
+/** One field: the first values and a "+N more" line, or everything once expanded. */
+function FieldRows({ field, expanded }: { field: ConfirmField; expanded: boolean }) {
+  const t = useTranslations("assistant");
+  const preview = previewField(field);
+  const values = expanded ? field.values : preview.values;
+  return (
+    <div className="flex min-w-0 flex-col">
+      <dt className="text-base text-muted-foreground">{fieldLabel(t, field.key)}</dt>
+      {values.map((value, j) => (
+        <dd
+          key={j}
+          data-kind={value.kind}
+          className={cn(
+            "min-w-0 [overflow-wrap:anywhere]",
+            value.kind === "unknown" && "text-destructive",
+          )}
+        >
+          <Value value={value} />
+        </dd>
+      ))}
+      {!expanded && preview.more > 0 && (
+        <dd className="text-base font-medium">{t("confirm.more", { count: preview.more })}</dd>
+      )}
+    </div>
+  );
 }
 
 function fieldLabel(t: T, key: string): string {
@@ -60,6 +93,7 @@ export function ConfirmationCard({
   const t = useTranslations("assistant");
   const headingId = useId();
   const hintId = useId();
+  const moreId = useId();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -70,6 +104,8 @@ export function ConfirmationCard({
     if (!active || active === document.body || inWindow) card.focus();
   }, [pending.id]);
 
+  const [expanded, setExpanded] = useState(false);
+  const blocked = !pending.reviewable || (pending.needsExpand && !expanded);
   const total = pending.items.reduce((n, i) => n + Math.max(1, i.count), 0);
 
   return (
@@ -97,28 +133,38 @@ export function ConfirmationCard({
             className="flex flex-col gap-1.5 rounded-xl bg-muted px-3 py-2 text-base"
           >
             {item.fields.map((field) => (
-              <div key={field.key} className="flex min-w-0 flex-col">
-                <dt className="text-base text-muted-foreground">{fieldLabel(t, field.key)}</dt>
-                {field.values.map((value, j) => (
-                  <dd
-                    key={j}
-                    data-kind={value.kind}
-                    className={cn(
-                      "min-w-0 [overflow-wrap:anywhere]",
-                      value.kind === "unknown" && "text-destructive",
-                    )}
-                  >
-                    <Value value={value} />
-                  </dd>
-                ))}
-              </div>
+              <FieldRows key={field.key} field={field} expanded={expanded} />
             ))}
           </dl>
         </section>
       ))}
 
       {pending.forced && (
-        <p className="text-base text-muted-foreground">{t("confirm.forcedNote")}</p>
+        <p className="text-base text-muted-foreground">
+          {t(pending.forced === "repeat" ? "confirm.repeatNote" : "confirm.forcedNote")}
+        </p>
+      )}
+      {!pending.reviewable ? (
+        <p role="alert" className="text-base font-medium text-destructive">
+          {t("confirm.tooLarge")}
+        </p>
+      ) : (
+        pending.needsExpand && (
+          <>
+            <p id={moreId} className="text-base font-medium">
+              {t("confirm.hidden")}
+            </p>
+            <button
+              type="button"
+              data-testid="assistant-confirm-expand"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((v) => !v)}
+              className={cn(BUTTON, "flex-none border border-border bg-background hover:bg-muted")}
+            >
+              {expanded ? t("confirm.showLess") : t("confirm.showAll")}
+            </button>
+          </>
+        )
       )}
       <p id={hintId} className="text-base text-muted-foreground">
         {t("confirm.hint")}
@@ -128,8 +174,13 @@ export function ConfirmationCard({
         <button
           type="button"
           data-testid="assistant-confirm"
+          disabled={blocked}
+          aria-describedby={blocked && pending.reviewable ? moreId : undefined}
           onClick={() => onAnswer(pending.id, true)}
-          className={cn(BUTTON, "bg-primary text-primary-foreground hover:bg-primary/90")}
+          className={cn(
+            BUTTON,
+            "bg-primary text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50",
+          )}
         >
           {t("confirm.confirm")}
         </button>

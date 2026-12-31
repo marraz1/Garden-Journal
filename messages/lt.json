@@ -204,7 +204,13 @@
         "quantity": "Kiekis",
         "plantedDate": "Pasodinta",
         "tasks": "Darbai"
-      }
+      },
+      "more": "+{count} daugiau",
+      "hidden": "Dalis informacijos paslėpta. Prieš patvirtindami parodykite viską.",
+      "showAll": "Rodyti visą informaciją",
+      "showLess": "Rodyti mažiau",
+      "tooLarge": "Šis pakeitimas per didelis, kad jį galima būtų patikrinti čia, todėl jo patvirtinti negalima. Atsisakykite ir paprašykite mažesnio pakeitimo.",
+      "repeatNote": "Tai dar vienas pakeitimas tame pačiame prašyme, todėl padėjėjas visada paklausia."
     }
   },
   "agentDemo": {
