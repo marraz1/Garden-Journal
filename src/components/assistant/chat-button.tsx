@@ -69,7 +69,7 @@ export function ChatButton({ hasActiveGarden }: { hasActiveGarden: boolean }) {
             <span
               aria-hidden
               data-testid="assistant-badge"
-              className="absolute -top-0.5 -right-0.5 flex h-[22px] min-w-[22px] items-center justify-center rounded-full border-2 border-background bg-destructive px-1.5 text-xs font-semibold text-white dark:text-background"
+              className="absolute -top-0.5 -right-0.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-background bg-destructive px-1 text-base leading-none font-semibold text-white dark:text-background"
             >
               {badge > 9 ? "9+" : badge}
             </span>
