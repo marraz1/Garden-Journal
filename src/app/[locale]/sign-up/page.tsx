@@ -6,6 +6,7 @@ import { SignUpForm } from "@/components/auth/sign-up-form";
 import { AgentDemoLink } from "@/components/agent-demo-link";
 import { Link } from "@/i18n/navigation";
 import { localizedPath } from "@/i18n/paths";
+import { safeCallbackPath } from "@/lib/safe-callback";
 
 export default async function SignUpPage({
   params,
@@ -21,7 +22,7 @@ export default async function SignUpPage({
   if (session?.user) redirect(localizedPath(locale, "/"));
 
   const { callbackUrl } = await searchParams;
-  const target = callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/";
+  const target = safeCallbackPath(callbackUrl);
   const t = await getTranslations("auth");
 
   return (

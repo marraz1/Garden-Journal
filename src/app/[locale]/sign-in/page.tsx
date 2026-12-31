@@ -8,6 +8,7 @@ import { SignInForm } from "@/components/auth/sign-in-form";
 import { AgentDemoLink } from "@/components/agent-demo-link";
 import { Link } from "@/i18n/navigation";
 import { localizedPath } from "@/i18n/paths";
+import { safeCallbackPath } from "@/lib/safe-callback";
 
 export default async function SignInPage({
   params,
@@ -23,8 +24,7 @@ export default async function SignInPage({
   if (session?.user) redirect(localizedPath(locale, "/"));
 
   const { callbackUrl } = await searchParams;
-  // Only accept a relative path — an absolute URL here would be an open redirect.
-  const target = callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/";
+  const target = safeCallbackPath(callbackUrl);
   const t = await getTranslations("auth");
 
   return (

@@ -7,6 +7,7 @@ import { signUpWithPassword } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { safeCallbackPath } from "@/lib/safe-callback";
 import { PasswordField } from "./password-field";
 import { FormError } from "./form-error";
 import { PASSWORD_MIN_LENGTH } from "@/lib/passwords";
@@ -36,7 +37,7 @@ export function SignUpForm({ callbackUrl }: { callbackUrl: string }) {
         setFieldErrors(result.fieldErrors ?? {});
         return;
       }
-      router.replace(callbackUrl);
+      router.replace(safeCallbackPath(callbackUrl));
       router.refresh();
     });
   }
