@@ -646,6 +646,71 @@ describe("errors the user can act on (AI-12)", () => {
     expect(last()).toMatchObject({ kind: "text", text: "I could not save it." });
   });
 
+  it("caps per tool: changing the arguments each time does not reset the count", async () => {
+    handlers.list_care_rules.execute.mockResolvedValue({ ok: false, error: "generic" });
+    script(
+      { tool: "list_care_rules", args: { species: "a" } },
+      { tool: "list_care_rules", args: { species: "b" } },
+      { tool: "list_care_rules", args: { species: "c" } },
+      { tool: "list_care_rules", args: { species: "d" } },
+      { text: "Stopped." },
+    );
+    await chat.send("care", { locale: "en" });
+    expect(handlers.list_care_rules.execute).toHaveBeenCalledTimes(3);
+    expect(last()).toMatchObject({
+      steps: [
+        { error: "generic" },
+        { error: "generic" },
+        { error: "generic" },
+        { error: "retryLimit" },
+      ],
+    });
+  });
+
+  it("has an errors.retryLimit text in both languages that does not say try again", async () => {
+    const [lt, en] = await Promise.all([
+      import("../../../messages/lt.json"),
+      import("../../../messages/en.json"),
+    ]);
+    expect(en.errors.retryLimit).toMatch(/stopped repeating/);
+    expect(en.errors.retryLimit).not.toMatch(/try again/i);
+    expect(lt.errors.retryLimit).toBeTruthy();
+  });
+
+  it("clears the 'kept' promise on an older error once that question is abandoned", async () => {
+    script({ status: 401 }, { text: "ok" });
+    await chat.send("first", { locale: "en" });
+    expect(messages().at(-1)).toMatchObject({ kept: true });
+    await chat.send("second", { locale: "en" });
+    expect(messages().some((m) => m.role === "assistant" && m.kind === "error" && m.kept)).toBe(
+      false,
+    );
+    setup = { ...SETUP, key: "test-not-a-key-2" };
+    expect(chat.resumeAfterKeyFix({ locale: "en" })).toBe(false);
+  });
+
+  it("keeps the question when the runtime does not load and sends it on retry", async () => {
+    let fail = true;
+    chat = controllerWith({
+      loadRuntime: async () => {
+        if (fail) throw new TypeError("Failed to fetch");
+        return loadRuntimeFromDisk();
+      },
+    });
+    await chat.send("Which tasks are overdue?", { locale: "en" });
+    expect(last()).toMatchObject({ error: "runtimeLoad", kept: true });
+    // A key change does not resend a runtime failure.
+    setup = { ...SETUP, key: "test-not-a-key-2" };
+    expect(chat.resumeAfterKeyFix({ locale: "en" })).toBe(false);
+    fail = false;
+    script({ text: "Two." });
+    expect(chat.retryKept({ locale: "en" })).toBe(true);
+    await until(() => !chat.getSnapshot().busy, "retry");
+    expect(messages().filter((m) => m.role === "user")).toHaveLength(1);
+    expect(last()).toMatchObject({ kind: "text", text: "Two." });
+    expect(chat.retryKept({ locale: "en" })).toBe(false);
+  });
+
   it("counts retries per turn: a new question may try the action again", async () => {
     handlers.create_task.execute.mockResolvedValue({ ok: false, error: "generic" });
     script({ tool: "create_task" }, { text: "no" });

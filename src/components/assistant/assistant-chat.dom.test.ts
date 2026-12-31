@@ -370,6 +370,17 @@ describe("errors (AI-12)", () => {
     }
   });
 
+  it("header asks to check the key after a rejected key", async () => {
+    script({ status: 401 });
+    render();
+    await openWindow();
+    type("hi");
+    act(() => sendButton()!.click());
+    await until(() => !!q("error-open-settings"), "error card");
+    expect(win()!.textContent).toContain(en.assistant.windowCheckKey);
+    expect(win()!.textContent).not.toContain("Connected to");
+  });
+
   it("shows the errors.* text under a step whose server action refused", async () => {
     gardenState.execute = vi.fn(async () => ({ ok: false as const, error: "notFound" }));
     script({ tool: "get_garden_state" }, { text: "I could not read it." });

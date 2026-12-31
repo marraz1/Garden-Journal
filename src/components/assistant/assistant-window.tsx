@@ -94,6 +94,11 @@ export default function AssistantWindow() {
   const locale = useLocale() as Locale;
   const { snapshot, controller } = useChat();
   const { busy } = snapshot;
+  const lastMessage = snapshot.messages.at(-1);
+  const keyNeedsCheck =
+    lastMessage?.role === "assistant" &&
+    lastMessage.kind === "error" &&
+    lastMessage.error === "keyRejected";
 
   // AI-12: a question that failed on a rejected key is sent again once the saved setup changes.
   useEffect(() => {
@@ -231,9 +236,11 @@ export default function AssistantWindow() {
               <span className="leading-5 [overflow-wrap:anywhere]">
                 {busy
                   ? t("working")
-                  : setup
-                    ? t("windowConnected", { provider: setup.providerName })
-                    : t("windowNotConnected")}
+                  : setup && keyNeedsCheck
+                    ? t("windowCheckKey")
+                    : setup
+                      ? t("windowConnected", { provider: setup.providerName })
+                      : t("windowNotConnected")}
               </span>
             </div>
             <button
@@ -305,6 +312,7 @@ export default function AssistantWindow() {
               <ConversationLog
                 snapshot={snapshot}
                 onOpenSettings={() => setView("settings")}
+                onRetry={() => controller.retryKept({ locale })}
                 onAnswer={(id, accepted) => {
                   controller.answer(id, accepted);
                   // The card unmounts with the focused button; hand focus back to the message box.

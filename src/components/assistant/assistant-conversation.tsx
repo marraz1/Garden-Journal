@@ -114,16 +114,32 @@ function ErrorText({
   kind,
   kept,
   onOpenSettings,
+  onRetry,
 }: {
   kind: ChatErrorKind;
   kept?: boolean;
   onOpenSettings?: () => void;
+  onRetry?: () => void;
 }) {
   const t = useTranslations("assistant");
   return (
     <>
       <MessageText text={t(`chatError.${kind}`)} />
-      {kept && <p data-testid="error-kept">{t("chatError.kept")}</p>}
+      {kept && (
+        <p data-testid="error-kept">
+          {kind === "runtimeLoad" ? t("chatError.keptRetry") : t("chatError.kept")}
+        </p>
+      )}
+      {kept && kind === "runtimeLoad" && onRetry && (
+        <button
+          type="button"
+          data-testid="error-retry"
+          onClick={onRetry}
+          className="inline-flex min-h-11 items-center self-start rounded-[14px] bg-primary px-4 text-base font-medium text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          {t("retry")}
+        </button>
+      )}
       {onOpenSettings && offersSettings(kind) && (
         <button
           type="button"
@@ -145,9 +161,11 @@ const BUBBLE_ASSISTANT =
 function AssistantMessage({
   message,
   onOpenSettings,
+  onRetry,
 }: {
   message: Exclude<ChatMessage, { role: "user" }>;
   onOpenSettings?: () => void;
+  onRetry?: () => void;
 }) {
   const t = useTranslations("assistant");
   return (
@@ -161,7 +179,12 @@ function AssistantMessage({
       {message.kind === "text" && <MessageText text={message.text} format="reply" />}
       {message.kind === "stopped" && <MessageText text={t("stopped")} />}
       {message.kind === "error" && (
-        <ErrorText kind={message.error} kept={message.kept} onOpenSettings={onOpenSettings} />
+        <ErrorText
+          kind={message.error}
+          kept={message.kept}
+          onOpenSettings={onOpenSettings}
+          onRetry={onRetry}
+        />
       )}
     </div>
   );
@@ -173,8 +196,11 @@ export function ConversationLog({
   onAnswer,
   welcome,
   onOpenSettings,
+  onRetry,
 }: {
   snapshot: ChatSnapshot;
+  /** "Try again" on a runtime-load error: sends the kept question again (AI-12). */
+  onRetry?: () => void;
   /** The settings button on an error that a key, model or provider change can fix (AI-12). */
   onOpenSettings?: () => void;
   /** Confirm or Decline pressed on the confirmation card (AI-14). */
@@ -210,7 +236,12 @@ export function ConversationLog({
             <MessageText text={m.text} />
           </div>
         ) : (
-          <AssistantMessage key={m.id} message={m} onOpenSettings={onOpenSettings} />
+          <AssistantMessage
+            key={m.id}
+            message={m}
+            onOpenSettings={onOpenSettings}
+            onRetry={onRetry}
+          />
         ),
       )}
       {busy && (

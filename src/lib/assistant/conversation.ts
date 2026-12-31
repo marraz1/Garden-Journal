@@ -176,7 +176,7 @@ interface Session {
 
 interface Run {
   id: number;
-  /** Failed server-action attempts this turn, by tool and arguments (AI-12 retry limit). */
+  /** Failed server-action attempts this turn, by tool (a changed argument does not reset it) (AI-12 retry limit). */
   failures: Map<string, number>;
   /** Changes this user turn has already asked about (or run). From the second on, the card is forced. */
   changes: number;
@@ -214,7 +214,7 @@ export class ConversationController {
   /** Finished turns handed to the next engine after a stop or a change of setup. */
   private carriedHistory: unknown[] = [];
   /** The question whose turn ended with a rejected key, and the setup that was rejected. */
-  private failedQuestion: { text: string; setup: string } | null = null;
+  private failedQuestion: { text: string; setup: string; kind: ChatErrorKind } | null = null;
   private readonly deps: ConversationDeps;
 
   constructor(deps: Partial<ConversationDeps> & Pick<ConversationDeps, "getGardenId">) {
@@ -259,7 +259,7 @@ export class ConversationController {
   async send(text: string, options: { locale: Locale }): Promise<boolean> {
     const message = text.trim();
     if (message === "" || this.run) return false;
-    this.failedQuestion = null;
+    this.dropKept();
     return this.runTurn(message, options.locale, true);
   }
 
@@ -271,14 +271,40 @@ export class ConversationController {
   resumeAfterKeyFix(options: { locale: Locale }): boolean {
     const failed = this.failedQuestion;
     const setup = this.deps.getSetup();
-    if (!failed || this.run || !setup || setupSignature(setup) === failed.setup) return false;
+    if (!failed || failed.kind !== "keyRejected" || this.run) return false;
+    if (!setup || setupSignature(setup) === failed.setup) return false;
+    return this.resend(failed.text, options.locale);
+  }
+
+  /** "Try again" after the runtime failed to load: sends the kept question again. */
+  retryKept(options: { locale: Locale }): boolean {
+    const failed = this.failedQuestion;
+    if (!failed || failed.kind !== "runtimeLoad" || this.run) return false;
+    return this.resend(failed.text, options.locale);
+  }
+
+  private resend(text: string, locale: Locale): boolean {
     this.failedQuestion = null;
     const last = this.snapshot.messages.at(-1);
     if (last?.role === "assistant" && last.kind === "error" && last.kept) {
       this.update({ messages: this.snapshot.messages.slice(0, -1) });
     }
-    void this.runTurn(failed.text, options.locale, false);
+    void this.runTurn(text, locale, false);
     return true;
+  }
+
+  /** The kept question is abandoned: no older error line may promise to send it. */
+  private dropKept() {
+    this.failedQuestion = null;
+    if (
+      this.snapshot.messages.some((m) => m.role === "assistant" && m.kind === "error" && m.kept)
+    ) {
+      this.update({
+        messages: this.snapshot.messages.map((m) =>
+          m.role === "assistant" && m.kind === "error" && m.kept ? { ...m, kept: undefined } : m,
+        ),
+      });
+    }
   }
 
   private async runTurn(message: string, locale: Locale, showQuestion: boolean): Promise<boolean> {
@@ -322,10 +348,12 @@ export class ConversationController {
 
   private fail(run: Run, error: ChatErrorKind, question?: string): boolean {
     if (this.run === run) {
-      // A rejected key keeps the question: it is sent again once the setup changes.
-      const kept = error === "keyRejected" && question !== undefined;
+      // A rejected key keeps the question (sent again once the setup changes); so does a runtime
+      // that did not load (sent again on "Try again").
+      const kept = (error === "keyRejected" || error === "runtimeLoad") && question !== undefined;
       const setup = this.deps.getSetup();
-      this.failedQuestion = kept && setup ? { text: question, setup: setupSignature(setup) } : null;
+      this.failedQuestion =
+        kept && setup ? { text: question, setup: setupSignature(setup), kind: error } : null;
       this.finish(run, {
         id: this.nextId("a"),
         role: "assistant",
@@ -485,9 +513,9 @@ export class ConversationController {
           // A failed action is repeated at most MAX_ACTION_RETRIES times per turn (R3.5): past that
           // the server action is not called and the model is told to stop and report it.
           const run = this.run?.session === session ? this.run : null;
-          const attempt = `${tool.name}:${JSON.stringify(args)}`;
+          const attempt = tool.name;
           if (run && (run.failures.get(attempt) ?? 0) > MAX_ACTION_RETRIES) {
-            this.markToolOutcome(session, tool.name, false, "generic");
+            this.markToolOutcome(session, tool.name, false, "retryLimit");
             return retryLimitResult();
           }
           let outcome;

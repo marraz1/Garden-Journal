@@ -199,7 +199,8 @@
       "noTools": "This model cannot use tools, so the assistant cannot work with it. Choose a model that supports tools in the settings.",
       "runtimeLoad": "The assistant could not be loaded. Check your connection and try again.",
       "openSettings": "Open settings",
-      "appStillWorks": "The garden and tasks work without the assistant."
+      "appStillWorks": "The garden and tasks work without the assistant.",
+      "keptRetry": "Your question is kept. Press Try again to send it."
     },
     "dock": "Dock the assistant at the side",
     "undock": "Return to the small window",
@@ -240,7 +241,8 @@
       "showLess": "Show fewer details",
       "tooLarge": "This change is too large to check here, so it cannot be confirmed. Decline it and ask for a smaller change.",
       "repeatNote": "This is another change in the same request, so the assistant always asks first."
-    }
+    },
+    "windowCheckKey": "Need to check the key"
   },
   "agentDemo": {
     "link": "Try the AI demo"
@@ -881,7 +883,8 @@
     "importTooManyTasks": "The plan has too many tasks to import at once (the limit is 100).",
     "importChecksum": "The file was changed after it was exported, so it was not imported. Export it again from the demo.",
     "importEmpty": "The plan file has no tasks to import.",
-    "viewOnly": "You can only view this garden"
+    "viewOnly": "You can only view this garden",
+    "retryLimit": "The assistant stopped repeating this action because it kept failing."
   },
   "objectEdit": {
     "title": "Edit object",

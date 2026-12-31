@@ -199,7 +199,8 @@
       "noTools": "Šis modelis nenaudoja įrankių, todėl padėjėjas su juo neveikia. Nustatymuose pasirinkite modelį, kuris palaiko įrankius.",
       "runtimeLoad": "Nepavyko įkelti padėjėjo. Patikrinkite ryšį ir bandykite dar kartą.",
       "openSettings": "Atidaryti nustatymus",
-      "appStillWorks": "Sodas ir darbai veikia ir be padėjėjo."
+      "appStillWorks": "Sodas ir darbai veikia ir be padėjėjo.",
+      "keptRetry": "Jūsų klausimas liko. Paspauskite „Bandyti dar kartą“, kad jį išsiųstume."
     },
     "dock": "Prisegti asistentą prie šono",
     "undock": "Grąžinti į mažą langą",
@@ -240,7 +241,8 @@
       "showLess": "Rodyti mažiau",
       "tooLarge": "Šis pakeitimas per didelis, kad jį galima būtų patikrinti čia, todėl jo patvirtinti negalima. Atsisakykite ir paprašykite mažesnio pakeitimo.",
       "repeatNote": "Tai dar vienas pakeitimas tame pačiame prašyme, todėl padėjėjas visada paklausia."
-    }
+    },
+    "windowCheckKey": "Reikia patikrinti raktą"
   },
   "agentDemo": {
     "link": "Išbandykite DI demo"
@@ -881,7 +883,8 @@
     "importTooManyTasks": "Plane per daug užduočių, kad jas būtų galima importuoti vienu metu (riba – 100).",
     "importChecksum": "Failas buvo pakeistas po eksporto, todėl neimportuotas. Eksportuokite jį iš demonstracinės versijos dar kartą.",
     "importEmpty": "Plano faile nėra užduočių, kurias būtų galima importuoti.",
-    "viewOnly": "Šį sodą galite tik peržiūrėti"
+    "viewOnly": "Šį sodą galite tik peržiūrėti",
+    "retryLimit": "Padėjėjas nustojo kartoti šį veiksmą, nes jis nuolat nepavyko."
   },
   "objectEdit": {
     "title": "Redaguoti objektą",
