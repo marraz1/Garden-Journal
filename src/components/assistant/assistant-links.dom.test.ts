@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/* eslint-disable react/no-children-prop */
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
@@ -51,7 +52,9 @@ function click(el: Element, init: MouseEventInit = {}) {
   const swallow = (e: Event) => e.preventDefault();
   document.addEventListener("click", swallow);
   act(() => {
-    el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, ...init }));
+    el.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, ...init }),
+    );
   });
   document.removeEventListener("click", swallow);
 }

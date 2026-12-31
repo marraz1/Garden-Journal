@@ -160,8 +160,9 @@ describe("addPlantFromAssistant (AI-17)", () => {
     ]) {
       expect((await addPlantFromAssistant("g1", bad)).ok, JSON.stringify(bad)).toBe(false);
     }
-    expect(await addPlantFromAssistant("g1", { bedId: "b1", name: "X", plantedDate: "2026-02-30" }))
-      .toMatchObject({ ok: false, error: "invalidDate" });
+    expect(
+      await addPlantFromAssistant("g1", { bedId: "b1", name: "X", plantedDate: "2026-02-30" }),
+    ).toMatchObject({ ok: false, error: "invalidDate" });
     expect(h.created).toEqual([]);
   });
 

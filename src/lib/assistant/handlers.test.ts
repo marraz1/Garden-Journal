@@ -112,7 +112,11 @@ describe("assistant tool handlers", () => {
 
   it("add_plant is a confirmed write tool with a handler, card labels and step sentences in both catalogs", () => {
     const tool = ASSISTANT_TOOLS.find((t) => t.name === "add_plant");
-    expect(tool).toMatchObject({ implemented: true, action: "editContent", effect: "irreversible" });
+    expect(tool).toMatchObject({
+      implemented: true,
+      action: "editContent",
+      effect: "irreversible",
+    });
     // One plant, no list argument: the switch decides, so no batchArg.
     expect(tool?.batchArg).toBeUndefined();
     const props = Object.keys(
@@ -153,7 +157,10 @@ describe("assistant tool handlers", () => {
   it("add_plant passes a refusal through as a result", async () => {
     h.addPlant.mockResolvedValue({ ok: false, error: "notFound" });
     expect(
-      await ASSISTANT_HANDLERS.add_plant.execute({ bedId: "x", name: "Obelis" }, { gardenId: "g1" }),
+      await ASSISTANT_HANDLERS.add_plant.execute(
+        { bedId: "x", name: "Obelis" },
+        { gardenId: "g1" },
+      ),
     ).toEqual({ ok: false, error: "notFound" });
   });
 

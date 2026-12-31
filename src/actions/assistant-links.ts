@@ -66,7 +66,11 @@ export async function openPageForAssistant(
           .limit(1);
         if (!row) return fail("notFound");
         // The task list is the page that shows a task; there is no page per task.
-        return ok<AssistantLink>({ target: "task", path: localizedPath(lang, "/tasks"), title: row.title });
+        return ok<AssistantLink>({
+          target: "task",
+          path: localizedPath(lang, "/tasks"),
+          title: row.title,
+        });
       }
       case "object": {
         if (!id) return fail("notFound");
@@ -94,11 +98,19 @@ export async function openPageForAssistant(
         const path = row.objectId
           ? `/objects/${encodeURIComponent(row.objectId)}`
           : `/beds/${encodeURIComponent(id)}`;
-        return ok<AssistantLink>({ target: "bed", path: localizedPath(lang, path), title: row.name });
+        return ok<AssistantLink>({
+          target: "bed",
+          path: localizedPath(lang, path),
+          title: row.name,
+        });
       }
       case "plan": {
         if (args.addKind === undefined || args.addKind === null) {
-          return ok<AssistantLink>({ target: "plan", path: localizedPath(lang, "/plan"), title: null });
+          return ok<AssistantLink>({
+            target: "plan",
+            path: localizedPath(lang, "/plan"),
+            title: null,
+          });
         }
         // Marking changes the garden, so it is for editors; a viewer would get a link that does nothing.
         if (!can(role, "editContent")) return fail("forbidden");

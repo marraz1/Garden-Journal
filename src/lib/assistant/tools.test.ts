@@ -25,13 +25,7 @@ describe("assistant tool registry", () => {
       implementedTools()
         .map((t) => t.name)
         .sort(),
-    ).toEqual([
-      "add_plant",
-      "get_garden_state",
-      "list_care_rules",
-      "open_page",
-      "reschedule_task",
-    ]);
+    ).toEqual(["add_plant", "get_garden_state", "list_care_rules", "open_page", "reschedule_task"]);
   });
 
   it("every tool names the story that builds it and has a description", () => {
