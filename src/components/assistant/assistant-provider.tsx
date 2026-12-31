@@ -11,9 +11,10 @@ import {
   useSyncExternalStore,
   type RefObject,
 } from "react";
+import { useRouter } from "next/navigation";
 import type { MemberRole } from "@/db/schema";
 import { restoreFocus } from "@/lib/assistant-focus";
-import type { ConversationController } from "@/lib/assistant/conversation";
+import type { ConversationController, ConversationDeps } from "@/lib/assistant/conversation";
 import {
   conversationWasCleared,
   noticeForChange,
@@ -100,10 +101,12 @@ export interface AssistantState {
    * moving between pages, and AI-22 docking can reuse it. Returns the existing one, else makes
    * it with `create`.
    */
-  getChat: (create: () => ConversationController) => ConversationController;
+  getChat: (create: (deps: ChatDeps) => ConversationController) => ConversationController;
   /** The active garden, read when a message is sent. */
   getGardenId: () => string | null;
   getRole: () => MemberRole | null;
+  /** Refreshes the page behind the window after the assistant saved a change (AI-15). No-op without a router. */
+  refreshPage: () => void;
   /** The viewport is wide enough to offer docking (AI-22). */
   canDock: boolean;
   /**
@@ -123,15 +126,63 @@ export interface AssistantState {
   dismissNotice: () => void;
 }
 
+/** The app router, or null where none is mounted (isolated component tests). The same branch every render. */
+function useOptionalRouter(): ReturnType<typeof useRouter> | null {
+  try {
+    return useRouter();
+  } catch {
+    return null;
+  }
+}
+
 const AssistantContext = createContext<AssistantState | null>(null);
+
+/**
+ * The dependencies a controller is built with. They look at the provider that is mounted now, not
+ * at the one that created the controller (see `chatStore`).
+ */
+export type ChatDeps = Pick<ConversationDeps, "getGardenId" | "getRole" | "onGardenChanged">;
+
+/**
+ * Changing the language replaces the whole `[locale]` segment, and with it the layout and this
+ * provider (the root layout lives under `[locale]`, so nothing above it can be hoisted). The
+ * conversation must not die with it: a running turn would be lost silently (AI-21). So the
+ * controller is also kept here, in the browser's module scope, and the next provider adopts it.
+ *
+ * Kept per signed-in user and garden: a different user, or no owner key at all (isolated tests),
+ * never adopts it, and a different garden resets it as it always did. Browser only: this module
+ * state is never read during server rendering.
+ */
+interface ChatStore {
+  ownerKey: string;
+  gardenId: string | null;
+  chat: ConversationController;
+}
+let chatStore: ChatStore | null = null;
+const live: Required<ChatDeps> = {
+  getGardenId: () => null,
+  getRole: () => null,
+  onGardenChanged: () => {},
+};
+
+/** For tests: forget the kept conversation. */
+export function resetAssistantChatStore() {
+  chatStore = null;
+}
 
 /** Mounted once in `AppShell`, so the chat state outlives page navigation (R1.6). */
 export function AssistantProvider({
   children,
   gardenId = null,
   role = null,
+  ownerKey = null,
 }: {
   children: React.ReactNode;
+  /**
+   * Who is signed in. With it the conversation survives a language change (the provider is
+   * rebuilt); without it nothing is kept outside the provider.
+   */
+  ownerKey?: string | null;
   /** The active garden. A change stops any running work and starts a new chat (R3.7). */
   gardenId?: string | null;
   /** The user's role in the active garden; decides which tools the assistant gets. */
@@ -142,9 +193,16 @@ export function AssistantProvider({
   const [draft, setDraft] = useState("");
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
-  const chatRef = useRef<ConversationController | null>(null);
+  // Adopt the conversation a previous provider left behind (a language change), if it is ours.
+  const [adopted] = useState(() =>
+    ownerKey !== null && chatStore?.ownerKey === ownerKey ? chatStore : null,
+  );
+  const chatRef = useRef<ConversationController | null>(adopted?.chat ?? null);
   const openRef = useRef(false);
-  const [busy, setBusy] = useState(false);
+  // A decline caused by closing the window: the turn's answer that follows is not news.
+  const quietRef = useRef(false);
+  const unwatchRef = useRef<(() => void) | null>(null);
+  const [busy, setBusy] = useState(adopted ? adopted.chat.getSnapshot().busy : false);
   const [news, setNews] = useState<{ unseen: number; notice: BackgroundNoticeKind | null }>({
     unseen: 0,
     notice: null,
@@ -153,7 +211,7 @@ export function AssistantProvider({
     // AI-14: closing the window while a card is open declines it, so a turn never waits behind a
     // window the user has put away. AI-21: a card that appears while the window is already closed
     // is a different case and stays pending, so only an open-to-closed change declines.
-    if (!next && openRef.current) chatRef.current?.declinePending();
+    if (!next && openRef.current && chatRef.current?.declinePending()) quietRef.current = true;
     openRef.current = next;
     if (next) {
       setHasOpened(true);
@@ -171,41 +229,78 @@ export function AssistantProvider({
   }, []);
   const [planEditing, setPlanEditing] = useState(false);
   const gardenIdRef = useRef<string | null>(gardenId);
-  const getChat = useCallback((create: () => ConversationController) => {
-    if (!chatRef.current) {
-      const chat = create();
-      chatRef.current = chat;
-      // The controller lives as long as this provider, so it needs no unsubscribe. This is what
-      // keeps watching the work while the window is closed (AI-21).
-      let previous = chat.getSnapshot();
-      chat.subscribe(() => {
-        const next = chat.getSnapshot();
-        const before = previous;
-        previous = next;
-        setBusy(shouldWarnOnUnload(next));
-        if (conversationWasCleared(before, next)) {
-          setNews({ unseen: 0, notice: null });
-          return;
-        }
-        const kind = openRef.current ? null : noticeForChange(before, next);
-        if (kind) setNews((n) => ({ unseen: n.unseen + 1, notice: kind }));
-      });
-    }
-    return chatRef.current;
+  // Watches the controller for as long as this provider is mounted, window open or not (AI-21).
+  const watch = useCallback((chat: ConversationController) => {
+    unwatchRef.current?.();
+    let previous = chat.getSnapshot();
+    unwatchRef.current = chat.subscribe(() => {
+      const next = chat.getSnapshot();
+      const before = previous;
+      previous = next;
+      setBusy(shouldWarnOnUnload(next));
+      if (conversationWasCleared(before, next)) {
+        quietRef.current = false;
+        setNews({ unseen: 0, notice: null });
+        return;
+      }
+      let kind = openRef.current ? null : noticeForChange(before, next);
+      if (kind === "confirm" || !next.busy) {
+        // The user's own decline-by-close was answered, or the turn needs them again.
+        if (kind !== "confirm" && quietRef.current) kind = null;
+        quietRef.current = false;
+      }
+      if (kind) setNews((n) => ({ unseen: n.unseen + 1, notice: kind }));
+    });
   }, []);
+  useEffect(() => {
+    if (chatRef.current) watch(chatRef.current);
+    return () => {
+      unwatchRef.current?.();
+      unwatchRef.current = null;
+    };
+  }, [watch]);
+  const getChat = useCallback(
+    (create: (deps: ChatDeps) => ConversationController) => {
+      if (!chatRef.current) {
+        const chat = create({
+          getGardenId: () => live.getGardenId(),
+          getRole: () => live.getRole(),
+          onGardenChanged: () => live.onGardenChanged(),
+        });
+        chatRef.current = chat;
+        if (ownerKey !== null) chatStore = { ownerKey, gardenId: gardenIdRef.current, chat };
+        watch(chat);
+      }
+      return chatRef.current;
+    },
+    [watch, ownerKey],
+  );
   const getGardenId = useCallback(() => gardenIdRef.current, []);
   const roleRef = useRef<MemberRole | null>(role);
   useEffect(() => {
     roleRef.current = role;
   }, [role]);
   const getRole = useCallback(() => roleRef.current, []);
-  const previousGarden = useRef(gardenId);
+  const router = useOptionalRouter();
+  const routerRef = useRef(router);
+  useEffect(() => {
+    routerRef.current = router;
+  }, [router]);
+  const refreshPage = useCallback(() => routerRef.current?.refresh(), []);
+  // Point the kept controller at this provider (the one that built it may be gone).
+  useEffect(() => {
+    live.getGardenId = getGardenId;
+    live.getRole = getRole;
+    live.onGardenChanged = refreshPage;
+  }, [getGardenId, getRole, refreshPage]);
+  const previousGarden = useRef(adopted ? adopted.gardenId : gardenId);
   useEffect(() => {
     gardenIdRef.current = gardenId;
     if (previousGarden.current !== gardenId) {
       previousGarden.current = gardenId;
       chatRef.current?.reset();
     }
+    if (chatStore && chatStore.chat === chatRef.current) chatStore.gardenId = gardenId;
   }, [gardenId]);
   // Leaving or reloading the tab ends the work, so the browser asks first. Only while it runs.
   useEffect(() => {
@@ -241,6 +336,7 @@ export function AssistantProvider({
       getChat,
       getGardenId,
       getRole,
+      refreshPage,
       canDock,
       docked,
       setDocked,
@@ -258,6 +354,7 @@ export function AssistantProvider({
       getChat,
       getGardenId,
       getRole,
+      refreshPage,
       canDock,
       docked,
       setDocked,

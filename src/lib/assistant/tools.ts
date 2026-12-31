@@ -81,19 +81,21 @@ export const ASSISTANT_TOOLS: readonly AssistantToolSpec[] = [
   },
   {
     name: "create_task",
-    description: "Creates one task.",
+    description:
+      "Creates ONE task that does not repeat. Arguments: title (short), dueDate (yyyy-MM-dd, required: ask the user when they gave no date, never guess), type (watering, fertilizing, spraying, sowing, planting, weeding, pruning, harvest, other; default other) and optional notes, plus bedId, plantId or objectId only when the user named that bed, plant or object and its id is in get_garden_state. Returns the saved task and tasksPath, the link to the task list.",
     action: "editContent",
     effect: "irreversible",
     story: "AI-15",
-    implemented: false,
+    implemented: true,
   },
   {
     name: "complete_task",
-    description: "Marks a task done.",
+    description:
+      "Marks ONE open task done, by taskId from get_garden_state. For a repeating task the result has next.dueDate, the date of the next occurrence that was created: tell the user that date. alreadyDone=true means nothing was changed. The result has tasksPath, the link to the task list. The user can undo from a button in the chat.",
     action: "editContent",
     effect: "irreversible",
     story: "AI-15",
-    implemented: false,
+    implemented: true,
   },
   {
     name: "reschedule_task",

@@ -48,7 +48,6 @@ const fakeTool = (name: string, extra: Partial<AssistantToolSpec> = {}): Assista
 
 const TOOLS: AssistantToolSpec[] = [
   ...ASSISTANT_TOOLS.filter((t) => t.implemented),
-  fakeTool("create_task"),
   // A row marked `write` must ask just like `irreversible` (the engine would let it through).
   fakeTool("note_thing", { effect: "write" }),
   fakeTool("save_tasks", { batchArg: "tasks" }),
@@ -106,6 +105,7 @@ beforeEach(() => {
     get_garden_state: handler({ type: "object", properties: {}, additionalProperties: false }, ok),
     list_care_rules: handler({ type: "object", properties: {}, additionalProperties: false }, ok),
     create_task: handler(TASK_SCHEMA, ok),
+    complete_task: handler(TASK_SCHEMA, ok),
     note_thing: handler(TASK_SCHEMA, ok),
     apply_plan: handler(TASK_SCHEMA, ok),
     save_tasks: handler(

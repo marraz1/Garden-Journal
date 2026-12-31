@@ -16,7 +16,7 @@ import {
   PROVIDER_ROUTER,
   type ScriptedReply,
 } from "@/lib/assistant/testing/fake-provider";
-import { AssistantProvider, useAssistant } from "./assistant-provider";
+import { AssistantProvider, resetAssistantChatStore, useAssistant } from "./assistant-provider";
 import { AssistantWindowHost } from "./assistant-window-host";
 import { ChatButton } from "./chat-button";
 
@@ -55,14 +55,14 @@ let create: AssistantToolHandler & { execute: ReturnType<typeof vi.fn> };
 const realFetch = globalThis.fetch;
 
 function SeedChat() {
-  const { getChat, getGardenId, getRole } = useAssistant();
+  const { getChat } = useAssistant();
   useState(() =>
     getChat(
-      () =>
+      (deps) =>
         new ConversationController({
           loadRuntime: loadRuntimeFromDisk,
-          getGardenId,
-          getRole: () => getRole() ?? "editor",
+          ...deps,
+          getRole: () => deps.getRole() ?? "editor",
           // Held like the read tool, so a test decides whether the card is built before or after a close.
           loadNames: async () => {
             await held;
@@ -97,13 +97,26 @@ function CloseAgain() {
   return createElement("button", { "data-testid": "close-again", onClick: () => setOpen(false) });
 }
 
-function App({ page = "a", messages = en }: { page?: "a" | "b"; messages?: typeof en }): ReactNode {
+function App({
+  page = "a",
+  messages = en,
+  ownerKey = null,
+  generation = 0,
+}: {
+  page?: "a" | "b";
+  messages?: typeof en;
+  ownerKey?: string | null;
+  /** A new value rebuilds the whole tree, as a change of the [locale] segment does. */
+  generation?: number;
+}): ReactNode {
   return createElement(NextIntlClientProvider, {
+    key: generation,
     locale: "en",
     messages,
     children: createElement(AssistantProvider, {
       gardenId: "garden-1",
       role: "editor",
+      ownerKey,
       children: createElement(
         Fragment,
         null,
@@ -156,6 +169,7 @@ const closeWindow = async () => {
 };
 
 beforeEach(() => {
+  resetAssistantChatStore();
   window.matchMedia = ((query: string) => ({
     matches: query.includes("768"),
     media: query,
@@ -190,6 +204,7 @@ beforeEach(() => {
 
 afterEach(() => {
   release?.();
+  resetAssistantChatStore();
   globalThis.fetch = realFetch;
   localStorage.clear();
   act(() => root.unmount());
@@ -430,5 +445,93 @@ describe("the browser's leave-the-page warning", () => {
     release!();
     await until(() => q("assistant-confirmation") !== null, "card");
     expect(leave()).toBe(true);
+  });
+});
+
+describe("the language is changed while the assistant works (AI-21)", () => {
+  const leave = () => {
+    const e = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+
+  it("the provider is rebuilt but the turn, the warning, the badge and the notice survive", async () => {
+    script({ tool: "get_garden_state" }, { text: "All tidy." });
+    render({ ownerKey: "me@example.test" });
+    act(() => q("assistant-button")!.click());
+    await until(() => windowOpen() && !!input(), "window");
+    type("tidy");
+    act(() => q<HTMLButtonElement>("assistant-send")!.click());
+    await until(() => provider.modelCalls.length === 1, "first model call");
+    await closeWindow();
+
+    render({ ownerKey: "me@example.test", generation: 1, messages: lt as typeof en });
+    expect(leave()).toBe(true); // still running in the new tree
+    release!();
+    await until(() => notice() !== null, "notice after the rebuild");
+    expect(badge()!.textContent).toBe("1");
+    expect(leave()).toBe(false);
+    act(() => q("assistant-notice-open")!.click());
+    await until(() => windowOpen(), "window");
+    expect(document.body.textContent).toContain("All tidy.");
+    expect(document.querySelectorAll('[data-testid="user-message"]')).toHaveLength(1);
+  });
+
+  it("a different signed-in user never gets the conversation", async () => {
+    script({ tool: "get_garden_state" }, { text: "All tidy." });
+    render({ ownerKey: "me@example.test" });
+    act(() => q("assistant-button")!.click());
+    await until(() => windowOpen() && !!input(), "window");
+    type("tidy");
+    act(() => q<HTMLButtonElement>("assistant-send")!.click());
+    await until(() => provider.modelCalls.length === 1, "first model call");
+    render({ ownerKey: "other@example.test", generation: 1 });
+    expect(leave()).toBe(false);
+    expect(document.body.textContent).not.toContain("tidy");
+  });
+});
+
+describe("notice details (AI-21)", () => {
+  it("dismissing the notice with the keyboard hands focus to the chat button", async () => {
+    script({ tool: "get_garden_state" }, { text: "All tidy." });
+    await ask();
+    await until(() => provider.modelCalls.length === 1, "first model call");
+    await closeWindow();
+    release!();
+    await until(() => notice() !== null, "notice");
+    const dismiss = q<HTMLButtonElement>("assistant-notice-dismiss")!;
+    dismiss.focus();
+    act(() => dismiss.click());
+    expect(notice()).toBeNull();
+    expect(document.activeElement).toBe(q("assistant-button"));
+  });
+
+  it("the answer that follows a decline-by-close is no news, but the next turn is", async () => {
+    script(
+      { tool: "create_task", args: { title: "Water" } },
+      { text: "Nothing was changed." },
+      { tool: "create_task", args: { title: "Hoe" } },
+    );
+    await ask("add a task");
+    release!();
+    await until(() => q("assistant-confirmation") !== null, "card");
+    await closeWindow(); // the user declines by closing
+    await until(() => provider.modelCalls.length === 2, "reply after the decline");
+    await settle(150);
+    expect(create.execute).not.toHaveBeenCalled();
+    expect(badge()).toBeNull();
+    expect(notice()).toBeNull();
+
+    // Another turn, started in the open window and finished in the background, does notify.
+    holdTools();
+    act(() => q("assistant-button")!.click());
+    await until(() => windowOpen() && !!input(), "window again");
+    type("and another");
+    act(() => q<HTMLButtonElement>("assistant-send")!.click());
+    await until(() => provider.modelCalls.length === 3, "third model call");
+    await closeWindow();
+    release!();
+    await until(() => notice() !== null, "notice for the new turn");
+    expect(notice()!.getAttribute("data-kind")).toBe("confirm");
   });
 });

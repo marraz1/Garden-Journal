@@ -40,8 +40,8 @@ test's allow list (`src/lib/public-surface.test.ts`) with exactly one import.
 | `list_care_rules` | viewer | read | AI-09 | yes (`listCareRulesForAssistant`, `src/actions/assistant-care-rules.ts`) |
 | `preview_care_plan` | viewer | read | AI-19 | no |
 | `apply_care_plan` | editor | irreversible | AI-20 | no |
-| `create_task` | editor | irreversible | AI-15 | no |
-| `complete_task` | editor | irreversible | AI-15 | no |
+| `create_task` | editor | irreversible | AI-15 | yes (`createTaskForAssistant`, `src/actions/assistant-tasks.ts`) |
+| `complete_task` | editor | irreversible | AI-15 | yes (`completeTaskForAssistant`, `src/actions/assistant-tasks.ts`) |
 | `reschedule_task` | editor | irreversible | AI-16 | yes (`rescheduleTask`, `src/actions/tasks.ts`) |
 | `add_plant` | editor | irreversible | AI-17 | no |
 | `open_page` | viewer | read | AI-17 | no |
@@ -81,6 +81,8 @@ Saving tools use effect `irreversible` because only that effect makes the engine
 ## Work while the window is closed (AI-21, #347)
 
 - **The conversation does not depend on the window.** The `ConversationController` is parked in `AssistantProvider`, mounted once in `AppShell` (the `(app)` layout), so it outlives both closing the window and client navigation. Closing only hides the window; nothing stops the turn. A test moves between pages mid-turn and finds the same chat.
+- **Language change rebuilds the provider.** Changing language replaces the whole `[locale]` segment, and the root layout lives under it, so the provider is remounted (it cannot be hoisted above it). It outlives page navigation inside one locale, not a locale change by itself. So the controller is also kept in module scope (`chatStore` in `assistant-provider.tsx`), keyed by the signed-in user (`ownerKey`, the account email, passed by `AppShell`) and the garden: the next provider adopts it, the window code reads its dependencies through `live` bindings that always point at the provider mounted now, and the turn, the badge, the notice and the unload warning carry on. A different user or no `ownerKey` adopts nothing; a different garden resets it as before. A full page reload still ends the work (hence the unload warning). The unsent draft in the message box is not kept across a language change.
+- **Decline-by-close is not news.** When closing the window declines an open card, the answer that follows the decline raises no badge or notice; a new card in that turn, or any later turn, does.
 - **What is told.** The provider subscribes to the controller when it is created and, only while the window is closed, turns changes into a notice with `noticeForChange` (`src/lib/assistant/background.ts`): `reply` (turn ended with an answer), `error` (turn ended with a problem), `confirm` (a card appeared). Stop and New chat are the user's own acts and say nothing. Each notice adds one to the badge on the chat button (`unseen`, shown as 9+ above nine); opening the window by any route clears badge and notice. The notice (`assistant-notice.tsx`) can be dismissed without opening; the badge stays until the window opens. New chat or a garden switch clears both.
 - **Screen readers.** A `role="status"` `aria-live="polite"` region is always mounted and the sentence is inserted into it; the visible card sits outside it so the words are read once. Nothing takes focus.
 - **Reload and close tab.** `beforeunload` is registered only while a turn is running (`busy`), including a turn waiting on a confirmation card. It is removed when the turn ends or is stopped.
@@ -89,6 +91,15 @@ Saving tools use effect `irreversible` because only that effect makes the engine
   2. The card appears while the window is already closed (a finished plan arriving in the background): it stays pending and nothing is saved. The user is told through the badge and the notice ("Nothing is saved until you confirm"); opening the window shows the card, and only Confirm saves. Closing again declines it as in case 1.
   `AssistantProvider.setOpen(false)` declines only on an open-to-closed change (`openRef`), so a repeated close request while closed cannot decline a waiting card. Both cases are tested in `assistant-background.dom.test.ts`.
 - **Cost of waiting.** The turn stays alive behind the card with no timer of its own; the model call has finished by then, so nothing is billed while it waits. Reload, New chat or a garden switch drops it.
+
+## Creating and completing tasks (AI-15, #341)
+
+- **Server actions** (`src/actions/assistant-tasks.ts`) wrap the existing `createTask`, `completeTask` and `reopenTask`, so validation, recurrence and `revalidatePath` are the ones the forms use. Each runs `requireGardenAccess(gardenId, "editContent")` first, and the garden always comes from the app: a task id of another garden is `notFound` even when the user belongs to both.
+- **`create_task`**: strict arguments `title`, `dueDate` (required, a real `yyyy-MM-dd`), `type` (default `other`), `notes`, and `bedId`/`plantId`/`objectId`. No repeat rule: it creates one task. A missing or impossible date is `invalidDate` and nothing is stored; a bed, plant or object of another garden is `notFound` (the follow-up #360 checks in `createTask` already cover this; the assistant path relies on them and has a test).
+- **`complete_task`**: argument `taskId` from `get_garden_state`. The result has `alreadyDone` (nothing changed) and `next {id, dueDate}` for a repeating task, which the model names to the user. Both results carry `tasksPath` (`/tasks`, `/en/tasks`), added by the handler from the app locale, for the reply's link.
+- **Dates**: the instructions tell the model to resolve "tomorrow" and the like from `today` in `get_garden_state` (Europe/Vilnius, `todayInAppZone`), never from its own date, and to ask when the user gave no date. The server only accepts real calendar dates.
+- **Undo**: a handler may declare `undo { target, run }`. After a successful `complete_task` the step shows an Undo button (`ChatStep.undo`); ids stay inside the controller. Pressing it calls `undoCompleteTaskForAssistant`, which reopens the task and deletes the occurrence that completing it created, only when that occurrence is still an open task of the same series (otherwise `undoUnavailable`, nothing changes). The next message tells the model about the Undo once.
+- **Refresh**: after a saved change or an undo the controller calls `onGardenChanged` (the provider's `refreshPage`, `router.refresh()`), on top of the actions' `revalidatePath`, so an open task list updates without a reload.
 
 ## How to add a tool
 

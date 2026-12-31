@@ -184,6 +184,18 @@
           "failed": "Nepavyko patikrinti priežiūros taisyklių",
           "stopped": "Sustabdyta tikrinant priežiūros taisykles"
         },
+        "create_task": {
+          "running": "Išsaugau darbą…",
+          "done": "Išsaugojau darbą",
+          "failed": "Nepavyko išsaugoti darbo",
+          "stopped": "Sustota išsaugant darbą"
+        },
+        "complete_task": {
+          "running": "Pažymiu darbą atliktu…",
+          "done": "Pažymėjau darbą atliktu",
+          "failed": "Nepavyko pažymėti darbo atliktu",
+          "stopped": "Sustota žymint darbą atliktu"
+        },
         "reschedule_task": {
           "running": "Perkeliu darbą…",
           "done": "Perkėliau darbą",
@@ -246,7 +258,8 @@
         "variety": "Veislė",
         "quantity": "Kiekis",
         "plantedDate": "Pasodinta",
-        "tasks": "Darbai"
+        "tasks": "Darbai",
+        "taskDueDate": "Darbo terminas"
       },
       "more": "+{count} daugiau",
       "hidden": "Dalis informacijos paslėpta. Prieš patvirtindami parodykite viską.",
@@ -254,6 +267,11 @@
       "showLess": "Rodyti mažiau",
       "tooLarge": "Šis pakeitimas per didelis, kad jį galima būtų patikrinti čia, todėl jo patvirtinti negalima. Atsisakykite ir paprašykite mažesnio pakeitimo.",
       "repeatNote": "Tai dar vienas pakeitimas tame pačiame prašyme, todėl padėjėjas visada paklausia."
+    },
+    "undo": {
+      "button": "Atšaukti",
+      "done": "Atšaukta",
+      "failed": "Nepavyko atšaukti. Bandykite dar kartą."
     },
     "windowCheckKey": "Reikia patikrinti raktą"
   },
@@ -897,6 +915,7 @@
     "importChecksum": "Failas buvo pakeistas po eksporto, todėl neimportuotas. Eksportuokite jį iš demonstracinės versijos dar kartą.",
     "importEmpty": "Plano faile nėra užduočių, kurias būtų galima importuoti.",
     "viewOnly": "Šį sodą galite tik peržiūrėti",
+    "undoUnavailable": "Daugiau atšaukti nebegalima, nes kitas darbas jau pakeistas.",
     "retryLimit": "Padėjėjas nustojo kartoti šį veiksmą, nes jis nuolat nepavyko."
   },
   "objectEdit": {

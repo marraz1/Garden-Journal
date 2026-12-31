@@ -16,7 +16,7 @@ import { useAssistant } from "./assistant-provider";
  */
 export function AssistantNotice({ visible }: { visible: boolean }) {
   const t = useTranslations("assistant");
-  const { open, setOpen, notice, dismissNotice } = useAssistant();
+  const { open, setOpen, notice, dismissNotice, returnFocus } = useAssistant();
   const shown = visible && !open && notice !== null;
 
   return (
@@ -55,7 +55,11 @@ export function AssistantNotice({ visible }: { visible: boolean }) {
             type="button"
             data-testid="assistant-notice-dismiss"
             aria-label={t("notice.dismiss")}
-            onClick={dismissNotice}
+            onClick={() => {
+              dismissNotice();
+              // The X unmounts with the notice; a keyboard user would land on <body>.
+              returnFocus();
+            }}
             className="flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="size-5" aria-hidden />
