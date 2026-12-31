@@ -245,6 +245,49 @@ and `DATABASE_URL` at the Neon primary branch.
 Current status, open items and traps worth knowing are tracked in
 [NEXT-STEPS.md](NEXT-STEPS.md).
 
+## Migration safety
+
+Production builds apply migrations **before** `next build`. If the build then
+fails, the database is ahead of the code that is still live. So every migration
+must be backward compatible with the previous release.
+
+**Rule: additive first, drops later.**
+
+1. Release N: add the new column/table (nullable or with a default) and ship
+   code that writes both and reads the new one, tolerating the old.
+2. Release N+1 or later, once nothing reads the old shape: drop it in its own
+   migration.
+
+`npm run migrations:check` (the "Migration safety" step of the `verify` CI job)
+fails on `DROP COLUMN`, `DROP TABLE`, `DROP SCHEMA`, `DROP TYPE`, `TRUNCATE`,
+`RENAME`, `ALTER COLUMN ... TYPE` and `DELETE` without `WHERE` in
+`drizzle/*.sql`. A migration that is intentionally destructive must say why, as
+a comment in the file, e.g.:
+
+```sql
+-- migration-safety: allow-destructive column unused since release 2026-11
+ALTER TABLE "plant" DROP COLUMN "legacy_note";
+```
+
+The reason is required (10+ characters). It also gets reviewed in the PR.
+What to do when a migration landed but the build failed:
+[docs/migration-runbook.md](docs/migration-runbook.md).
+
+### Branch protection (repo owner, GitHub settings)
+
+CI only gates merges once `main` is protected. This is a settings change the
+owner makes; nothing in the repo does it:
+
+1. GitHub, repository **Settings**, **Rules**, **Rulesets**, **New ruleset**,
+   **New branch ruleset** (or **Settings**, **Branches**, **Add branch
+   protection rule** for the classic UI).
+2. Name it, set enforcement to **Active**, target the default branch (`main`).
+3. Enable **Require a pull request before merging**.
+4. Enable **Require status checks to pass** and add `verify` and
+   `eslint-review` (the job names; they appear in the picker after having run
+   once). Optionally add `agent` too.
+5. Enable **Block force pushes** and **Restrict deletions**. Save.
+
 ## Architecture notes
 
 See [CLAUDE.md](CLAUDE.md) for the conventions that matter when changing this

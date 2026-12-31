@@ -39,6 +39,11 @@ jobs:
       - name: Formatting
         run: npm run format:check
 
+      # Flags DROP COLUMN / DROP TABLE and similar in drizzle/*.sql unless the
+      # file carries a reasoned opt-out marker (#275, README "Migration safety").
+      - name: Migration safety
+        run: npm run migrations:check
+
       # Catches build-only breakage (Next 16 proxy, server/client boundaries,
       # server-only imports) before Vercel does (#274). Placeholder values only:
       # no real secret, and DATABASE_URL points at a host that does not exist.
