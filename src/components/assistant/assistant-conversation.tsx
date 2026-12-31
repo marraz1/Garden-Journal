@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Check, CircleAlert, Minus } from "lucide-react";
 import type {
@@ -119,7 +119,14 @@ function AssistantMessage({ message }: { message: Exclude<ChatMessage, { role: "
 }
 
 /** The scrolling conversation: welcome line, messages, and the working card while a turn runs. */
-export function ConversationLog({ snapshot }: { snapshot: ChatSnapshot }) {
+export function ConversationLog({
+  snapshot,
+  welcome,
+}: {
+  snapshot: ChatSnapshot;
+  /** Replaces the plain welcome line (AI-11: greeting and suggested questions). */
+  welcome?: ReactNode;
+}) {
   const t = useTranslations("assistant");
   const endRef = useRef<HTMLDivElement>(null);
   const { messages, busy, steps } = snapshot;
@@ -136,7 +143,7 @@ export function ConversationLog({ snapshot }: { snapshot: ChatSnapshot }) {
       aria-label={t("messageList")}
       className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto p-4"
     >
-      <p className={cn(BUBBLE_ASSISTANT, "text-base")}>{t("welcome")}</p>
+      {welcome ?? <p className={cn(BUBBLE_ASSISTANT, "text-base")}>{t("welcome")}</p>}
       {messages.map((m) =>
         m.role === "user" ? (
           <div

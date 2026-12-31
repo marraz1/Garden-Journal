@@ -127,6 +127,23 @@
     "comingSoon": "Bus pasiekiama vėliau",
     "messageList": "Pokalbis su sodo padėjėju",
     "welcome": "Labas! Aš sodo padėjėjas. Čia galėsite klausti apie savo sodą ir prašyti suplanuoti darbus.",
+    "suggest": {
+      "loading": "Kraunami pasiūlymai",
+      "listLabel": "Siūlomi klausimai",
+      "greeting": "Labas! Matau jūsų sodą „{garden}“. Galiu patarti, suplanuoti darbus ir juos įrašyti. Ko reikia?",
+      "greetingReadOnly": "Labas! Matau jūsų sodą „{garden}“. Galiu atsakyti į klausimus apie jį ir patarti. Ko reikia?",
+      "items": {
+        "overdue": "Kurie darbai pavėluoti?",
+        "plantCare": "Ko reikia augalui „{plant}“ ir kada?",
+        "planSeason": "Suplanuok šio sezono darbus mano augalams",
+        "whatToPlant": "Ką galėčiau pasodinti savo sode?",
+        "upcoming": "Kokie darbai laukia šią savaitę?",
+        "addPlant": "Pridėk naują augalą į sodą",
+        "nextYear": "Padėk suplanuoti kitų metų sodą",
+        "careRules": "Kaip veikia priežiūros taisyklės?",
+        "summary": "Apibendrink mano sodą"
+      }
+    },
     "messageLabel": "Jūsų žinutė sodo padėjėjui",
     "messagePlaceholder": "Klauskite arba paprašykite…",
     "send": "Siųsti",
