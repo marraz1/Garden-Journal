@@ -170,6 +170,12 @@
           "done": "Checked the care rules",
           "failed": "Could not check the care rules",
           "stopped": "Stopped while checking the care rules"
+        },
+        "reschedule_task": {
+          "running": "Moving the task…",
+          "done": "Moved the task",
+          "failed": "Could not move the task",
+          "stopped": "Stopped while moving the task"
         }
       },
       "generic": {
@@ -834,6 +840,7 @@
     "fieldTooLong": "This text is too long. Shorten it and try again.",
     "tooLong": "Text is too long",
     "invalidDate": "Invalid date",
+    "taskNotOpen": "This task is already done or skipped, so its date cannot be changed.",
     "uploadFailed": "Photo upload failed",
     "uploadQuotaExceeded": "Too many unused background pictures are stored for your account. Finish the garden you are creating, or contact the owner to have the unused ones removed.",
     "imageUnreadable": "The image could not be read. Choose a JPEG, PNG or WebP file.",
