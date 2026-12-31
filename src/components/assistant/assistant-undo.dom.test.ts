@@ -16,7 +16,7 @@ import { ConversationLog } from "./assistant-conversation";
 let container: HTMLDivElement;
 let root: Root;
 
-function snapshot(undo?: UndoState): ChatSnapshot {
+function snapshot(undo?: UndoState, undoError?: string): ChatSnapshot {
   return {
     messages: [
       { id: "u1", role: "user", text: "done" },
@@ -25,7 +25,15 @@ function snapshot(undo?: UndoState): ChatSnapshot {
         role: "assistant",
         kind: "text",
         text: "Done.",
-        steps: [{ id: "s1", tool: "complete_task", status: "done", ...(undo ? { undo } : {}) }],
+        steps: [
+          {
+            id: "s1",
+            tool: "complete_task",
+            status: "done",
+            ...(undo ? { undo } : {}),
+            ...(undoError ? { undoError } : {}),
+          },
+        ],
       },
     ],
     busy: false,
@@ -91,6 +99,15 @@ describe("Undo on a completed task", () => {
     render(snapshot(), vi.fn());
     expect(button()).toBeUndefined();
     render(snapshot("available"));
+    expect(button()).toBeUndefined();
+  });
+
+  it("a refusal for good shows the errors text and no button, in both languages (D1)", () => {
+    render(snapshot("unavailable", "undoUnavailable"), vi.fn());
+    expect(container.textContent).toContain(en.errors.undoUnavailable);
+    expect(button()).toBeUndefined();
+    render(snapshot("unavailable", "undoUnavailable"), vi.fn(), "lt");
+    expect(container.textContent).toContain(lt.errors.undoUnavailable);
     expect(button()).toBeUndefined();
   });
 });

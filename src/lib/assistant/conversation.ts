@@ -23,7 +23,22 @@ import {
   toolsForRole,
   type AssistantToolSpec,
 } from "./tools";
-import { toModelResult, unknownOutcomeResult, viewOnlyResult } from "./tool-result";
+import {
+  retryLimitResult,
+  toModelResult,
+  unknownOutcomeResult,
+  viewOnlyResult,
+} from "./tool-result";
+import {
+  classifyError,
+  MAX_ACTION_RETRIES,
+  MODEL_TIMEOUT_MS,
+  RuntimeLoadError,
+  TurnTimeoutError,
+  type ChatErrorKind,
+} from "./chat-errors";
+
+export type { ChatErrorKind } from "./chat-errors";
 
 /**
  * The assistant conversation (AI-10, #336): messages, progress steps, stop and new chat.
@@ -60,23 +75,31 @@ export interface ChatStep {
   /**
    * The step changed something the user can take back (AI-15): `available` shows an Undo button,
    * `working` while it runs, `done` once taken back, `failed` when it could not be (the button
-   * returns so it can be tried again, with a short note).
+   * returns so it can be tried again), `unavailable` when it can never work (no button).
    */
   undo?: UndoState;
+  /** Why the last Undo did not work: an `errors.*` key, shown instead of the generic note. */
+  undoError?: string;
+  /** The `errors.*` key of the server action's refusal, when it answered `ok: false` (AI-12). */
+  error?: string;
 }
 
-export type UndoState = "available" | "working" | "done" | "failed";
-
-/** Why the assistant could not answer. The UI maps each to a translated sentence. */
-export type ChatErrorKind =
-  "notConnected" | "noGarden" | "keyRejected" | "rateLimited" | "network" | "empty" | "generic";
+export type UndoState = "available" | "working" | "done" | "failed" | "unavailable";
 
 export type ChatMessage =
   | { id: string; role: "user"; text: string }
   | { id: string; role: "assistant"; kind: "text"; text: string; steps: ChatStep[] }
   /** Said after Stop: what was already saved stays saved. */
   | { id: string; role: "assistant"; kind: "stopped"; steps: ChatStep[] }
-  | { id: string; role: "assistant"; kind: "error"; error: ChatErrorKind; steps: ChatStep[] };
+  | {
+      id: string;
+      role: "assistant";
+      kind: "error";
+      error: ChatErrorKind;
+      steps: ChatStep[];
+      /** The question that failed is kept and sent again once the key is fixed (AI-12). */
+      kept?: boolean;
+    };
 
 export interface ChatSnapshot {
   messages: readonly ChatMessage[];
@@ -120,6 +143,8 @@ export interface ConversationDeps {
    * it without a reload (the app passes `router.refresh`). Must not throw.
    */
   onGardenChanged: () => void;
+  /** How long one model call may wait for its answer. */
+  timeoutMs: number;
 }
 
 const RUNTIME_DIR = "/agent/runtime";
@@ -153,6 +178,9 @@ async function loadGardenNames(gardenId: string): Promise<NameIndex> {
   return result && result.ok ? namesFromGardenState(result.data) : new Map();
 }
 
+/** Undo refusals that retrying cannot fix (`errors.*` keys). Other failures may be transient. */
+const PERMANENT_UNDO_ERRORS: ReadonlySet<string> = new Set(["undoUnavailable", "notFound"]);
+
 class StoppedError extends Error {
   constructor() {
     super("stopped");
@@ -173,6 +201,8 @@ interface Session {
 
 interface Run {
   id: number;
+  /** Failed server-action attempts this turn, by tool (a changed argument does not reset it) (AI-12 retry limit). */
+  failures: Map<string, number>;
   /** Changes this user turn has already asked about (or run). From the second on, the card is forced. */
   changes: number;
   session: Session | null;
@@ -192,14 +222,9 @@ function eitherSignal(a: AbortSignal | undefined, b: AbortSignal): AbortSignal {
   return either.signal;
 }
 
-function classifyError(error: unknown): ChatErrorKind {
-  const status = (error as { status?: unknown } | null)?.status;
-  if (status === 401 || status === 403) return "keyRejected";
-  if (status === 429) return "rateLimited";
-  // The runtime wraps a failed fetch in a ProviderError with this code; a bare TypeError is the same failure.
-  if ((error as { code?: unknown } | null)?.code === "LLM_NETWORK_ERROR") return "network";
-  if (error instanceof TypeError) return "network";
-  return "generic";
+/** Identifies a saved setup without keeping the key apart from it: compared, never shown. */
+function setupSignature(setup: AiSetup): string {
+  return JSON.stringify([setup.router, setup.model, setup.key]);
 }
 
 export class ConversationController {
@@ -217,6 +242,8 @@ export class ConversationController {
   private undoTargets = new Map<string, { tool: string; target: UndoTarget; gardenId: string }>();
   /** Told to the model with the next message: things it cannot see (an Undo press). */
   private turnNotes: string[] = [];
+  /** The question whose turn ended with a rejected key, and the setup that was rejected. */
+  private failedQuestion: { text: string; setup: string; kind: ChatErrorKind } | null = null;
   private readonly deps: ConversationDeps;
 
   constructor(deps: Partial<ConversationDeps> & Pick<ConversationDeps, "getGardenId">) {
@@ -230,6 +257,7 @@ export class ConversationController {
       loadHandlers: async () => (await import("./handlers")).ASSISTANT_HANDLERS,
       tools: ASSISTANT_TOOLS,
       onGardenChanged: () => {},
+      timeoutMs: MODEL_TIMEOUT_MS,
       ...deps,
     };
   }
@@ -261,10 +289,59 @@ export class ConversationController {
   async send(text: string, options: { locale: Locale }): Promise<boolean> {
     const message = text.trim();
     if (message === "" || this.run) return false;
+    this.dropKept();
+    return this.runTurn(message, options.locale, true);
+  }
 
-    const run: Run = { id: ++this.runSeq, changes: 0, session: null };
+  /**
+   * After a rejected key (AI-12): when the saved setup now differs from the one that failed, the
+   * question that failed is sent again without typing it. The old error line goes; the user's
+   * message stays where it was. Returns true when a turn started.
+   */
+  resumeAfterKeyFix(options: { locale: Locale }): boolean {
+    const failed = this.failedQuestion;
+    const setup = this.deps.getSetup();
+    if (!failed || failed.kind !== "keyRejected" || this.run) return false;
+    if (!setup || setupSignature(setup) === failed.setup) return false;
+    return this.resend(failed.text, options.locale);
+  }
+
+  /** "Try again" after the runtime failed to load: sends the kept question again. */
+  retryKept(options: { locale: Locale }): boolean {
+    const failed = this.failedQuestion;
+    if (!failed || failed.kind !== "runtimeLoad" || this.run) return false;
+    return this.resend(failed.text, options.locale);
+  }
+
+  private resend(text: string, locale: Locale): boolean {
+    this.failedQuestion = null;
+    const last = this.snapshot.messages.at(-1);
+    if (last?.role === "assistant" && last.kind === "error" && last.kept) {
+      this.update({ messages: this.snapshot.messages.slice(0, -1) });
+    }
+    void this.runTurn(text, locale, false);
+    return true;
+  }
+
+  /** The kept question is abandoned: no older error line may promise to send it. */
+  private dropKept() {
+    this.failedQuestion = null;
+    if (
+      this.snapshot.messages.some((m) => m.role === "assistant" && m.kind === "error" && m.kept)
+    ) {
+      this.update({
+        messages: this.snapshot.messages.map((m) =>
+          m.role === "assistant" && m.kind === "error" && m.kept ? { ...m, kept: undefined } : m,
+        ),
+      });
+    }
+  }
+
+  private async runTurn(message: string, locale: Locale, showQuestion: boolean): Promise<boolean> {
+    const options = { locale };
+    const run: Run = { id: ++this.runSeq, failures: new Map(), changes: 0, session: null };
     this.run = run;
-    this.append({ id: this.nextId("u"), role: "user", text: message });
+    if (showQuestion) this.append({ id: this.nextId("u"), role: "user", text: message });
     this.update({ busy: true, steps: [], pending: null });
 
     try {
@@ -294,19 +371,26 @@ export class ConversationController {
       });
     } catch (error) {
       if (this.run !== run) return true;
-      this.fail(run, error instanceof StoppedError ? "generic" : classifyError(error));
+      this.fail(run, error instanceof StoppedError ? "generic" : classifyError(error), message);
     }
     return true;
   }
 
-  private fail(run: Run, error: ChatErrorKind): boolean {
+  private fail(run: Run, error: ChatErrorKind, question?: string): boolean {
     if (this.run === run) {
+      // A rejected key keeps the question (sent again once the setup changes); so does a runtime
+      // that did not load (sent again on "Try again").
+      const kept = (error === "keyRejected" || error === "runtimeLoad") && question !== undefined;
+      const setup = this.deps.getSetup();
+      this.failedQuestion =
+        kept && setup ? { text: question, setup: setupSignature(setup), kind: error } : null;
       this.finish(run, {
         id: this.nextId("a"),
         role: "assistant",
         kind: "error",
         error,
         steps: [],
+        ...(this.failedQuestion ? { kept: true } : {}),
       });
     }
     return true;
@@ -343,6 +427,7 @@ export class ConversationController {
   /** New chat, or the active garden changed: stops any work and forgets the conversation. */
   reset(): void {
     this.run = null;
+    this.failedQuestion = null;
     this.settlePending(false);
     this.retireSession(false);
     this.carriedHistory = [];
@@ -368,23 +453,31 @@ export class ConversationController {
     if (entry.gardenId !== this.deps.getGardenId()) return;
     this.setUndo(stepId, "working");
     let ok = false;
+    let error: string | undefined;
     try {
       const handlers = await this.deps.loadHandlers();
       const run = handlers[entry.tool]?.undo?.run;
       const result = run ? await run(entry.target, { gardenId: entry.gardenId }) : null;
       ok = result?.ok === true;
+      if (result && result.ok === false) error = result.error;
     } catch {
       ok = false;
     }
     // New chat or a garden switch may have come meanwhile; the step is gone then.
     if (!this.findStep(stepId)) return;
-    this.setUndo(stepId, ok ? "done" : "failed");
     if (ok) {
+      this.setUndo(stepId, "done");
       this.undoTargets.delete(stepId);
       this.turnNotes.push(
         "The user pressed Undo: the task you last marked done was reopened and the next occurrence that was created for it was removed. It is an open task again.",
       );
       this.notifyChanged();
+    } else if (error && PERMANENT_UNDO_ERRORS.has(error)) {
+      // Trying again can never work (the next occurrence was changed): no button any more.
+      this.undoTargets.delete(stepId);
+      this.setUndo(stepId, "unavailable", error);
+    } else {
+      this.setUndo(stepId, "failed", error);
     }
   }
 
@@ -405,14 +498,14 @@ export class ConversationController {
     return undefined;
   }
 
-  private setUndo(stepId: string, undo: UndoState) {
+  private setUndo(stepId: string, undo: UndoState, undoError?: string) {
     this.update({
       messages: this.snapshot.messages.map((m) =>
         m.role === "user" || !m.steps.some((s) => s.id === stepId)
           ? m
           : ({
               ...m,
-              steps: m.steps.map((s) => (s.id === stepId ? { ...s, undo } : s)),
+              steps: m.steps.map((s) => (s.id === stepId ? { ...s, undo, undoError } : s)),
             } as ChatMessage),
       ),
     });
@@ -438,7 +531,13 @@ export class ConversationController {
     if (this.session && this.session.signature === signature) return this.session;
     if (this.session) this.retireSession(true);
 
-    const { Engine, TraceBus } = await this.deps.loadRuntime();
+    let runtime: RuntimeModules;
+    try {
+      runtime = await this.deps.loadRuntime();
+    } catch (error) {
+      throw new RuntimeLoadError(error);
+    }
+    const { Engine, TraceBus } = runtime;
     const trace = new TraceBus();
     const engine = new Engine({
       originUrl: this.deps.originUrl(),
@@ -478,12 +577,20 @@ export class ConversationController {
     llm.chat = async (args: { signal?: AbortSignal }) => {
       const stop = session.stop;
       if (stop.signal.aborted) throw new StoppedError();
+      // No answer within the limit ends the call (R3.5). Our own controller, not AbortSignal.timeout,
+      // so a timeout can be told from a stop.
+      const limit = new AbortController();
+      const timer = setTimeout(() => limit.abort(new TurnTimeoutError()), this.deps.timeoutMs);
       try {
-        return await chat({ ...args, signal: eitherSignal(args?.signal, stop.signal) });
+        const signal = eitherSignal(eitherSignal(args?.signal, stop.signal), limit.signal);
+        return await chat({ ...args, signal });
       } catch (error) {
         // A stop wins over whatever error the aborted request produced.
         if (stop.signal.aborted) throw new StoppedError();
+        if (limit.signal.aborted) throw new TurnTimeoutError();
         throw error;
+      } finally {
+        clearTimeout(timer);
       }
     };
   }
@@ -507,8 +614,16 @@ export class ConversationController {
           // The server action stays the authority (it also refuses when this page does not know yet).
           if (!can(this.deps.getRole() ?? "viewer", tool.action)) {
             const refused = viewOnlyResult();
-            this.markToolOutcome(session, tool.name, false);
+            this.markToolOutcome(session, tool.name, false, "viewOnly");
             return refused;
+          }
+          // A failed action is repeated at most MAX_ACTION_RETRIES times per turn (R3.5): past that
+          // the server action is not called and the model is told to stop and report it.
+          const run = this.run?.session === session ? this.run : null;
+          const attempt = tool.name;
+          if (run && (run.failures.get(attempt) ?? 0) > MAX_ACTION_RETRIES) {
+            this.markToolOutcome(session, tool.name, false, "retryLimit");
+            return retryLimitResult();
           }
           let outcome;
           let raw: ActionResult<unknown> | null = null;
@@ -522,10 +637,12 @@ export class ConversationController {
             outcome = unknownOutcomeResult();
           }
           const target = raw?.ok === true ? (handler.undo?.target(raw.data) ?? null) : null;
+          if (!outcome.ok && run) run.failures.set(attempt, (run.failures.get(attempt) ?? 0) + 1);
           this.markToolOutcome(
             session,
             tool.name,
             outcome.ok,
+            outcome.ok ? undefined : outcome.error,
             target && {
               tool: tool.name,
               target,
@@ -626,6 +743,7 @@ export class ConversationController {
     session: Session,
     tool: string,
     ok: boolean,
+    error?: string,
     undo: { tool: string; target: UndoTarget; gardenId: string } | null = null,
   ) {
     if (this.run?.session !== session || session.stop.signal.aborted) return;
@@ -635,6 +753,7 @@ export class ConversationController {
     steps[index] = {
       ...steps[index],
       status: ok ? "done" : "failed",
+      ...(error ? { error } : {}),
       ...(undo ? { undo: "available" as const } : {}),
     };
     if (undo) this.undoTargets.set(steps[index].id, undo);

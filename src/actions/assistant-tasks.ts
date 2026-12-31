@@ -164,6 +164,10 @@ export async function undoCompleteTaskForAssistant(
         const sameSeries = next.id !== task.id && next.seriesId === (task.seriesId ?? task.id);
         if (!sameSeries || next.status !== "open") return fail("undoUnavailable");
         removeNext = true;
+      } else if (task.recurrence) {
+        // The occurrence completing created is gone or not ours to find: reopening alone would
+        // leave two open copies of a repeating task, so nothing is changed.
+        return fail("undoUnavailable");
       }
     }
 

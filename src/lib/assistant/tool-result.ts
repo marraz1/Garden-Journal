@@ -51,6 +51,14 @@ export function unknownOutcomeResult(): ModelToolResult {
   return { ok: false, error: "unknown", saved: "unknown", note: UNKNOWN_NOTE };
 }
 
+const RETRY_LIMIT_NOTE =
+  "This action failed several times and will not be tried again. Nothing was saved. Do not tell the user it is done and do not call it again; say what went wrong in plain words.";
+
+/** What a tool returns once the same failed action has been tried the allowed number of times (AI-12). */
+export function retryLimitResult(): ModelToolResult {
+  return { ok: false, error: "retryLimit", saved: false, note: RETRY_LIMIT_NOTE };
+}
+
 /** Anything that is not a well-formed `ok: true` is not a success. */
 export function isSavedOk(result: unknown): boolean {
   return typeof result === "object" && result !== null && (result as { ok?: unknown }).ok === true;

@@ -12,6 +12,9 @@ const h = vi.hoisted(() => ({
   updated: [] as unknown[],
   deleted: 0,
   linksOk: true,
+  /** The `where` predicate of every select, to prove the garden scoping is in the query. */
+  wheres: [] as unknown[],
+  linkArgs: [] as unknown[][],
   guard: vi.fn(),
 }));
 
@@ -25,12 +28,20 @@ vi.mock("@/lib/guards", () => {
 });
 vi.mock("@/lib/object-link", () => ({
   objectInGarden: async () => true,
-  taskLinksInGarden: async () => h.linksOk,
+  taskLinksInGarden: async (...args: unknown[]) => {
+    h.linkArgs.push(args);
+    return h.linksOk;
+  },
 }));
 vi.mock("@/db", () => ({
   db: {
     select: () => ({
-      from: () => ({ where: () => ({ limit: async () => h.selects.shift() ?? [] }) }),
+      from: () => ({
+        where: (w: unknown) => {
+          h.wheres.push(w);
+          return { limit: async () => h.selects.shift() ?? [] };
+        },
+      }),
     }),
     insert: () => ({
       values: (v: unknown) => {
@@ -52,6 +63,7 @@ vi.mock("@/db", () => ({
   },
 }));
 
+import { PgDialect } from "drizzle-orm/pg-core";
 import { AuthError, ForbiddenError } from "@/lib/guards";
 import {
   completeTaskForAssistant,
@@ -81,7 +93,11 @@ const weekly = {
   seriesId: "t1",
 };
 
+const where = (i: number) => new PgDialect().sqlToQuery(h.wheres[i] as never);
+
 beforeEach(() => {
+  h.wheres = [];
+  h.linkArgs = [];
   h.selects = [];
   h.inserted = [];
   h.updated = [];
@@ -299,8 +315,19 @@ describe("undoCompleteTaskForAssistant", () => {
     expect(h.deleted).toBe(0);
   });
 
-  it("a next occurrence that is already gone does not block the undo", async () => {
-    h.selects = [[done], [], [done]];
+  it("a repeating task whose next occurrence cannot be found is not reopened (no two open copies)", async () => {
+    h.selects = [[done], []];
+    expect(await undoCompleteTaskForAssistant("g1", "t1", "t2")).toMatchObject({
+      ok: false,
+      error: "undoUnavailable",
+    });
+    expect(h.updated).toEqual([]);
+    expect(h.deleted).toBe(0);
+  });
+
+  it("a one-off task has no next occurrence to find: a stray next id does not block the undo", async () => {
+    const oneOff = { ...task, status: "done" };
+    h.selects = [[oneOff], [], [oneOff]];
     expect(await undoCompleteTaskForAssistant("g1", "t1", "t2")).toEqual({
       ok: true,
       data: { removedNext: false },
@@ -337,3 +364,38 @@ describe("undoCompleteTaskForAssistant", () => {
     expect(h.deleted).toBe(0);
   });
 });
+
+describe("garden scoping is part of every lookup (the scripted DB cannot see it, so the SQL is checked)", () => {
+  it("complete: the task is looked up by id AND garden", async () => {
+    h.selects = [[task], [task]];
+    await completeTaskForAssistant("g1", { taskId: "t1" });
+    const q = where(0);
+    expect(q.sql).toMatch(/"task"\."id" = \$1/);
+    expect(q.sql).toMatch(/"task"\."garden_id" = \$2/);
+    expect(q.sql).toMatch(/ and /i);
+    expect(q.params).toEqual(["t1", "g1"]);
+  });
+
+  it("undo: both the task and the next occurrence are looked up by id AND garden", async () => {
+    const done = { ...weekly, status: "done" };
+    h.selects = [[done], [{ ...weekly, id: "t2", status: "open" }], [done]];
+    await undoCompleteTaskForAssistant("g1", "t1", "t2");
+    for (const [i, id] of [
+      [0, "t1"],
+      [1, "t2"],
+    ] as const) {
+      const q = where(i);
+      expect(q.sql).toMatch(/"task"\."garden_id" = \$2/);
+      expect(q.params).toEqual([id, "g1"]);
+    }
+  });
+
+  it("create: the bed, plant and object checks run for THIS garden (their SQL is pinned in object-link.links.test.ts)", async () => {
+    await createTaskForAssistant("g1", { ...input(), bedId: "b1", plantId: "p1" });
+    expect(h.linkArgs).toEqual([["g1", expect.objectContaining({ bedId: "b1", plantId: "p1" })]]);
+  });
+});
+
+function input() {
+  return { title: "Water", dueDate: "2027-01-02" };
+}

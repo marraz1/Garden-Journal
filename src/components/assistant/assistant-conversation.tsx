@@ -10,6 +10,7 @@ import type {
   ChatStep,
   UndoState,
 } from "@/lib/assistant/conversation";
+import { offersSettings } from "@/lib/assistant/chat-errors";
 import { cn } from "@/lib/utils";
 import { ConfirmationCard } from "./confirmation-card";
 import { MessageText } from "./message-text";
@@ -58,6 +59,12 @@ function StepIcon({ status }: { status: ChatStep["status"] }) {
 }
 
 /** The steps as sentences in the app language. Only a tool name is known here: no arguments, no JSON. */
+/** The text of a server action's refusal, from `errors.*`; a key the catalog lacks reads as generic. */
+function ActionErrorText({ errorKey }: { errorKey: string }) {
+  const te = useTranslations("errors");
+  return <>{te.has(errorKey as never) ? te(errorKey as never) : te("generic")}</>;
+}
+
 export function ProgressSteps({
   steps,
   thinking,
@@ -77,18 +84,27 @@ export function ProgressSteps({
         <li
           key={step.id}
           data-status={step.status}
-          className="flex min-h-7 items-center gap-2 text-base"
+          className="flex min-h-7 items-start gap-2 text-base"
         >
-          <StepIcon status={step.status} />
+          <span className="flex h-7 items-center">
+            <StepIcon status={step.status} />
+          </span>
           <span
             className={cn(
-              "min-w-0 [overflow-wrap:anywhere]",
+              "min-w-0 py-0.5 [overflow-wrap:anywhere]",
               step.status === "running" && "font-medium",
             )}
           >
             {stepSentence(t, step)}
+            {step.status === "failed" && step.error && (
+              <span data-testid="step-error" className="block text-muted-foreground">
+                <ActionErrorText errorKey={step.error} />
+              </span>
+            )}
           </span>
-          {onUndo && step.undo && <UndoControl state={step.undo} onUndo={() => onUndo(step.id)} />}
+          {onUndo && step.undo && (
+            <UndoControl state={step.undo} error={step.undoError} onUndo={() => onUndo(step.id)} />
+          )}
         </li>
       ))}
       {thinking && (
@@ -102,8 +118,25 @@ export function ProgressSteps({
 }
 
 /** Undo for a change the assistant made: a button, then a plain note once it has been taken back. */
-function UndoControl({ state, onUndo }: { state: UndoState; onUndo: () => void }) {
+function UndoControl({
+  state,
+  error,
+  onUndo,
+}: {
+  state: UndoState;
+  error?: string;
+  onUndo: () => void;
+}) {
   const t = useTranslations("assistant");
+  const te = useTranslations("errors");
+  if (state === "unavailable") {
+    // The refusal's own sentence, and no button: trying again can never work.
+    return (
+      <span className="ml-auto text-base text-destructive" role="alert">
+        {error && te.has(error as never) ? te(error as never) : t("undo.failed")}
+      </span>
+    );
+  }
   if (state === "done") {
     return (
       <span className="ml-auto shrink-0 text-base text-muted-foreground" role="status">
@@ -134,9 +167,49 @@ function UndoControl({ state, onUndo }: { state: UndoState; onUndo: () => void }
   );
 }
 
-function ErrorText({ kind }: { kind: ChatErrorKind }) {
+function ErrorText({
+  kind,
+  kept,
+  onOpenSettings,
+  onRetry,
+}: {
+  kind: ChatErrorKind;
+  kept?: boolean;
+  onOpenSettings?: () => void;
+  onRetry?: () => void;
+}) {
   const t = useTranslations("assistant");
-  return <MessageText text={t(`chatError.${kind}`)} />;
+  return (
+    <>
+      <MessageText text={t(`chatError.${kind}`)} />
+      {kept && (
+        <p data-testid="error-kept">
+          {kind === "runtimeLoad" ? t("chatError.keptRetry") : t("chatError.kept")}
+        </p>
+      )}
+      {kept && kind === "runtimeLoad" && onRetry && (
+        <button
+          type="button"
+          data-testid="error-retry"
+          onClick={onRetry}
+          className="inline-flex min-h-11 items-center self-start rounded-[14px] bg-primary px-4 text-base font-medium text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          {t("retry")}
+        </button>
+      )}
+      {onOpenSettings && offersSettings(kind) && (
+        <button
+          type="button"
+          data-testid="error-open-settings"
+          onClick={onOpenSettings}
+          className="inline-flex min-h-11 items-center self-start rounded-[14px] bg-primary px-4 text-base font-medium text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          {t("chatError.openSettings")}
+        </button>
+      )}
+      <p className="text-muted-foreground">{t("chatError.appStillWorks")}</p>
+    </>
+  );
 }
 
 const BUBBLE_ASSISTANT =
@@ -145,9 +218,13 @@ const BUBBLE_ASSISTANT =
 function AssistantMessage({
   message,
   onUndo,
+  onOpenSettings,
+  onRetry,
 }: {
   message: Exclude<ChatMessage, { role: "user" }>;
   onUndo?: (stepId: string) => void;
+  onOpenSettings?: () => void;
+  onRetry?: () => void;
 }) {
   const t = useTranslations("assistant");
   return (
@@ -160,7 +237,14 @@ function AssistantMessage({
       {message.steps.length > 0 && <ProgressSteps steps={message.steps} onUndo={onUndo} />}
       {message.kind === "text" && <MessageText text={message.text} format="reply" />}
       {message.kind === "stopped" && <MessageText text={t("stopped")} />}
-      {message.kind === "error" && <ErrorText kind={message.error} />}
+      {message.kind === "error" && (
+        <ErrorText
+          kind={message.error}
+          kept={message.kept}
+          onOpenSettings={onOpenSettings}
+          onRetry={onRetry}
+        />
+      )}
     </div>
   );
 }
@@ -171,8 +255,14 @@ export function ConversationLog({
   onAnswer,
   onUndo,
   welcome,
+  onOpenSettings,
+  onRetry,
 }: {
   snapshot: ChatSnapshot;
+  /** "Try again" on a runtime-load error: sends the kept question again (AI-12). */
+  onRetry?: () => void;
+  /** The settings button on an error that a key, model or provider change can fix (AI-12). */
+  onOpenSettings?: () => void;
   /** Confirm or Decline pressed on the confirmation card (AI-14). */
   onAnswer?: (id: string, accepted: boolean) => void;
   /** Undo pressed on a finished step (AI-15). */
@@ -208,7 +298,13 @@ export function ConversationLog({
             <MessageText text={m.text} />
           </div>
         ) : (
-          <AssistantMessage key={m.id} message={m} onUndo={onUndo} />
+          <AssistantMessage
+            key={m.id}
+            message={m}
+            onUndo={onUndo}
+            onOpenSettings={onOpenSettings}
+            onRetry={onRetry}
+          />
         ),
       )}
       {busy && (
