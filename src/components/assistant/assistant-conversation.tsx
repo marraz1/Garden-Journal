@@ -111,7 +111,7 @@ function AssistantMessage({ message }: { message: Exclude<ChatMessage, { role: "
     >
       <span className="sr-only">{t("authorAssistant")}</span>
       {message.steps.length > 0 && <ProgressSteps steps={message.steps} />}
-      {message.kind === "text" && <MessageText text={message.text} />}
+      {message.kind === "text" && <MessageText text={message.text} format="reply" />}
       {message.kind === "stopped" && <MessageText text={t("stopped")} />}
       {message.kind === "error" && <ErrorText kind={message.error} />}
     </div>

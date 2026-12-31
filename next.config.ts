@@ -6,6 +6,7 @@ import {
   agentRewrites,
   trailingSlashRedirects,
 } from "./src/lib/agent-hosting";
+import { appSecurityHeaders } from "./src/lib/security-headers";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -39,6 +40,8 @@ const nextConfig: NextConfig = {
         ],
       },
       ...agentHeaders(),
+      // Not for /agent/*; see src/lib/security-headers.ts.
+      ...appSecurityHeaders(),
     ];
   },
 };
