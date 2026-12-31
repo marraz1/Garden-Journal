@@ -71,7 +71,7 @@ export const ASSISTANT_TOOLS: readonly AssistantToolSpec[] = [
   {
     name: "preview_care_plan",
     description:
-      "Builds the care plan for the garden's plants and changes nothing. Optional arguments: from and to (yyyy-MM-dd; from alone runs to the end of that year), plantIds (ids from get_garden_state) and taskTypes (e.g. watering, pruning, spraying). Work out relative periods such as this spring from today in get_garden_state. Returns taskCount, matchedPlants, empty (noPlants or nothingToDo when there is nothing to propose) and the first rows. Spraying rows carry a label notice: never add a product or a dose.",
+      "Builds the care plan and changes nothing. Optional: from, to (yyyy-MM-dd; from alone runs to year end), plantIds, taskTypes. Returns taskCount, empty (noPlants, filtered, nothingToDo) and the first rows.",
     action: "view",
     effect: "read",
     story: "AI-19",
@@ -80,7 +80,7 @@ export const ASSISTANT_TOOLS: readonly AssistantToolSpec[] = [
   {
     name: "apply_care_plan",
     description:
-      "Shows the care plan to the user as a review card and saves only the tasks the user leaves ticked and confirms with the card's button. Same optional arguments as preview_care_plan. You never choose which tasks are saved and never pass task ids: the user does. Call it after preview_care_plan found tasks. If the garden changed, the card is rebuilt and shown again and nothing is saved. Reply briefly after it: how many were saved.",
+      "Shows the plan on a review card; only the tasks the user leaves ticked and confirms are saved. Same optional arguments as preview_care_plan. Never pass task ids.",
     action: "editContent",
     effect: "irreversible",
     alwaysConfirm: true,

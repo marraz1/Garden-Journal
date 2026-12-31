@@ -115,9 +115,9 @@ describe("care plans in the instructions (AI-20)", () => {
     expect(text).toMatch(/website_preview_care_plan/);
     expect(text).toMatch(/website_apply_care_plan/);
     expect(text).toMatch(/never pass task ids/);
-    expect(text).toMatch(/Only the user's button saves anything/);
-    expect(text).toMatch(/do not ask whether to add them yourself/);
-    expect(text).toMatch(/never add a product or a dose/);
+    expect(text).toMatch(/That card is the only question/);
+    expect(text).toMatch(/do not ask whether to add them/);
+    expect(text).toMatch(/its own button saves the ticked ones/);
     // Preview alone (not offered a save): no mention of the save tool.
     const previewOnly = buildInstructions(pair.filter((t) => t.name === "preview_care_plan"));
     expect(previewOnly).not.toMatch(/website_apply_care_plan\b(?!:)/);
