@@ -8,7 +8,7 @@ import { db } from "@/db";
 import { gardenMembers, gardens } from "@/db/schema";
 import { requireGardenAccess, requireUser } from "@/lib/guards";
 import { ACTIVE_GARDEN_COOKIE } from "@/lib/gardens";
-import { gardenSchema } from "@/lib/validation";
+import { gardenSchema, memberRoleSchema } from "@/lib/validation";
 import { boundarySchema, computeBoundary } from "@/lib/garden-boundary";
 import { lockGarden, syncLawn } from "@/lib/lawn-sync";
 import { IMAGE_GARDEN_ORIGIN, ringInsideImage } from "@/lib/image-plan";
@@ -241,9 +241,15 @@ export async function removeMember(gardenId: string, userId: string): Promise<Ac
 export async function changeMemberRole(
   gardenId: string,
   userId: string,
-  role: "editor" | "viewer",
+  roleInput: unknown,
 ): Promise<ActionResult> {
   return withAction(async () => {
+    // Runtime check: the TypeScript union does not exist for a crafted call, and
+    // "owner" must never be assignable here.
+    const parsedRole = memberRoleSchema.safeParse(roleInput);
+    if (!parsedRole.success) return fail("required");
+    const role = parsedRole.data;
+
     await requireGardenAccess(gardenId, "manageMembers");
 
     await db

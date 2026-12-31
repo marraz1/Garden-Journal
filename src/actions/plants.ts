@@ -8,7 +8,7 @@ import { db } from "@/db";
 import { beds, plantCatalog, plants } from "@/db/schema";
 import { FOLD_FROM, FOLD_TO, catalogPattern } from "@/lib/catalog-search";
 import { requireGardenAccess, requireUser } from "@/lib/guards";
-import { plantSchema } from "@/lib/validation";
+import { plantSchema, plantStatusSchema } from "@/lib/validation";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 
 async function gardenIdForBed(bedId: string): Promise<string | null> {
@@ -115,9 +115,13 @@ export async function createPlant(input: unknown): Promise<ActionResult<{ id: st
 
 export async function updatePlantStatus(
   plantId: string,
-  status: "planned" | "planted" | "harvesting" | "removed",
+  statusInput: unknown,
 ): Promise<ActionResult> {
   return withAction(async () => {
+    const parsedStatus = plantStatusSchema.safeParse(statusInput);
+    if (!parsedStatus.success) return fail("required");
+    const status = parsedStatus.data;
+
     const [plant] = await db
       .select({ bedId: plants.bedId, plantedDate: plants.plantedDate })
       .from(plants)

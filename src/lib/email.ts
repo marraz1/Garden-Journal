@@ -1,5 +1,6 @@
 import "server-only";
 import { Resend } from "resend";
+import { describeError } from "@/lib/safe-log";
 
 interface SendArgs {
   to: string;
@@ -66,7 +67,7 @@ export async function sendEmail({
     }
     return true;
   } catch (error) {
-    console.error("[email] send threw", error);
+    console.error("[email] send threw", describeError(error));
     return false;
   }
 }

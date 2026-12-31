@@ -1,4 +1,5 @@
 import { AuthError, ForbiddenError, GardenNotFoundError } from "@/lib/guards";
+import { describeError } from "@/lib/safe-log";
 
 /**
  * Server actions return this instead of throwing, so forms can render an error
@@ -27,7 +28,7 @@ export async function withAction<T>(fn: () => Promise<ActionResult<T>>): Promise
     if (error instanceof ForbiddenError) return fail("forbidden");
     // Let Next's redirect/notFound control-flow errors bubble.
     if (error instanceof Error && /NEXT_(REDIRECT|NOT_FOUND)/.test(error.message)) throw error;
-    console.error("[action]", error);
+    console.error("[action]", describeError(error));
     return fail("generic");
   }
 }
