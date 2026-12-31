@@ -40,11 +40,13 @@ describe("app agent network", () => {
     }
   });
 
-  it("lists exactly the implemented tools (reads, AI-15 task tools, AI-16 reschedule_task)", () => {
+  it("lists exactly the implemented tools (reads, care plan pair, task tools, reschedule_task)", () => {
     const w = wiring(ASSISTANT_TOOLS);
     const names = [
       "get_garden_state",
       "list_care_rules",
+      "preview_care_plan",
+      "apply_care_plan",
       "create_task",
       "complete_task",
       "reschedule_task",

@@ -30,6 +30,7 @@ test's allow list (`src/lib/public-surface.test.ts`) with exactly one import.
 - `language.ts`: `languageInstruction(locale)`. The network is static JSON, so the chat prepends this line to every user message (`withLanguageInstruction`).
 - `turn-context.ts`: the per-turn lines before the user message: the language, and for a viewer (or an unknown role) that the user can only view this garden (AI-14).
 - `confirmation.ts`: asking before a change (AI-14). Pure: decides whether to ask and builds the card content from the call's structured arguments.
+- `care-review.ts`: reviewing and saving a care plan (AI-20). Pure: the review types, what the model reads, the chunked `saveSelection`.
 - `network.ts`: builds the manifest and network.
 
 ## Target tool list (section 5)
@@ -38,8 +39,8 @@ test's allow list (`src/lib/public-surface.test.ts`) with exactly one import.
 | --- | --- | --- | --- | --- |
 | `get_garden_state` | viewer | read | AI-08 | yes (`getAssistantGardenState`, `src/actions/assistant.ts`) |
 | `list_care_rules` | viewer | read | AI-09 | yes (`listCareRulesForAssistant`, `src/actions/assistant-care-rules.ts`) |
-| `preview_care_plan` | viewer | read | AI-19 | no |
-| `apply_care_plan` | editor | irreversible | AI-20 | no |
+| `preview_care_plan` | viewer | read | AI-19 | yes (`suggestCarePlan`, `src/actions/care-plan.ts`) |
+| `apply_care_plan` | editor | irreversible | AI-20 | yes (`acceptCarePlanReport`, `src/actions/care-plan.ts`; own review card) |
 | `create_task` | editor | irreversible | AI-15 | yes (`createTaskForAssistant`, `src/actions/assistant-tasks.ts`) |
 | `complete_task` | editor | irreversible | AI-15 | yes (`completeTaskForAssistant`, `src/actions/assistant-tasks.ts`) |
 | `reschedule_task` | editor | irreversible | AI-16 | yes (`rescheduleTask`, `src/actions/tasks.ts`) |
@@ -113,6 +114,21 @@ Saving tools use effect `irreversible` because only that effect makes the engine
 - **Dates**: the instructions tell the model to resolve "tomorrow" and the like from `today` in `get_garden_state` (Europe/Vilnius, `todayInAppZone`), never from its own date, and to ask when the user gave no date. The server only accepts real calendar dates.
 - **Undo**: a handler may declare `undo { target, run }`. After a successful `complete_task` the step shows an Undo button (`ChatStep.undo`); ids stay inside the controller. Pressing it calls `undoCompleteTaskForAssistant`, which reopens the task and deletes the occurrence that completing it created, only when that occurrence is still an open task of the same series (otherwise `undoUnavailable`, nothing changes). The next message tells the model about the Undo once.
 - **Refresh**: after a saved change or an undo the controller calls `onGardenChanged` (the provider's `refreshPage`, `router.refresh()`), on top of the actions' `revalidatePath`, so an open task list updates without a reload.
+
+## Reviewing and saving a care plan (AI-20, #346)
+
+Two tools: `preview_care_plan` (viewer, read) and `apply_care_plan` (editor, irreversible, `alwaysConfirm`, `ownReview`). Both take only a period and filters (`from`, `to`, `plantIds`, `taskTypes`, the same as `carePlanFiltersSchema`); neither has a field for task ids or a garden.
+
+- **The card is the confirmation.** `ownReview: true` on the registry row means the generic confirmation card is not used and nothing asks twice. When the model calls `apply_care_plan`, `askBeforeChange` hands the call to `reviewCarePlan`: the app builds the plan itself (`suggestCarePlan`, the app's garden, the model's period) and shows it as `pending.review` (`care-plan-review.tsx`). It asks whatever the "Ask before every change" switch says. A request that mixes it with other actions is refused, so one button never approves two things.
+- **Not bypassable.** The save handler (`apply_care_plan` in `handlers.ts`) reads only `ctx.approval`, set by `ConversationController.answerReview` right before the engine's question resolves, and read once per call. With no approval it returns `reviewRequired` and calls no server action, however the call came about; the model's arguments are never read. `answer(id, true)` (the generic Confirm) is ignored for a review card. The ticked ids come from the card and must all be on it.
+- **Garden changed after the preview.** On Add the plan is built again. If `planVersion` differs, the card is replaced by the rebuilt plan (`rebuilt: true`, ticks kept for rows that still exist) and nothing is saved. The server check in `acceptCarePlan` (`planStale`) still covers the instant between the check and the save.
+- **More than 100 tasks.** `saveSelection` splits the ticked ids into chunks of `MAX_ACCEPT_PER_CALL` (100). A save changes the plan version, so every chunk after the first first asks `suggestCarePlan` for the new version (a `planStale` between our own chunks is retried twice). A proposal that left the plan meanwhile is counted in `notSaved`, never dropped silently; a failure part-way keeps what was saved and reports the rest.
+- **What the model reads.** Counts, the reason when empty (`noPlants` or `nothingToDo`), the first 40 rows (date, title, plant, type, a flag for a spraying notice) and a note. No proposal ids. After a save: counts and the task list path.
+- **What the app draws itself.** A viewer's preview, or any empty plan, is shown as a read-only list under the reply (`PlanList`: no checkbox, no button) with the reason for an empty plan. After a save the reply carries `SavedPlanBlock`: the saved tasks, how many already existed or were not saved, and "Show in tasks". These come from tool results, not from the model's words.
+- **Highlight.** The link stores the new task ids in sessionStorage (`new-task-highlight.ts`, taken within 30 seconds, and announced by a `window` event so an open list reacts at once); `TasksView` reads them once and rings those rows for 6 seconds. A ring and a tint fade through a colour transition that `motion-reduce` switches off.
+- **Big plans and empty ones.** The list draws 50 rows and "Show more" adds 100 at a time (rows are memoised, so a tick re-renders only its row); the count and the save always cover every row. An empty plan has three reasons: no plant with rules (`noPlants`), a plant or task type filter that matches nothing (`filtered`), and nothing due in the period (`nothingToDo`). Dates carry the year when the plan spans years or is not in the garden's current year.
+- **Server.** `acceptCarePlanReport` is `acceptCarePlan` plus the list of created tasks (`{ taskId, proposalId }`), so the reply can list them and the list can highlight them. `acceptCarePlan` keeps its original result. No schema change.
+- **Copy.** `assistant.plan.*` in both catalogs. The button is one ICU plural (`one`, `few`, `other` in Lithuanian).
 
 ## How to add a tool
 

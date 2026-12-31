@@ -213,6 +213,18 @@
           "done": "Found the page",
           "failed": "Could not find the page",
           "stopped": "Stopped while finding the page"
+        },
+        "preview_care_plan": {
+          "running": "Building the care plan…",
+          "done": "Built the care plan",
+          "failed": "Could not build the care plan",
+          "stopped": "Stopped while building the care plan"
+        },
+        "apply_care_plan": {
+          "running": "Saving the tasks you chose…",
+          "done": "Saved the tasks you chose",
+          "failed": "Could not save the tasks",
+          "stopped": "Stopped while saving the tasks"
         }
       },
       "generic": {
@@ -292,7 +304,35 @@
       "done": "Undone",
       "failed": "Could not undo. Try again."
     },
-    "windowCheckKey": "Need to check the key"
+    "windowCheckKey": "Need to check the key",
+    "plan": {
+      "title": "Proposed tasks",
+      "proposed": "{count, plural, one {# task proposed} other {# tasks proposed}}",
+      "intro": "Nothing is saved yet. Keep the tick next to the tasks you want to add.",
+      "viewerNote": "You can only view this garden, so tasks cannot be added from here.",
+      "listLabel": "Proposed tasks",
+      "selectTask": "Select: {title}",
+      "source": "Source: {title}",
+      "sourceOpen": "Opens the source in a new tab",
+      "add": "{count, plural, one {Add # task} other {Add # tasks}}",
+      "checking": "Checking…",
+      "decline": "Don't add",
+      "close": "Close",
+      "noneTicked": "Tick at least one task to add it.",
+      "rebuilt": "Your garden changed after the plan was built, so it was built again. Nothing was saved. Check your selection and press Add again.",
+      "emptyNoPlants": "None of your plants has care rules yet, so there is nothing to propose. Add plants such as an apple tree, tomatoes or strawberries to a bed or the plan and ask again.",
+      "emptyNothing": "There is nothing to do in that period: the care windows of your plants have passed, or the tasks are already in your list.",
+      "savedTitle": "{count, plural, one {Saved # task} other {Saved # tasks}}",
+      "savedLabel": "Saved tasks",
+      "savedAlready": "{count, plural, one {# task was already in your list.} other {# tasks were already in your list.}}",
+      "savedNot": "Not saved: {count, plural, one {# task} other {# tasks}}. The plan changed or a step failed.",
+      "showInTasks": "Show in tasks",
+      "savedNone": "Nothing new was saved.",
+      "emptyFiltered": "Nothing matches the plants or task types you asked for. Try another plant or task type, or a longer period.",
+      "showing": "Showing {shown} of {total} tasks.",
+      "showMore": "Show {count} more",
+      "showingTicked": "Showing {shown} of {total} tasks. The others are ticked and counted too."
+    }
   },
   "agentDemo": {
     "link": "Try the AI demo"
@@ -935,7 +975,8 @@
     "importEmpty": "The plan file has no tasks to import.",
     "viewOnly": "You can only view this garden",
     "undoUnavailable": "This cannot be undone any more, because the next task was already changed.",
-    "retryLimit": "The assistant stopped repeating this action because it kept failing."
+    "retryLimit": "The assistant stopped repeating this action because it kept failing.",
+    "reviewRequired": "The tasks were not saved because they were not approved on the review card."
   },
   "objectEdit": {
     "title": "Edit object",

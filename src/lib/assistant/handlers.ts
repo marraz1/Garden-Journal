@@ -1,5 +1,6 @@
 import { getAssistantGardenState } from "@/actions/assistant";
 import { listCareRulesForAssistant } from "@/actions/assistant-care-rules";
+import { acceptCarePlanReport, suggestCarePlan } from "@/actions/care-plan";
 import { openPageForAssistant } from "@/actions/assistant-links";
 import { addPlantFromAssistant } from "@/actions/assistant-plants";
 import {
@@ -11,6 +12,15 @@ import { rescheduleTask } from "@/actions/tasks";
 import { TASK_TYPES } from "@/lib/task-types";
 import { CARE_SPECIES, CARE_TASK_TYPES } from "@/lib/care/schema";
 import type { ActionResult } from "@/lib/action-result";
+import type { CarePlanSuggestion } from "@/lib/care/app-plan";
+import type { CarePlanFilters } from "@/lib/validation";
+import {
+  modelPlanSummary,
+  modelSavedSummary,
+  saveSelection,
+  taskListPath,
+  type SavedPlan,
+} from "./care-review";
 import { USER_CREATABLE_KINDS } from "@/lib/garden-objects";
 
 /**
@@ -25,6 +35,53 @@ export interface AssistantToolContext {
   gardenId: string;
   /** App locale (`lt` or `en`); anything but `en` answers in Lithuanian. */
   locale?: string;
+  /** True when the user's role may save (`editContent`). Decides what the model is told to do next. */
+  canEdit?: boolean;
+  /** A plan the model asked for; the chat decides whether to draw it as a list (AI-20). */
+  onPlan?: (plan: CarePlanSuggestion, filters: CarePlanFilters | undefined) => void;
+  /**
+   * The selection the user approved on the review card (AI-20). Set by the conversation controller
+   * and by nothing else: the model's arguments never reach it. `null` when no card was approved.
+   */
+  approval?: CarePlanApproval | null;
+  /** An `errors.*` key when no review card could be shown (the plan could not be built). */
+  reviewError?: string | null;
+  /** Called with what was saved, also after a partial save, so the chat can list it. */
+  onSaved?: (saved: SavedPlan) => void;
+}
+
+/** What the user ticked on the card: the plan they saw, its filters and the ticked proposal ids. */
+export interface CarePlanApproval {
+  plan: CarePlanSuggestion;
+  filters: CarePlanFilters | undefined;
+  ids: string[];
+}
+
+/** Arguments of the two care plan tools: the model names a period and filters, nothing else. */
+const CARE_PLAN_INPUT = {
+  type: "object",
+  properties: {
+    from: { type: "string", format: "date", description: "yyyy-MM-dd" },
+    to: { type: "string", format: "date", description: "yyyy-MM-dd" },
+    plantIds: {
+      type: "array",
+      items: { type: "string", minLength: 1, maxLength: 64 },
+      minItems: 1,
+      maxItems: 100,
+    },
+    taskTypes: {
+      type: "array",
+      items: { type: "string", enum: [...CARE_TASK_TYPES] },
+      minItems: 1,
+      maxItems: CARE_TASK_TYPES.length,
+    },
+  },
+  additionalProperties: false,
+};
+
+/** `{}` means "no filters" (today's behaviour); the action validates anything else strictly. */
+function filtersOf(args: Record<string, unknown>): Record<string, unknown> | undefined {
+  return Object.keys(args).length > 0 ? args : undefined;
 }
 
 /** What the Undo button needs to take a finished change back (AI-15). Ids only, never shown. */
@@ -78,6 +135,55 @@ export const ASSISTANT_HANDLERS: Record<string, AssistantToolHandler> = {
       additionalProperties: false,
     },
     execute: (args, ctx) => listCareRulesForAssistant(args, ctx.locale),
+  },
+  preview_care_plan: {
+    inputSchema: CARE_PLAN_INPUT,
+    execute: async (args, ctx) => {
+      const filters = filtersOf(args);
+      const result = await suggestCarePlan(ctx.gardenId, ctx.locale, filters);
+      if (!result.ok) return result;
+      ctx.onPlan?.(result.data, filters as CarePlanFilters | undefined);
+      return {
+        ok: true,
+        data: modelPlanSummary(
+          result.data,
+          ctx.canEdit === true,
+          filters as CarePlanFilters | undefined,
+        ),
+      };
+    },
+  },
+  apply_care_plan: {
+    // The model passes the same period and filters as the preview. What is saved is what the user
+    // ticked on the card (`ctx.approval`): the model's arguments are not read here at all.
+    inputSchema: CARE_PLAN_INPUT,
+    execute: async (_args, ctx) => {
+      const approval = ctx.approval;
+      if (!approval) {
+        // No card was approved: nothing runs, however the call came about.
+        return { ok: false, error: ctx.reviewError ?? "reviewRequired" };
+      }
+      const outcome = await saveSelection(
+        { plan: approval.plan, filters: approval.filters, ids: approval.ids },
+        {
+          suggest: (f) => suggestCarePlan(ctx.gardenId, ctx.locale, f),
+          accept: (selection) =>
+            acceptCarePlanReport(ctx.gardenId, { ...selection, locale: ctx.locale }),
+        },
+      );
+      ctx.onSaved?.(outcome.saved);
+      // Nothing saved: a plain failure. Something saved and then a failure: the model must hear the
+      // truth (some tasks are in, some are not), so that is an ok result with notSaved above 0.
+      if (!outcome.ok && outcome.saved.created === 0 && outcome.saved.alreadyAdded === 0)
+        return { ok: false, error: outcome.error };
+      return {
+        ok: true,
+        data: {
+          ...modelSavedSummary(outcome.saved, taskListPath(ctx.locale ?? "lt")),
+          ...(outcome.ok ? {} : { stoppedBecause: outcome.error }),
+        },
+      };
+    },
   },
   create_task: {
     // `dueDate` is required so the model has to ask when the user gave none. Ids come from get_garden_state;

@@ -178,6 +178,26 @@ export async function acceptCarePlan(
   gardenId: string,
   selection: unknown,
 ): Promise<ActionResult<{ created: number; alreadyAdded: number }>> {
+  const result = await acceptCarePlanReport(gardenId, selection);
+  if (!result.ok) return result;
+  return ok({ created: result.data.created, alreadyAdded: result.data.alreadyAdded });
+}
+
+/** A task `acceptCarePlanReport` made, with the proposal it came from. */
+export type CreatedCareTask = { taskId: string; proposalId: string };
+
+/**
+ * Same as `acceptCarePlan` (every rule above applies) and also says which tasks were created.
+ * AI-20: the assistant lists what it saved and highlights those tasks in the task list; a count
+ * alone cannot say which of the selected proposals were new and which already existed.
+ * `acceptCarePlan` keeps its original, narrower result so its callers and tests are unchanged.
+ */
+export async function acceptCarePlanReport(
+  gardenId: string,
+  selection: unknown,
+): Promise<
+  ActionResult<{ created: number; alreadyAdded: number; createdTasks: CreatedCareTask[] }>
+> {
   return withAction(async () => {
     const { user } = await requireGardenAccess(gardenId, "editContent");
 
@@ -211,19 +231,29 @@ export async function acceptCarePlan(
       });
       if (decision.kind === "error") return fail(decision.error);
       if (decision.kind === "nothing")
-        return ok({ created: 0, alreadyAdded: decision.alreadyAdded });
+        return ok({ created: 0, alreadyAdded: decision.alreadyAdded, createdTasks: [] });
 
+      // Ids are made here (not by the column default) so the caller can be told which tasks are new.
+      const createdTasks = decision.tasks.map((p) => ({
+        taskId: crypto.randomUUID(),
+        proposalId: p.proposalId,
+      }));
       await tx.insert(tasks).values(
-        decision.tasks.map((p) =>
-          taskRowFor(p, {
+        decision.tasks.map((p, i) => ({
+          ...taskRowFor(p, {
             gardenId,
             userId: user.id,
             locale: lang,
             objectId: plantObjects.get(p.plantId) ?? null,
           }),
-        ),
+          id: createdTasks[i].taskId,
+        })),
       );
-      return ok({ created: decision.tasks.length, alreadyAdded: decision.alreadyAdded });
+      return ok({
+        created: decision.tasks.length,
+        alreadyAdded: decision.alreadyAdded,
+        createdTasks,
+      });
     });
 
     if (result.ok) {

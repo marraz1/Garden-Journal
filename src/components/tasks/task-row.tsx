@@ -16,12 +16,15 @@ export function TaskRow({
   locale,
   onEdit,
   onDelete,
+  highlight = false,
 }: {
   task: Task;
   canEdit: boolean;
   locale: string;
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
+  /** Just saved by the assistant (AI-20): a ring that fades. With reduced motion it simply disappears. */
+  highlight?: boolean;
 }) {
   const t = useTranslations("tasks");
   const tRec = useTranslations("tasks.recurrence");
@@ -45,7 +48,14 @@ export function TaskRow({
     : null;
 
   return (
-    <li className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card p-3">
+    <li
+      data-task-id={task.id}
+      data-highlight={highlight ? "true" : undefined}
+      className={cn(
+        "flex items-center gap-3 rounded-2xl border border-border/70 bg-card p-3 transition-[background-color,box-shadow] duration-1000 motion-reduce:transition-none",
+        highlight && "bg-primary/10 ring-2 ring-primary/60",
+      )}
+    >
       <TaskCheckbox taskId={task.id} defaultChecked={done} readOnly={!canEdit} />
 
       <div className="min-w-0 flex-1">

@@ -105,6 +105,27 @@ describe("reschedule_task in the instructions (AI-16)", () => {
   });
 });
 
+describe("care plans in the instructions (AI-20)", () => {
+  it("names the plan tools only when they are offered, and says the card is the only question", async () => {
+    const { ASSISTANT_TOOLS } = await import("./tools");
+    const pair = ASSISTANT_TOOLS.filter((t) =>
+      ["preview_care_plan", "apply_care_plan"].includes(t.name),
+    );
+    const text = buildInstructions(pair);
+    expect(text).toMatch(/website_preview_care_plan/);
+    expect(text).toMatch(/website_apply_care_plan/);
+    expect(text).toMatch(/never pass task ids/);
+    expect(text).toMatch(/That card is the only question/);
+    expect(text).toMatch(/do not ask whether to add them/);
+    expect(text).toMatch(/its own button saves the ticked ones/);
+    // Preview alone (not offered a save): no mention of the save tool.
+    const previewOnly = buildInstructions(pair.filter((t) => t.name === "preview_care_plan"));
+    expect(previewOnly).not.toMatch(/website_apply_care_plan\b(?!:)/);
+    expect(buildInstructions([])).not.toMatch(/care_plan/);
+    expect(ASSISTANT_INSTRUCTIONS_VERSION).toBeGreaterThanOrEqual(7);
+  });
+});
+
 describe("plants and links in the instructions (AI-17)", () => {
   it("version is bumped and the rules appear only with their tools", async () => {
     const { ASSISTANT_TOOLS } = await import("./tools");

@@ -104,6 +104,7 @@ beforeEach(() => {
   handlers = {
     get_garden_state: handler({ type: "object", properties: {}, additionalProperties: false }, ok),
     list_care_rules: handler({ type: "object", properties: {}, additionalProperties: false }, ok),
+    preview_care_plan: handler({ type: "object", properties: {}, additionalProperties: false }, ok),
     create_task: handler(TASK_SCHEMA, ok),
     complete_task: handler(TASK_SCHEMA, ok),
     note_thing: handler(TASK_SCHEMA, ok),
@@ -150,6 +151,7 @@ describe("the viewer (AC 1, 2)", () => {
     expect(body.tools.map((t) => t.function.name)).toEqual([
       "website_get_garden_state",
       "website_list_care_rules",
+      "website_preview_care_plan",
     ]);
     const user = body.messages.filter((m) => m.role === "user").at(-1)!.content;
     expect(user).toMatch(/Answer in English/);
@@ -476,7 +478,11 @@ describe("tools for an unknown role (T2)", () => {
     const tools = (
       JSON.parse(provider.modelCalls[0].body).tools as { function: { name: string } }[]
     ).map((t) => t.function.name);
-    expect(tools).toEqual(["website_get_garden_state", "website_list_care_rules"]);
+    expect(tools).toEqual([
+      "website_get_garden_state",
+      "website_list_care_rules",
+      "website_preview_care_plan",
+    ]);
   });
 });
 

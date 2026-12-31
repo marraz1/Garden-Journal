@@ -8,7 +8,7 @@ import type { AssistantToolSpec } from "./tools";
  * instructions best and the answer language is set per turn (see language.ts).
  * No garden data, dates, keys or personal data belong in this text: they come from tool results.
  */
-export const ASSISTANT_INSTRUCTIONS_VERSION = 6;
+export const ASSISTANT_INSTRUCTIONS_VERSION = 7;
 
 const TEMPLATE = `
 You are the assistant inside the Garden Journal app. You help the signed-in user look after their own garden: fruit trees, berries and vegetables, what they need and when, and which tasks are open.
@@ -55,7 +55,20 @@ export function toolSection(tools: readonly AssistantToolSpec[]): string {
   return [`Tools you can call:\n${lines.join("\n")}`, ...rules].join("\n\n");
 }
 
+/**
+ * What the model is told about care plans (AI-20). It names the plan tools, so it is added only for
+ * the tools that exist: the instructions never mention a tool that is not offered.
+ */
+export function carePlanSection(tools: readonly AssistantToolSpec[]): string {
+  const names = new Set(tools.map((t) => t.name));
+  if (!names.has("preview_care_plan")) return "";
+  const save = names.has("apply_care_plan")
+    ? " If it finds tasks and the user may change the garden, call website_apply_care_plan with the same arguments: the app shows the list with a tick per task and its own button saves the ticked ones. That card is the only question: do not ask whether to add them, do not list the tasks, never pass task ids. After a save, say in a sentence how many were saved."
+    : "";
+  return `\n\nCare plans: call website_preview_care_plan first (it changes nothing), with the period worked out from today.${save} If the plan is empty, say briefly why.`;
+}
+
 /** The instructions of the front agent, with the tool list for the given (implemented) tools. */
 export function buildInstructions(tools: readonly AssistantToolSpec[]): string {
-  return TEMPLATE.replace("{tool_section}", toolSection(tools)).trim();
+  return TEMPLATE.replace("{tool_section}", toolSection(tools) + carePlanSection(tools)).trim();
 }

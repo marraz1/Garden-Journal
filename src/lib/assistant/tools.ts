@@ -37,6 +37,12 @@ export interface AssistantToolSpec {
    * batch, which always asks (AI-14).
    */
   batchArg?: string;
+  /**
+   * The app draws its own review card for this tool and that card is the confirmation (AI-20): the
+   * generic confirmation card is not used, and the call can run only after the card's own button
+   * approved it. Only valid together with `alwaysConfirm` and an `irreversible` effect.
+   */
+  ownReview?: boolean;
   /** The story that implements it. */
   story: string;
   /** True only when the handler exists and is registered with the engine. */
@@ -64,20 +70,23 @@ export const ASSISTANT_TOOLS: readonly AssistantToolSpec[] = [
   },
   {
     name: "preview_care_plan",
-    description: "Previews a care plan for a period and filters. Changes nothing.",
+    description:
+      "Builds the care plan and changes nothing. Optional: from, to (yyyy-MM-dd; from alone runs to year end), plantIds, taskTypes. Returns taskCount, empty (noPlants, filtered, nothingToDo) and the first rows.",
     action: "view",
     effect: "read",
     story: "AI-19",
-    implemented: false,
+    implemented: true,
   },
   {
     name: "apply_care_plan",
-    description: "Saves the tasks of a previewed care plan that the user selected.",
+    description:
+      "Shows the plan on a review card; only the tasks the user leaves ticked and confirms are saved. Same optional arguments as preview_care_plan. Never pass task ids.",
     action: "editContent",
     effect: "irreversible",
     alwaysConfirm: true,
+    ownReview: true,
     story: "AI-20",
-    implemented: false,
+    implemented: true,
   },
   {
     name: "create_task",

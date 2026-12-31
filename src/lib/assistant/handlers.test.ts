@@ -7,6 +7,8 @@ const h = vi.hoisted(() => ({
   complete: vi.fn(),
   undo: vi.fn(),
   reschedule: vi.fn(),
+  suggest: vi.fn(),
+  accept: vi.fn(),
   addPlant: vi.fn(),
   openPage: vi.fn(),
 }));
@@ -18,11 +20,17 @@ vi.mock("@/actions/assistant-tasks", () => ({
   undoCompleteTaskForAssistant: h.undo,
 }));
 vi.mock("@/actions/tasks", () => ({ rescheduleTask: h.reschedule }));
+vi.mock("@/actions/care-plan", () => ({
+  suggestCarePlan: h.suggest,
+  acceptCarePlanReport: h.accept,
+}));
+
 vi.mock("@/actions/assistant-plants", () => ({ addPlantFromAssistant: h.addPlant }));
 vi.mock("@/actions/assistant-links", () => ({ openPageForAssistant: h.openPage }));
 
 import en from "../../../messages/en.json";
 import lt from "../../../messages/lt.json";
+import type { CarePlanSuggestion } from "@/lib/care/app-plan";
 import { ASSISTANT_HANDLERS, tasksPath } from "./handlers";
 import { ASSISTANT_TOOLS } from "./tools";
 
@@ -33,6 +41,8 @@ beforeEach(() => {
   h.complete.mockReset();
   h.undo.mockReset();
   h.reschedule.mockReset();
+  h.suggest.mockReset();
+  h.accept.mockReset();
   h.addPlant.mockReset();
   h.openPage.mockReset();
 });
@@ -82,14 +92,16 @@ describe("assistant tool handlers", () => {
     });
   });
 
-  it("the registry lists the reads, the task tools (AI-15), reschedule_task and the AI-17 tools, each with a handler", () => {
+  it("the registry lists the reads, the care plan pair, the task tools, reschedule_task and the AI-17 tools, each with a handler", () => {
     expect(Object.keys(ASSISTANT_HANDLERS).sort()).toEqual([
       "add_plant",
+      "apply_care_plan",
       "complete_task",
       "create_task",
       "get_garden_state",
       "list_care_rules",
       "open_page",
+      "preview_care_plan",
       "reschedule_task",
     ]);
   });
@@ -316,5 +328,123 @@ describe("assistant tool handlers", () => {
       expect(tasksPath(undefined)).toBe("/tasks");
       expect(tasksPath("en")).toBe("/en/tasks");
     });
+  });
+});
+
+describe("care plan handlers (AI-19, AI-20)", () => {
+  const plan: CarePlanSuggestion = {
+    planVersion: "v1",
+    today: "2027-01-15",
+    matchedPlants: 1,
+    tasks: [
+      {
+        proposalId: "r1@p1@2027-03-01",
+        plantId: "p1",
+        plantLabel: "Apple tree",
+        type: "pruning",
+        title: "Prune",
+        dueDate: "2027-03-01",
+        windowEnd: "2027-03-31",
+        recurrence: null,
+        recurrenceEndsAt: null,
+        notice: null,
+        source: { title: "LAMMC", url: "https://example.org" },
+      },
+    ],
+  };
+
+  it("both tools take only a period and filters: the model has no field for task ids", () => {
+    for (const name of ["preview_care_plan", "apply_care_plan"]) {
+      const schema = ASSISTANT_HANDLERS[name].inputSchema as {
+        properties: Record<string, unknown>;
+        additionalProperties: boolean;
+      };
+      expect(Object.keys(schema.properties).sort()).toEqual([
+        "from",
+        "plantIds",
+        "taskTypes",
+        "to",
+      ]);
+      expect(schema.additionalProperties).toBe(false);
+    }
+  });
+
+  it("preview reads for the app's garden and hands the full plan to the chat, the model a summary", async () => {
+    h.suggest.mockResolvedValue({ ok: true, data: plan });
+    const onPlan = vi.fn();
+    const out = await ASSISTANT_HANDLERS.preview_care_plan.execute(
+      { from: "2027-03-01", to: "2027-03-31" },
+      { gardenId: "g1", locale: "en", canEdit: true, onPlan },
+    );
+    expect(h.suggest).toHaveBeenCalledWith("g1", "en", { from: "2027-03-01", to: "2027-03-31" });
+    expect(onPlan).toHaveBeenCalledWith(plan, { from: "2027-03-01", to: "2027-03-31" });
+    expect(out).toMatchObject({ ok: true, data: { taskCount: 1 } });
+    expect(JSON.stringify(out)).not.toContain("r1@p1");
+  });
+
+  it("preview with no arguments asks for no filters; a failure passes through", async () => {
+    h.suggest.mockResolvedValue({ ok: false, error: "planFiltersInvalid" });
+    expect(await ASSISTANT_HANDLERS.preview_care_plan.execute({}, { gardenId: "g1" })).toEqual({
+      ok: false,
+      error: "planFiltersInvalid",
+    });
+    expect(h.suggest).toHaveBeenCalledWith("g1", undefined, undefined);
+  });
+
+  it("apply without an approved review saves nothing, whatever the model sent", async () => {
+    const out = await ASSISTANT_HANDLERS.apply_care_plan.execute(
+      { proposalIds: ["r1@p1@2027-03-01"], approval: { ids: ["x"] } },
+      { gardenId: "g1" },
+    );
+    expect(out).toEqual({ ok: false, error: "reviewRequired" });
+    expect(h.accept).not.toHaveBeenCalled();
+    expect(h.suggest).not.toHaveBeenCalled();
+  });
+
+  it("apply without a review because the plan could not be built reports that reason", async () => {
+    const out = await ASSISTANT_HANDLERS.apply_care_plan.execute(
+      {},
+      { gardenId: "g1", reviewError: "planFiltersInvalid" },
+    );
+    expect(out).toEqual({ ok: false, error: "planFiltersInvalid" });
+    expect(h.accept).not.toHaveBeenCalled();
+  });
+
+  it("apply saves exactly the approved ids, ignoring the model's arguments", async () => {
+    h.accept.mockResolvedValue({
+      ok: true,
+      data: {
+        created: 1,
+        alreadyAdded: 0,
+        createdTasks: [{ taskId: "t1", proposalId: "r1@p1@2027-03-01" }],
+      },
+    });
+    const onSaved = vi.fn();
+    const out = await ASSISTANT_HANDLERS.apply_care_plan.execute(
+      { from: "2030-01-01" },
+      {
+        gardenId: "g1",
+        locale: "lt",
+        onSaved,
+        approval: { plan, filters: undefined, ids: ["r1@p1@2027-03-01"] },
+      },
+    );
+    expect(h.accept).toHaveBeenCalledWith("g1", {
+      planVersion: "v1",
+      proposalIds: ["r1@p1@2027-03-01"],
+      filters: undefined,
+      locale: "lt",
+    });
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ created: 1 }));
+    expect(out).toMatchObject({ ok: true, data: { saved: 1, taskListPath: "/tasks" } });
+  });
+
+  it("a stale plan on the first call is a failure and nothing is reported as saved", async () => {
+    h.accept.mockResolvedValue({ ok: false, error: "planStale" });
+    const out = await ASSISTANT_HANDLERS.apply_care_plan.execute(
+      {},
+      { gardenId: "g1", approval: { plan, filters: undefined, ids: ["r1@p1@2027-03-01"] } },
+    );
+    expect(out).toEqual({ ok: false, error: "planStale" });
   });
 });

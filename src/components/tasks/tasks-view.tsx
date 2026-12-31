@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { CalendarDays, List, Plus } from "lucide-react";
@@ -9,6 +9,7 @@ import { deleteTask } from "@/actions/tasks";
 import { Button } from "@/components/ui/button";
 import { bucketForDueDate, type DueBucket } from "@/lib/dates";
 import { useQuickAddDialog } from "@/hooks/use-quick-add";
+import { HIGHLIGHT_MS, NEW_TASKS_EVENT, takeNewTasks } from "@/lib/new-task-highlight";
 import type { TaskRow as Task } from "@/lib/queries/tasks";
 import { TaskRow } from "./task-row";
 import { TaskCalendar } from "./task-calendar";
@@ -37,6 +38,40 @@ export function TasksView({
   const [selectedDate, setSelectedDate] = useState(today);
   const [editing, setEditing] = useState<Task | undefined>(undefined);
   const quickAdd = useQuickAddDialog(canEdit);
+
+  // AI-20: tasks the assistant just saved are highlighted for a moment. The ids come from the chat
+  // (sessionStorage). They are read on mount and again whenever the chat announces new ones, so the
+  // highlight also works when the user is already on this page. Each batch is consumed once.
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    const read = () => {
+      const ids = takeNewTasks();
+      if (ids.size > 0) setFresh(ids);
+    };
+    // Reading browser storage is an external system, so this is an effect, not render-time state.
+    read();
+    window.addEventListener(NEW_TASKS_EVENT, read);
+    return () => window.removeEventListener(NEW_TASKS_EVENT, read);
+  }, []);
+  // The fade timer lives in its own effect keyed on the ids, so a repeated effect run (StrictMode in
+  // development) cannot leave a highlight without a timer.
+  useEffect(() => {
+    if (fresh.size === 0) return;
+    const timer = window.setTimeout(() => setFresh(new Set()), HIGHLIGHT_MS);
+    return () => window.clearTimeout(timer);
+  }, [fresh]);
+  // Bring the first new task into view, once per batch (the list may arrive after the ids).
+  const scrolledTo = useRef<ReadonlySet<string> | null>(null);
+  useEffect(() => {
+    if (fresh.size === 0 || scrolledTo.current === fresh) return;
+    const first = tasks.find((task) => fresh.has(task.id));
+    if (!first) return;
+    scrolledTo.current = fresh;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    document
+      .querySelector(`[data-task-id="${first.id}"]`)
+      ?.scrollIntoView?.({ block: "center", behavior: reduced ? "auto" : "smooth" });
+  }, [fresh, tasks]);
 
   const grouped = useMemo(() => {
     const groups: Record<DueBucket, Task[]> = {
@@ -141,7 +176,12 @@ export function TasksView({
                 </h2>
                 <ul className="flex flex-col gap-2">
                   {grouped[bucket].map((task) => (
-                    <TaskRow key={task.id} task={task} {...listProps} />
+                    <TaskRow
+                      key={task.id}
+                      task={task}
+                      highlight={fresh.has(task.id)}
+                      {...listProps}
+                    />
                   ))}
                 </ul>
               </section>
@@ -163,7 +203,7 @@ export function TasksView({
           ) : (
             <ul className="flex flex-col gap-2">
               {dayTasks.map((task) => (
-                <TaskRow key={task.id} task={task} {...listProps} />
+                <TaskRow key={task.id} task={task} highlight={fresh.has(task.id)} {...listProps} />
               ))}
             </ul>
           )}

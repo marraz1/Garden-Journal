@@ -1,5 +1,6 @@
 import type { AssistantGardenState } from "./garden-state";
 import type { AiPrefs } from "./ai-storage";
+import type { PlanReview } from "./care-review";
 import { ASSISTANT_TOOLS, changesData, type AssistantToolSpec } from "./tools";
 
 /**
@@ -60,6 +61,11 @@ export interface PendingConfirmation {
   needsExpand: boolean;
   /** Every item can be shown in full; false means only Decline works. */
   reviewable: boolean;
+  /**
+   * A care plan review (AI-20). When set, the app draws the plan with its own buttons instead of
+   * the generic card, and only `answerReview` can approve it; `items` is empty.
+   */
+  review?: PlanReview;
 }
 
 /** Names the garden gives to ids; ids of another garden are simply absent. */
@@ -324,4 +330,15 @@ export function toolsInRequest(
     const t = toolOf(i.action, tools);
     return t ? [t] : [];
   });
+}
+
+/**
+ * True when the request has a tool that draws its own review card (AI-20). Such a call is reviewed
+ * alone: a request that mixes it with other actions is refused, so one button never approves two things.
+ */
+export function hasOwnReview(
+  items: readonly ConfirmRequestItem[],
+  tools: readonly AssistantToolSpec[] = ASSISTANT_TOOLS,
+): boolean {
+  return toolsInRequest(items, tools).some((t) => t.ownReview === true);
 }

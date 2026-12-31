@@ -61,7 +61,7 @@ vi.mock("@/db", () => ({
   },
 }));
 
-import { acceptCarePlan, suggestCarePlan } from "@/actions/care-plan";
+import { acceptCarePlan, acceptCarePlanReport, suggestCarePlan } from "@/actions/care-plan";
 import { requireGardenAccess } from "@/lib/guards";
 import { plantHash } from "@/lib/care/plan-export";
 
@@ -167,6 +167,46 @@ describe("acceptCarePlan", () => {
       expect(String(row.seriesId)).toMatch(/^care:tomato\..+@p1$/);
     }
     expect(rows.some((row) => row.recurrence !== null)).toBe(true);
+  });
+
+  it("acceptCarePlanReport (AI-20) also says which tasks it created, in the order they were inserted", async () => {
+    const p = await plan();
+    const ids = p.tasks.map((t) => t.proposalId);
+    const r = await acceptCarePlanReport("g1", {
+      planVersion: p.planVersion,
+      proposalIds: ids,
+      locale: "en",
+    });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.data.created).toBe(ids.length);
+    expect(r.data.alreadyAdded).toBe(0);
+    const rows = h.inserted[0];
+    expect(r.data.createdTasks).toHaveLength(ids.length);
+    r.data.createdTasks.forEach((c, i) => {
+      expect(rows[i].id).toBe(c.taskId);
+      expect(ids).toContain(c.proposalId);
+    });
+    expect(new Set(r.data.createdTasks.map((c) => c.taskId)).size).toBe(ids.length);
+    expect(new Set(r.data.createdTasks.map((c) => c.proposalId))).toEqual(new Set(ids));
+  });
+
+  it("acceptCarePlanReport keeps every guard: viewers are refused, a stale plan saves nothing", async () => {
+    const p = await plan();
+    h.role = "viewer";
+    expect(
+      await acceptCarePlanReport("g1", {
+        planVersion: p.planVersion,
+        proposalIds: [p.tasks[0].proposalId],
+      }),
+    ).toMatchObject({ ok: false, error: "forbidden" });
+    h.role = "editor";
+    expect(
+      await acceptCarePlanReport("g1", {
+        planVersion: "old",
+        proposalIds: [p.tasks[0].proposalId],
+      }),
+    ).toMatchObject({ ok: false, error: "planStale" });
+    expect(h.inserted).toEqual([]);
   });
 
   it("is idempotent: tasks that already exist are not inserted again", async () => {
