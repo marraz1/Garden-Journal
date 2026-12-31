@@ -157,6 +157,13 @@ interface ChatStore {
   ownerKey: string;
   gardenId: string | null;
   chat: ConversationController;
+  /** What the user has not seen yet (badge, notice) and the quiet flag, so a rebuild keeps them. */
+  news: NewsState;
+  quiet: boolean;
+}
+interface NewsState {
+  unseen: number;
+  notice: BackgroundNoticeKind | null;
 }
 let chatStore: ChatStore | null = null;
 const live: Required<ChatDeps> = {
@@ -200,18 +207,22 @@ export function AssistantProvider({
   const chatRef = useRef<ConversationController | null>(adopted?.chat ?? null);
   const openRef = useRef(false);
   // A decline caused by closing the window: the turn's answer that follows is not news.
-  const quietRef = useRef(false);
+  const quietRef = useRef(adopted?.quiet ?? false);
+  const setQuiet = useCallback((value: boolean) => {
+    quietRef.current = value;
+    if (chatStore && chatStore.chat === chatRef.current) chatStore.quiet = value;
+  }, []);
   const unwatchRef = useRef<(() => void) | null>(null);
   const [busy, setBusy] = useState(adopted ? adopted.chat.getSnapshot().busy : false);
-  const [news, setNews] = useState<{ unseen: number; notice: BackgroundNoticeKind | null }>({
-    unseen: 0,
-    notice: null,
-  });
+  const [news, setNews] = useState<NewsState>(adopted?.news ?? { unseen: 0, notice: null });
+  useEffect(() => {
+    if (chatStore && chatStore.chat === chatRef.current) chatStore.news = news;
+  }, [news]);
   const setOpen = useCallback((next: boolean) => {
     // AI-14: closing the window while a card is open declines it, so a turn never waits behind a
     // window the user has put away. AI-21: a card that appears while the window is already closed
     // is a different case and stays pending, so only an open-to-closed change declines.
-    if (!next && openRef.current && chatRef.current?.declinePending()) quietRef.current = true;
+    if (!next && openRef.current && chatRef.current?.declinePending()) setQuiet(true);
     openRef.current = next;
     if (next) {
       setHasOpened(true);
@@ -230,28 +241,31 @@ export function AssistantProvider({
   const [planEditing, setPlanEditing] = useState(false);
   const gardenIdRef = useRef<string | null>(gardenId);
   // Watches the controller for as long as this provider is mounted, window open or not (AI-21).
-  const watch = useCallback((chat: ConversationController) => {
-    unwatchRef.current?.();
-    let previous = chat.getSnapshot();
-    unwatchRef.current = chat.subscribe(() => {
-      const next = chat.getSnapshot();
-      const before = previous;
-      previous = next;
-      setBusy(shouldWarnOnUnload(next));
-      if (conversationWasCleared(before, next)) {
-        quietRef.current = false;
-        setNews({ unseen: 0, notice: null });
-        return;
-      }
-      let kind = openRef.current ? null : noticeForChange(before, next);
-      if (kind === "confirm" || !next.busy) {
-        // The user's own decline-by-close was answered, or the turn needs them again.
-        if (kind !== "confirm" && quietRef.current) kind = null;
-        quietRef.current = false;
-      }
-      if (kind) setNews((n) => ({ unseen: n.unseen + 1, notice: kind }));
-    });
-  }, []);
+  const watch = useCallback(
+    (chat: ConversationController) => {
+      unwatchRef.current?.();
+      let previous = chat.getSnapshot();
+      unwatchRef.current = chat.subscribe(() => {
+        const next = chat.getSnapshot();
+        const before = previous;
+        previous = next;
+        setBusy(shouldWarnOnUnload(next));
+        if (conversationWasCleared(before, next)) {
+          setQuiet(false);
+          setNews({ unseen: 0, notice: null });
+          return;
+        }
+        let kind = openRef.current ? null : noticeForChange(before, next);
+        if (kind === "confirm" || !next.busy) {
+          // The user's own decline-by-close was answered, or the turn needs them again.
+          if (kind !== "confirm" && quietRef.current) kind = null;
+          setQuiet(false);
+        }
+        if (kind) setNews((n) => ({ unseen: n.unseen + 1, notice: kind }));
+      });
+    },
+    [setQuiet],
+  );
   useEffect(() => {
     if (chatRef.current) watch(chatRef.current);
     return () => {
@@ -268,7 +282,14 @@ export function AssistantProvider({
           onGardenChanged: () => live.onGardenChanged(),
         });
         chatRef.current = chat;
-        if (ownerKey !== null) chatStore = { ownerKey, gardenId: gardenIdRef.current, chat };
+        if (ownerKey !== null)
+          chatStore = {
+            ownerKey,
+            gardenId: gardenIdRef.current,
+            chat,
+            news: { unseen: 0, notice: null },
+            quiet: false,
+          };
         watch(chat);
       }
       return chatRef.current;

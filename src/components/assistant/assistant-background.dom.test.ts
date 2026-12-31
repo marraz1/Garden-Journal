@@ -477,6 +477,66 @@ describe("the language is changed while the assistant works (AI-21)", () => {
     expect(document.querySelectorAll('[data-testid="user-message"]')).toHaveLength(1);
   });
 
+  it("a badge and notice already showing are still showing after the rebuild; opening clears them", async () => {
+    script({ tool: "get_garden_state" }, { text: "All tidy." });
+    render({ ownerKey: "me@example.test" });
+    act(() => q("assistant-button")!.click());
+    await until(() => windowOpen() && !!input(), "window");
+    type("tidy");
+    act(() => q<HTMLButtonElement>("assistant-send")!.click());
+    await until(() => provider.modelCalls.length === 1, "first model call");
+    await closeWindow();
+    release!();
+    await until(() => notice() !== null, "notice");
+
+    render({ ownerKey: "me@example.test", generation: 1, messages: lt as typeof en });
+    expect(badge()!.textContent).toBe("1");
+    expect(notice()!.textContent).toContain("Atsakymas paruoštas");
+    act(() => q("assistant-notice-open")!.click());
+    await until(() => windowOpen(), "window");
+    expect(badge()).toBeNull();
+    expect(notice()).toBeNull();
+  });
+
+  it("a card waiting while closed is still announced after the rebuild, and still pending", async () => {
+    script({ tool: "create_task", args: { title: "Water" } }, { text: "Saved it." });
+    render({ ownerKey: "me@example.test" });
+    act(() => q("assistant-button")!.click());
+    await until(() => windowOpen() && !!input(), "window");
+    type("add");
+    act(() => q<HTMLButtonElement>("assistant-send")!.click());
+    await until(() => provider.modelCalls.length === 1, "first model call");
+    await closeWindow();
+    release!();
+    await until(() => notice() !== null, "notice");
+    expect(notice()!.getAttribute("data-kind")).toBe("confirm");
+
+    render({ ownerKey: "me@example.test", generation: 1, messages: lt as typeof en });
+    expect(notice()!.getAttribute("data-kind")).toBe("confirm");
+    expect(notice()!.textContent).toContain("Laukiama jūsų patvirtinimo");
+    expect(badge()!.textContent).toBe("1");
+    expect(create.execute).not.toHaveBeenCalled();
+    act(() => q("assistant-notice-open")!.click());
+    await until(() => q("assistant-confirmation") !== null, "card");
+    expect(badge()).toBeNull();
+  });
+
+  it("a different user adopts neither the chat nor the badge", async () => {
+    script({ tool: "get_garden_state" }, { text: "All tidy." });
+    render({ ownerKey: "me@example.test" });
+    act(() => q("assistant-button")!.click());
+    await until(() => windowOpen() && !!input(), "window");
+    type("tidy");
+    act(() => q<HTMLButtonElement>("assistant-send")!.click());
+    await until(() => provider.modelCalls.length === 1, "first model call");
+    await closeWindow();
+    release!();
+    await until(() => badge() !== null, "badge");
+    render({ ownerKey: "other@example.test", generation: 1 });
+    expect(badge()).toBeNull();
+    expect(notice()).toBeNull();
+  });
+
   it("a different signed-in user never gets the conversation", async () => {
     script({ tool: "get_garden_state" }, { text: "All tidy." });
     render({ ownerKey: "me@example.test" });
