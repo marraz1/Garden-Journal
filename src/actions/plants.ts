@@ -7,6 +7,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { beds, plantCatalog, plants } from "@/db/schema";
 import { FOLD_FROM, FOLD_TO, catalogPattern } from "@/lib/catalog-search";
+import { todayInAppZone } from "@/lib/dates";
 import { requireGardenAccess, requireUser } from "@/lib/guards";
 import { plantSchema } from "@/lib/validation";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
@@ -137,9 +138,7 @@ export async function updatePlantStatus(
         status,
         // Record the planting date the first time it is marked as planted.
         plantedDate:
-          status === "planted" && !plant.plantedDate
-            ? format(new Date(), "yyyy-MM-dd")
-            : plant.plantedDate,
+          status === "planted" && !plant.plantedDate ? todayInAppZone() : plant.plantedDate,
       })
       .where(eq(plants.id, plantId));
 
