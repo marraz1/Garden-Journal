@@ -144,3 +144,20 @@ describe("repeated-prefix performance (D1)", () => {
     }
   });
 });
+
+describe("links the assistant tools return (AI-17)", () => {
+  it("the paths of open_page are in-app links", () => {
+    for (const href of [
+      "/plan",
+      "/en/plan",
+      "/en/plan?add=tree",
+      "/plan?add=bush",
+      "/en/tasks",
+      "/objects/abc123",
+      "/en/objects/o%201",
+      "/en/beds/b1",
+    ]) {
+      expect(classifyHref(href), href).toEqual({ kind: "internal", href });
+    }
+  });
+});

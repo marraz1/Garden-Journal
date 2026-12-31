@@ -311,6 +311,11 @@ export default function AssistantWindow() {
             <div className={cn("min-h-0 flex-1 flex-col", showSettings ? "hidden" : "flex")}>
               <ConversationLog
                 snapshot={snapshot}
+                // On the phone the sheet covers the page, so it closes to show where the link went;
+                // the conversation is kept. The web window stays beside the page.
+                onNavigate={() => {
+                  if (mode === "sheet") setOpen(false);
+                }}
                 onUndo={(stepId) => void controller.undo(stepId)}
                 onOpenSettings={() => setView("settings")}
                 onRetry={() => controller.retryKept({ locale })}
