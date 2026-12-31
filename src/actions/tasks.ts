@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, or } from "drizzle-orm";
 import { format, isValid, parseISO } from "date-fns";
 import { z } from "zod";
 import { db } from "@/db";
@@ -10,7 +10,7 @@ import { requireGardenAccess } from "@/lib/guards";
 import { objectInGarden, taskLinksInGarden } from "@/lib/object-link";
 import { taskSchema } from "@/lib/validation";
 import { CARE_SERIES_PREFIX } from "@/lib/care/series";
-import { nextDueDate, nextOccurrenceValues } from "@/lib/recurrence";
+import { monthlyAnchorDay, nextDueDate, nextOccurrenceValues } from "@/lib/recurrence";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 
 function revalidateTaskViews() {
@@ -148,24 +148,41 @@ export async function completeTask(
 
     if (task.status === "done") return ok({ spawnedId: null, nextDate: null });
 
-    await db
-      .update(tasks)
-      .set({ status: "done", completedAt: new Date(), completedBy: user.id })
-      .where(eq(tasks.id, taskId));
+    // The status flip and the next occurrence commit together, and the flip only succeeds on a
+    // row that is still open: of two parallel completions exactly one gets a row back and spawns.
+    const outcome = await db.transaction(async (tx) => {
+      const flipped = await tx
+        .update(tasks)
+        .set({ status: "done", completedAt: new Date(), completedBy: user.id })
+        .where(and(eq(tasks.id, taskId), eq(tasks.status, "open")))
+        .returning({ id: tasks.id });
+      if (flipped.length === 0) return { spawnedId: null, nextDate: null };
 
-    let spawnedId: string | null = null;
-    const next = nextDueDate(task.recurrence, task.dueDate, task.recurrenceEndsAt);
+      let anchorDay: number | undefined;
+      if (task.recurrence?.freq === "monthly") {
+        const sid = task.seriesId ?? task.id;
+        const [first] = await tx
+          .select({ dueDate: tasks.dueDate })
+          .from(tasks)
+          .where(
+            and(eq(tasks.gardenId, task.gardenId), or(eq(tasks.seriesId, sid), eq(tasks.id, sid))),
+          )
+          .orderBy(asc(tasks.dueDate))
+          .limit(1);
+        anchorDay = monthlyAnchorDay(task.dueDate, first?.dueDate);
+      }
 
-    if (next) {
-      const [spawned] = await db
+      const next = nextDueDate(task.recurrence, task.dueDate, task.recurrenceEndsAt, anchorDay);
+      if (!next) return { spawnedId: null, nextDate: null };
+      const [spawned] = await tx
         .insert(tasks)
         .values(nextOccurrenceValues(task, next))
         .returning({ id: tasks.id });
-      spawnedId = spawned.id;
-    }
+      return { spawnedId: spawned.id, nextDate: next };
+    });
 
     revalidateTaskViews();
-    return ok({ spawnedId, nextDate: next });
+    return ok(outcome);
   });
 }
 

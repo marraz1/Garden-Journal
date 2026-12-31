@@ -33,8 +33,8 @@ vi.mock("@/lib/object-link", () => ({
     return h.linksOk;
   },
 }));
-vi.mock("@/db", () => ({
-  db: {
+vi.mock("@/db", () => {
+  const db = {
     select: () => ({
       from: () => ({
         where: (w: unknown) => {
@@ -52,7 +52,13 @@ vi.mock("@/db", () => ({
     update: () => ({
       set: (v: unknown) => {
         h.updated.push(v);
-        return { where: async () => undefined };
+        // Awaitable (reopen) and `.returning()` (the conditional completion update) alike.
+        return {
+          where: () => ({
+            then: (res: (v: undefined) => void) => res(undefined),
+            returning: async () => [{ id: "t1" }],
+          }),
+        };
       },
     }),
     delete: () => ({
@@ -60,8 +66,10 @@ vi.mock("@/db", () => ({
         h.deleted += 1;
       },
     }),
-  },
-}));
+    transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(db),
+  };
+  return { db };
+});
 
 import { PgDialect } from "drizzle-orm/pg-core";
 import { AuthError, ForbiddenError } from "@/lib/guards";
