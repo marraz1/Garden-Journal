@@ -4,13 +4,14 @@ import type { ActionResult } from "@/lib/action-result";
 import {
   ConversationController,
   type ChatMessage,
+  type ChatStep,
   type ChatSnapshot,
   type RuntimeModules,
 } from "./conversation";
 import type { AiPrefs, AiSetup } from "./ai-storage";
 import type { NameIndex } from "./confirmation";
 import type { AssistantToolHandler } from "./handlers";
-import { ASSISTANT_TOOLS, type AssistantToolSpec } from "./tools";
+import { ASSISTANT_TOOLS } from "./tools";
 import {
   APP_ORIGIN,
   FAKE_KEY,
@@ -36,16 +37,7 @@ const SETUP: AiSetup = {
   key: FAKE_KEY,
 };
 
-/** A writing tool that does not exist in the registry yet; stands in for AI-15 and later. */
-const WRITE_TOOL: AssistantToolSpec = {
-  name: "create_task",
-  description: "Creates one task.",
-  action: "editContent",
-  effect: "write",
-  story: "AI-15",
-  implemented: true,
-};
-const TOOLS = [...ASSISTANT_TOOLS.filter((t) => t.implemented), WRITE_TOOL];
+const TOOLS = ASSISTANT_TOOLS.filter((t) => t.implemented);
 
 const EMPTY_SCHEMA = { type: "object", properties: {}, additionalProperties: false };
 
@@ -66,6 +58,7 @@ let prefs: AiPrefs;
 let names: NameIndex;
 let chat: ConversationController;
 let snapshots: ChatSnapshot[];
+let changed: ReturnType<typeof vi.fn<() => void>>;
 
 const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 async function until(condition: () => boolean, what: string) {
@@ -96,6 +89,7 @@ beforeEach(() => {
   role = "editor";
   prefs = { askBeforeChange: false };
   names = new Map();
+  changed = vi.fn<() => void>();
   handlers = {
     get_garden_state: handler(async () => ({ ok: true, data: { garden: { name: "Orchard" } } })),
     list_care_rules: {
@@ -107,6 +101,7 @@ beforeEach(() => {
       execute: vi.fn(async () => ({ ok: true as const, data: { found: false } })),
     },
     create_task: handler(async () => ({ ok: true, data: { id: "t1" } })),
+    complete_task: handler(async () => ({ ok: true, data: { taskId: "t1" } })),
   };
   chat = new ConversationController({
     loadRuntime: loadRuntimeFromDisk,
@@ -118,6 +113,7 @@ beforeEach(() => {
     originUrl: () => `${APP_ORIGIN}/api/assistant/agent`,
     loadHandlers: async () => handlers,
     tools: TOOLS,
+    onGardenChanged: changed,
   });
   snapshots = [];
   chat.subscribe(() => snapshots.push(chat.getSnapshot()));
@@ -496,6 +492,181 @@ describe("the conversation stays out of our server (R7)", () => {
     spies.forEach((s) => s.mockRestore());
     expect(logged).not.toContain(FAKE_KEY);
     expect(logged).not.toContain("private");
+  });
+});
+
+describe("completing a task from the chat (AI-15)", () => {
+  const undoRun = vi.fn(async () => ({ ok: true as const, data: { removedNext: true } }));
+  const done = { taskId: "t1", alreadyDone: false, next: { id: "t2", dueDate: "2027-01-08" } };
+
+  beforeEach(() => {
+    undoRun.mockClear();
+    undoRun.mockResolvedValue({ ok: true as const, data: { removedNext: true } });
+    handlers.complete_task = {
+      ...handler(async () => ({ ok: true, data: done })),
+      inputSchema: {
+        type: "object",
+        properties: { taskId: { type: "string" } },
+        additionalProperties: false,
+      },
+      undo: {
+        target: (data) => {
+          const d = data as typeof done;
+          return d.alreadyDone ? null : { taskId: d.taskId, nextId: d.next?.id ?? null };
+        },
+        run: undoRun,
+      },
+    };
+  });
+
+  const finishedStep = () => (last() as { steps: ChatStep[] }).steps[0];
+
+  it("refreshes the page behind the window after a saved change, so the list is current", async () => {
+    script({ tool: "complete_task", args: { taskId: "t1" } }, { text: "Done." });
+    await chat.send("done with the watering", { locale: "en" });
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not refresh after a read or after a refused change", async () => {
+    script({ tool: "get_garden_state" }, { text: "ok" });
+    await chat.send("hi", { locale: "en" });
+    handlers.complete_task.execute.mockResolvedValue({ ok: false, error: "notFound" });
+    script({ tool: "complete_task", args: { taskId: "x" } }, { text: "Not found." });
+    await chat.send("finish x", { locale: "en" });
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it("offers Undo on the finished step and keeps ids out of the step data", async () => {
+    script({ tool: "complete_task", args: { taskId: "t1" } }, { text: "Done." });
+    await chat.send("done", { locale: "en" });
+    expect(finishedStep()).toMatchObject({
+      tool: "complete_task",
+      status: "done",
+      undo: "available",
+    });
+    expect(JSON.stringify(messages())).not.toContain("t2");
+  });
+
+  it("offers no Undo when the task was already done", async () => {
+    handlers.complete_task.execute.mockResolvedValue({
+      ok: true,
+      data: { taskId: "t1", alreadyDone: true, next: null },
+    });
+    script({ tool: "complete_task", args: { taskId: "t1" } }, { text: "It was done." });
+    await chat.send("done", { locale: "en" });
+    expect(finishedStep().undo).toBeUndefined();
+  });
+
+  it("Undo reopens through the tool's undo with the task and the next occurrence, then refreshes", async () => {
+    script({ tool: "complete_task", args: { taskId: "t1" } }, { text: "Done." });
+    await chat.send("done", { locale: "en" });
+    changed.mockClear();
+    await chat.undo(finishedStep().id);
+    expect(undoRun).toHaveBeenCalledWith({ taskId: "t1", nextId: "t2" }, { gardenId: "garden-1" });
+    expect(finishedStep().undo).toBe("done");
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it("Undo works once: a second press does nothing", async () => {
+    script({ tool: "complete_task", args: { taskId: "t1" } }, { text: "Done." });
+    await chat.send("done", { locale: "en" });
+    const id = finishedStep().id;
+    await chat.undo(id);
+    await chat.undo(id);
+    expect(undoRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("a failed Undo says so and can be tried again; the page is not refreshed for it", async () => {
+    script({ tool: "complete_task", args: { taskId: "t1" } }, { text: "Done." });
+    await chat.send("done", { locale: "en" });
+    changed.mockClear();
+    undoRun.mockResolvedValueOnce({ ok: false, error: "generic" } as never);
+    await chat.undo(finishedStep().id);
+    expect(finishedStep().undo).toBe("failed");
+    expect(changed).not.toHaveBeenCalled();
+    await chat.undo(finishedStep().id);
+    expect(finishedStep().undo).toBe("done");
+  });
+
+  it("an Undo that throws is shown as failed, not as undone", async () => {
+    script({ tool: "complete_task", args: { taskId: "t1" } }, { text: "Done." });
+    await chat.send("done", { locale: "en" });
+    undoRun.mockRejectedValueOnce(new Error("offline"));
+    await chat.undo(finishedStep().id);
+    expect(finishedStep().undo).toBe("failed");
+  });
+
+  it("tells the model about the Undo with the next message, once", async () => {
+    script({ tool: "complete_task", args: { taskId: "t1" } }, { text: "Done." });
+    await chat.send("done", { locale: "en" });
+    await chat.undo(finishedStep().id);
+    script({ text: "ok" }, { text: "ok again" });
+    await chat.send("what is open?", { locale: "en" });
+    await chat.send("and now?", { locale: "en" });
+    const users = provider.modelCalls
+      .slice(-2)
+      .map(
+        (c) =>
+          (JSON.parse(c.body).messages as { role: string; content: string }[])
+            .filter((m) => m.role === "user")
+            .at(-1)!.content,
+      );
+    expect(users[0]).toMatch(/pressed Undo/);
+    expect(users[1]).not.toMatch(/pressed Undo/);
+  });
+
+  it("an Undo refused for good shows the refusal and never offers the button again (D1)", async () => {
+    script({ tool: "complete_task", args: { taskId: "t1" } }, { text: "Done." });
+    await chat.send("done", { locale: "en" });
+    undoRun.mockResolvedValueOnce({ ok: false, error: "undoUnavailable" } as never);
+    await chat.undo(finishedStep().id);
+    expect(finishedStep()).toMatchObject({ undo: "unavailable", undoError: "undoUnavailable" });
+    changed.mockClear();
+    await chat.undo(finishedStep().id);
+    expect(undoRun).toHaveBeenCalledTimes(1);
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it("a transient failure keeps the button and carries the error key (D1)", async () => {
+    script({ tool: "complete_task", args: { taskId: "t1" } }, { text: "Done." });
+    await chat.send("done", { locale: "en" });
+    undoRun.mockResolvedValueOnce({ ok: false, error: "generic" } as never);
+    await chat.undo(finishedStep().id);
+    expect(finishedStep()).toMatchObject({ undo: "failed", undoError: "generic" });
+  });
+
+  it("a second press while the first Undo is running starts only one run (D4)", async () => {
+    script({ tool: "complete_task", args: { taskId: "t1" } }, { text: "Done." });
+    await chat.send("done", { locale: "en" });
+    const gate = deferred<{ ok: true; data: { removedNext: boolean } }>();
+    undoRun.mockReturnValueOnce(gate.promise);
+    const id = finishedStep().id;
+    const first = chat.undo(id);
+    await until(() => finishedStep().undo === "working", "undo running");
+    await chat.undo(id);
+    expect(undoRun).toHaveBeenCalledTimes(1);
+    gate.resolve({ ok: true, data: { removedNext: true } });
+    await first;
+    expect(finishedStep().undo).toBe("done");
+    await chat.undo(id);
+    expect(undoRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("a new chat forgets what could be undone", async () => {
+    script({ tool: "complete_task", args: { taskId: "t1" } }, { text: "Done." });
+    await chat.send("done", { locale: "en" });
+    const id = finishedStep().id;
+    chat.reset();
+    await chat.undo(id);
+    expect(undoRun).not.toHaveBeenCalled();
+  });
+
+  it("does not undo into another garden after a switch", async () => {
+    script({ tool: "complete_task", args: { taskId: "t1" } }, { text: "Done." });
+    await chat.send("done", { locale: "en" });
+    gardenId = "garden-2";
+    await chat.undo(finishedStep().id);
+    expect(undoRun).not.toHaveBeenCalled();
   });
 });
 

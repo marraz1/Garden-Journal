@@ -9,6 +9,11 @@ const h = vi.hoisted(() => ({
 vi.mock("@/actions/assistant", () => ({ getAssistantGardenState: vi.fn() }));
 vi.mock("@/actions/assistant-care-rules", () => ({ listCareRulesForAssistant: vi.fn() }));
 vi.mock("@/actions/tasks", () => ({ rescheduleTask: vi.fn() }));
+vi.mock("@/actions/assistant-tasks", () => ({
+  createTaskForAssistant: vi.fn(),
+  completeTaskForAssistant: vi.fn(),
+  undoCompleteTaskForAssistant: vi.fn(),
+}));
 vi.mock("@/actions/care-plan", () => ({
   suggestCarePlan: h.suggest,
   acceptCarePlanReport: h.accept,

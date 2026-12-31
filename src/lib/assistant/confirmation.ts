@@ -72,6 +72,7 @@ export interface PendingConfirmation {
 export type NameIndex = ReadonlyMap<string, string>;
 
 const nameKey = (entity: ConfirmEntity, id: string) => `${entity}:${id}`;
+const taskDueKey = (id: string) => `taskDue:${id}`;
 
 /** Builds the name lookup from the `get_garden_state` result (the same data the model reads). */
 export function namesFromGardenState(state: AssistantGardenState): NameIndex {
@@ -85,7 +86,11 @@ export function namesFromGardenState(state: AssistantGardenState): NameIndex {
     const label = [p.name ?? p.nameEn, p.variety].filter(Boolean).join(" ");
     if (label) names.set(nameKey("plant", p.id), label);
   }
-  for (const t of state.tasks) names.set(nameKey("task", t.id), t.title);
+  for (const t of state.tasks) {
+    names.set(nameKey("task", t.id), t.title);
+    // Two open tasks can share a title; the card also shows the due date of the one named (AI-15).
+    names.set(taskDueKey(t.id), t.dueDate);
+  }
   return names;
 }
 
@@ -269,7 +274,18 @@ export function buildConfirmItems(
     const entries = Object.entries(args);
     const fields = entries
       .slice(0, REVIEW_LIMITS.fields)
-      .map(([key, value]) => ({ key: tidy(key), values: fieldValues(key, value, names, budget) }))
+      .flatMap(([key, value]) => {
+        const field = { key: tidy(key), values: fieldValues(key, value, names, budget) };
+        // Right after a `taskId` the task's own due date, so same-titled tasks look different.
+        const due =
+          typeof value === "string" && /taskid$/i.test(key)
+            ? names.get(taskDueKey(value))
+            : undefined;
+        const extra = due
+          ? [{ key: "taskDueDate", values: [{ kind: "date" as const, text: due }] }]
+          : [];
+        return [field, ...extra];
+      })
       .filter((f) => f.values.length > 0);
     return {
       tool: tool?.name ?? "",

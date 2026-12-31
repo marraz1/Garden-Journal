@@ -171,6 +171,18 @@
           "failed": "Could not check the care rules",
           "stopped": "Stopped while checking the care rules"
         },
+        "create_task": {
+          "running": "Saving the task…",
+          "done": "Saved the task",
+          "failed": "Could not save the task",
+          "stopped": "Stopped while saving the task"
+        },
+        "complete_task": {
+          "running": "Marking the task done…",
+          "done": "Marked the task done",
+          "failed": "Could not mark the task done",
+          "stopped": "Stopped while marking the task done"
+        },
         "reschedule_task": {
           "running": "Moving the task…",
           "done": "Moved the task",
@@ -245,7 +257,8 @@
         "variety": "Variety",
         "quantity": "Quantity",
         "plantedDate": "Planted",
-        "tasks": "Tasks"
+        "tasks": "Tasks",
+        "taskDueDate": "Due date of the task"
       },
       "more": "+{count} more",
       "hidden": "Some details are hidden. Show all of them before you confirm.",
@@ -253,6 +266,11 @@
       "showLess": "Show fewer details",
       "tooLarge": "This change is too large to check here, so it cannot be confirmed. Decline it and ask for a smaller change.",
       "repeatNote": "This is another change in the same request, so the assistant always asks first."
+    },
+    "undo": {
+      "button": "Undo",
+      "done": "Undone",
+      "failed": "Could not undo. Try again."
     },
     "windowCheckKey": "Need to check the key",
     "plan": {
@@ -920,6 +938,7 @@
     "importChecksum": "The file was changed after it was exported, so it was not imported. Export it again from the demo.",
     "importEmpty": "The plan file has no tasks to import.",
     "viewOnly": "You can only view this garden",
+    "undoUnavailable": "This cannot be undone any more, because the next task was already changed.",
     "retryLimit": "The assistant stopped repeating this action because it kept failing.",
     "reviewRequired": "The tasks were not saved because they were not approved on the review card."
   },

@@ -135,7 +135,10 @@ function fakeServer(initial: CarePlanSuggestion, opts: { failOnCall?: number } =
         data: {
           created: sel.proposalIds.length,
           alreadyAdded: 0,
-          createdTasks: sel.proposalIds.map((p: string) => ({ taskId: `task-${p}`, proposalId: p })),
+          createdTasks: sel.proposalIds.map((p: string) => ({
+            taskId: `task-${p}`,
+            proposalId: p,
+          })),
         },
       };
     }),

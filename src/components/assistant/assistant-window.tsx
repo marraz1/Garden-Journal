@@ -311,6 +311,7 @@ export default function AssistantWindow() {
             <div className={cn("min-h-0 flex-1 flex-col", showSettings ? "hidden" : "flex")}>
               <ConversationLog
                 snapshot={snapshot}
+                onUndo={(stepId) => void controller.undo(stepId)}
                 onOpenSettings={() => setView("settings")}
                 onRetry={() => controller.retryKept({ locale })}
                 onReview={(id, ids) => void controller.answerReview(id, ids)}
