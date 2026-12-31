@@ -42,7 +42,7 @@ test's allow list (`src/lib/public-surface.test.ts`) with exactly one import.
 | `apply_care_plan` | editor | irreversible | AI-20 | no |
 | `create_task` | editor | irreversible | AI-15 | no |
 | `complete_task` | editor | irreversible | AI-15 | no |
-| `reschedule_task` | editor | irreversible | AI-16 | no |
+| `reschedule_task` | editor | irreversible | AI-16 | yes (`rescheduleTask`, `src/actions/tasks.ts`) |
 | `add_plant` | editor | irreversible | AI-17 | no |
 | `open_page` | viewer | read | AI-17 | no |
 
@@ -60,6 +60,14 @@ Saving tools use effect `irreversible` because only that effect makes the engine
 - References: a task's `bedId`/`plantId`/`objectId`, a plant's `bedId`/`objectId` and a bed's `objectId` are kept only when they point at a record of this garden (`scopeReferences`); anything else becomes null. Own ids are read per garden (up to 5,000 per kind).
 - Texts typed by members are data (R7.4): the result carries `notice`, the instructions say the same, and texts are flattened to one line.
 - Works for V1 gardens (beds, no objects) and V2 gardens.
+
+## `reschedule_task` (AI-16, #342)
+
+- Server action `rescheduleTask(taskId, dueDate)` in `src/actions/tasks.ts`: loads the task, then `requireGardenAccess(task.gardenId, "editContent")` (viewer `forbidden`, non-member `notFound`), then checks the date (`invalidDate`; a real calendar day, so `2026-02-30` is refused) and the status (`taskNotOpen` for done or skipped). The write sets the `due_date` column only and is conditional on `status = open`, so a completion between the read and the write is refused too.
+- A repeating task: only this occurrence moves. Its rule, series and the other occurrences stay; completing it later works out the next one from the new date.
+- Result: `{ id, title, dueDate, previousDueDate }`. The instructions tell the model to name the task and its new date in the reply.
+- Relative dates ("tomorrow", "next Monday") are worked out by the model from `today` in `get_garden_state` (Europe/Vilnius); the schema takes `format: "date"`, which the runtime checks as a real day.
+- Asking: one task, no list, so no `batchArg`; the "Ask before every change" switch decides, and a second change in the same turn always asks.
 
 ## Roles and asking before a change (AI-14, #340)
 

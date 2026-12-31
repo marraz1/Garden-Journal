@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
+import { format, isValid, parseISO } from "date-fns";
 import { z } from "zod";
 import { db } from "@/db";
 import { tasks } from "@/db/schema";
@@ -29,6 +30,13 @@ function invalidKey(error: z.ZodError): string {
   return error.issues.some((i) => i.code === "too_big" && i.origin === "string")
     ? "fieldTooLong"
     : "required";
+}
+
+/** `yyyy-MM-dd` that is also a real calendar day (the shape check alone lets 2026-02-30 through). */
+function isRealIsoDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = parseISO(value);
+  return isValid(parsed) && format(parsed, "yyyy-MM-dd") === value;
 }
 
 export async function createTask(
@@ -196,5 +204,38 @@ export async function deleteTask(taskId: string): Promise<ActionResult> {
 
     revalidateTaskViews();
     return ok();
+  });
+}
+
+/**
+ * Moves one open task to another day and changes nothing else (AI-16). `updateTask` takes a whole
+ * task, so a date change through it could blank notes or recurrence; this writes the one column.
+ * For a repeating task only this occurrence moves: the rule, the series and the other occurrences
+ * stay, and the next one is still worked out from this date when it is completed.
+ */
+export async function rescheduleTask(
+  taskId: string,
+  dueDate: string,
+): Promise<ActionResult<{ id: string; title: string; dueDate: string; previousDueDate: string }>> {
+  return withAction(async () => {
+    if (typeof taskId !== "string" || taskId.length === 0) return fail("notFound");
+    const task = await loadTask(taskId);
+    if (!task) return fail("notFound");
+    // Before the date check: a non-member must learn nothing, not even that the date was bad.
+    await requireGardenAccess(task.gardenId, "editContent");
+
+    if (!isRealIsoDate(dueDate)) return fail("invalidDate");
+    if (task.status !== "open") return fail("taskNotOpen");
+
+    // `status = open` in the write closes the race with a completion between the read and the write.
+    const [moved] = await db
+      .update(tasks)
+      .set({ dueDate })
+      .where(and(eq(tasks.id, taskId), eq(tasks.gardenId, task.gardenId), eq(tasks.status, "open")))
+      .returning({ id: tasks.id, title: tasks.title, dueDate: tasks.dueDate });
+    if (!moved) return fail("taskNotOpen");
+
+    revalidateTaskViews();
+    return ok({ ...moved, previousDueDate: task.dueDate });
   });
 }

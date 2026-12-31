@@ -97,11 +97,12 @@ export const ASSISTANT_TOOLS: readonly AssistantToolSpec[] = [
   },
   {
     name: "reschedule_task",
-    description: "Changes only the due date of a task.",
+    description:
+      "Moves one open task to another day and changes nothing else. Arguments: taskId (an id from get_garden_state) and dueDate (yyyy-MM-dd). Work out relative dates such as tomorrow or next Monday from today in get_garden_state, never from memory. A repeating task moves only this occurrence. A task that is done cannot be moved. Reply with the task's title and its new date.",
     action: "editContent",
     effect: "irreversible",
     story: "AI-16",
-    implemented: false,
+    implemented: true,
   },
   {
     name: "add_plant",
