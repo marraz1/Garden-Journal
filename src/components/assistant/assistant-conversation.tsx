@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Check, CircleAlert, Minus } from "lucide-react";
 import type {
@@ -114,7 +114,7 @@ function AssistantMessage({ message }: { message: Exclude<ChatMessage, { role: "
     >
       <span className="sr-only">{t("authorAssistant")}</span>
       {message.steps.length > 0 && <ProgressSteps steps={message.steps} />}
-      {message.kind === "text" && <MessageText text={message.text} />}
+      {message.kind === "text" && <MessageText text={message.text} format="reply" />}
       {message.kind === "stopped" && <MessageText text={t("stopped")} />}
       {message.kind === "error" && <ErrorText kind={message.error} />}
     </div>
@@ -125,10 +125,13 @@ function AssistantMessage({ message }: { message: Exclude<ChatMessage, { role: "
 export function ConversationLog({
   snapshot,
   onAnswer,
+  welcome,
 }: {
   snapshot: ChatSnapshot;
   /** Confirm or Decline pressed on the confirmation card (AI-14). */
   onAnswer?: (id: string, accepted: boolean) => void;
+  /** Replaces the plain welcome line (AI-11: greeting and suggested questions). */
+  welcome?: ReactNode;
 }) {
   const t = useTranslations("assistant");
   const endRef = useRef<HTMLDivElement>(null);
@@ -146,7 +149,7 @@ export function ConversationLog({
       aria-label={t("messageList")}
       className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto p-4"
     >
-      <p className={cn(BUBBLE_ASSISTANT, "text-base")}>{t("welcome")}</p>
+      {welcome ?? <p className={cn(BUBBLE_ASSISTANT, "text-base")}>{t("welcome")}</p>}
       {messages.map((m) =>
         m.role === "user" ? (
           <div

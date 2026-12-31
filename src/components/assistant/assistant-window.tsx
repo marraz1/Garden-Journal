@@ -30,6 +30,7 @@ import { assistantWindowMode } from "@/lib/assistant-window";
 import { cn } from "@/lib/utils";
 import { useAssistant } from "./assistant-provider";
 import { ConversationLog } from "./assistant-conversation";
+import { AssistantWelcome } from "./assistant-welcome";
 import { AssistantSettings } from "./assistant-settings";
 import { AssistantSetup } from "./assistant-setup";
 import { useAiSetup } from "./use-ai-setup";
@@ -56,8 +57,18 @@ const HEADER_BUTTON =
  */
 export default function AssistantWindow() {
   const t = useTranslations("assistant");
-  const { open, setOpen, returnFocus, draft, setDraft, canDock, docked, setDocked } =
-    useAssistant();
+  const {
+    open,
+    setOpen,
+    returnFocus,
+    draft,
+    setDraft,
+    canDock,
+    docked,
+    setDocked,
+    getGardenId,
+    getRole,
+  } = useAssistant();
   const setup = useAiSetup();
   const soonId = useId();
   const isDesktop = useIsDesktop();
@@ -90,6 +101,12 @@ export default function AssistantWindow() {
     // The box is cleared at once; the message appears in the log in the same render.
     setDraft("");
     void controller.send(text, { locale });
+  };
+  // A suggestion goes the same way a typed message does; focus then moves to the message box.
+  const pickSuggestion = (question: string) => {
+    if (busy) return;
+    void controller.send(question, { locale });
+    (nonModal ? (inputRef.current ?? contentRef.current) : contentRef.current)?.focus();
   };
   const newChat = () => {
     controller.reset();
@@ -287,6 +304,15 @@ export default function AssistantWindow() {
                   // The card unmounts with the focused button; hand focus back to the message box.
                   inputRef.current?.focus();
                 }}
+                welcome={
+                  <AssistantWelcome
+                    gardenId={getGardenId()}
+                    role={getRole()}
+                    empty={snapshot.messages.length === 0}
+                    busy={busy}
+                    onPick={pickSuggestion}
+                  />
+                }
               />
 
               <div className="shrink-0 border-t border-border bg-card px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

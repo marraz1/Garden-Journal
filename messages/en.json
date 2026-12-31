@@ -127,6 +127,23 @@
     "comingSoon": "Available in a later update",
     "messageList": "Conversation with the garden assistant",
     "welcome": "Hi! I'm the garden assistant. Here you will be able to ask about your garden and have work planned for you.",
+    "suggest": {
+      "loading": "Loading suggestions",
+      "listLabel": "Suggested questions",
+      "greeting": "Hi! I see your garden “{garden}”. I can advise, plan work and save it. What do you need?",
+      "greetingReadOnly": "Hi! I see your garden “{garden}”. I can answer questions about it and give advice. What do you need?",
+      "items": {
+        "overdue": "Which tasks are overdue?",
+        "plantCare": "What does the plant “{plant}” need and when?",
+        "planSeason": "Plan this season's work for my plants",
+        "whatToPlant": "What could I plant in my garden?",
+        "upcoming": "What work is coming up this week?",
+        "addPlant": "Add a new plant to my garden",
+        "nextYear": "Help me plan my garden for next year",
+        "careRules": "How do the care rules work?",
+        "summary": "Summarise my garden"
+      }
+    },
     "messageLabel": "Your message to the garden assistant",
     "messagePlaceholder": "Ask or request…",
     "send": "Send",
