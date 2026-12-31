@@ -1,12 +1,17 @@
 import type { Locale } from "@/i18n/routing";
 import { APP_AGENT_BASE_PATH } from "./network";
-import type { AssistantToolHandler } from "./handlers";
+import type { AssistantToolHandler, CarePlanApproval } from "./handlers";
+import type { ActionResult } from "@/lib/action-result";
+import type { CarePlanSuggestion } from "@/lib/care/app-plan";
+import { carePlanFiltersSchema, type CarePlanFilters } from "@/lib/validation";
+import type { PlanView, SavedPlan } from "./care-review";
 import { withTurnContext } from "./turn-context";
 import { loadSetup, parsePrefs, readPrefsRaw, type AiPrefs, type AiSetup } from "./ai-storage";
 import {
   buildConfirmItems,
   changesIn,
   confirmationDecision,
+  hasOwnReview,
   previewHidesDetail,
   toolsInRequest,
   type ConfirmRequestItem,
@@ -69,12 +74,26 @@ export interface ChatStep {
   error?: string;
 }
 
+/**
+ * What the app itself adds under an assistant message (AI-20), drawn from tool results and never
+ * from the model's words: tasks it saved from a care plan, and plans shown as a read-only list.
+ */
+export interface AssistantExtras {
+  saved?: SavedPlan;
+  plans?: PlanView[];
+}
+
 export type ChatMessage =
-  | { id: string; role: "user"; text: string }
-  | { id: string; role: "assistant"; kind: "text"; text: string; steps: ChatStep[] }
+  | ({
+      id: string;
+      role: "assistant";
+      kind: "text";
+      text: string;
+      steps: ChatStep[];
+    } & AssistantExtras)
   /** Said after Stop: what was already saved stays saved. */
-  | { id: string; role: "assistant"; kind: "stopped"; steps: ChatStep[] }
-  | {
+  | ({ id: string; role: "assistant"; kind: "stopped"; steps: ChatStep[] } & AssistantExtras)
+  | ({
       id: string;
       role: "assistant";
       kind: "error";
@@ -82,7 +101,8 @@ export type ChatMessage =
       steps: ChatStep[];
       /** The question that failed is kept and sent again once the key is fixed (AI-12). */
       kept?: boolean;
-    };
+    } & AssistantExtras)
+  | { id: string; role: "user"; text: string };
 
 export interface ChatSnapshot {
   messages: readonly ChatMessage[];
@@ -114,6 +134,12 @@ export interface ConversationDeps {
   getRole: () => MemberRole | null;
   /** The assistant preferences, read at the moment a change is about to run. */
   getPrefs: () => AiPrefs;
+  /** Builds the care plan for a review card (AI-20). Default: the `suggestCarePlan` server action. */
+  buildPlan: (
+    gardenId: string,
+    locale: string,
+    filters: CarePlanFilters | undefined,
+  ) => Promise<ActionResult<CarePlanSuggestion>>;
   /** Names of the garden's beds, plants, objects and tasks, for the confirmation card. Best effort. */
   loadNames: (gardenId: string) => Promise<NameIndex>;
   /** Folder the engine reads `agent-manifest.json` from. */
@@ -181,6 +207,14 @@ interface Run {
   /** Changes this user turn has already asked about (or run). From the second on, the card is forced. */
   changes: number;
   session: Session | null;
+  /** What the user ticked on the review card. Set only by `answerReview`; read once by the save. */
+  approval: CarePlanApproval | null;
+  /** The plan could not be built for a review card: the save reports this instead of running. */
+  reviewError: string | null;
+  /** Plans to draw as read-only lists under the final message (a viewer's preview, an empty plan). */
+  plans: PlanView[];
+  /** What this turn saved from care plans; drawn under the final message. */
+  saved: SavedPlan | null;
 }
 
 /** Joins two abort signals; the first to fire wins. */
@@ -224,6 +258,8 @@ export class ConversationController {
       getRole: () => null,
       getPrefs: () => parsePrefs(readPrefsRaw()),
       loadNames: loadGardenNames,
+      buildPlan: async (gardenId, locale, filters) =>
+        (await import("@/actions/care-plan")).suggestCarePlan(gardenId, locale, filters),
       originUrl: () => `${location.origin}${APP_AGENT_BASE_PATH}`,
       loadHandlers: async () => (await import("./handlers")).ASSISTANT_HANDLERS,
       tools: ASSISTANT_TOOLS,
@@ -309,7 +345,16 @@ export class ConversationController {
 
   private async runTurn(message: string, locale: Locale, showQuestion: boolean): Promise<boolean> {
     const options = { locale };
-    const run: Run = { id: ++this.runSeq, failures: new Map(), changes: 0, session: null };
+    const run: Run = {
+      id: ++this.runSeq,
+      failures: new Map(),
+      changes: 0,
+      session: null,
+      approval: null,
+      reviewError: null,
+      plans: [],
+      saved: null,
+    };
     this.run = run;
     if (showQuestion) this.append({ id: this.nextId("u"), role: "user", text: message });
     this.update({ busy: true, steps: [], pending: null });
@@ -374,8 +419,12 @@ export class ConversationController {
     const steps = this.snapshot.steps.map((s) =>
       s.status === "running" ? { ...s, status: "stopped" as const } : s,
     );
+    const extras: AssistantExtras = {
+      ...(run.plans.length > 0 ? { plans: run.plans } : {}),
+      ...(run.saved ? { saved: run.saved } : {}),
+    };
     this.update({
-      messages: [...this.snapshot.messages, { ...message, steps } as ChatMessage],
+      messages: [...this.snapshot.messages, { ...message, steps, ...extras } as ChatMessage],
       busy: false,
       steps: [],
       pending: null,
@@ -518,10 +567,29 @@ export class ConversationController {
             this.markToolOutcome(session, tool.name, false, "retryLimit");
             return retryLimitResult();
           }
+          // What the user approved on the review card is handed over once, and only to the tool that
+          // owns that card. Nothing the model sent can reach it.
+          const approval = tool.ownReview && run ? run.approval : null;
+          const reviewError = tool.ownReview && run ? run.reviewError : null;
+          if (run) {
+            run.approval = null;
+            run.reviewError = null;
+          }
+          const canEdit = can(this.deps.getRole() ?? "viewer", "editContent");
           let outcome;
           try {
             outcome = toModelResult(
-              await handler.execute(args, { gardenId: session.gardenId, locale: session.locale }),
+              await handler.execute(args, {
+                gardenId: session.gardenId,
+                locale: session.locale,
+                canEdit,
+                approval,
+                reviewError,
+                onPlan: (plan, filters) => this.offerPlan(run, plan, filters, canEdit),
+                onSaved: (saved) => {
+                  if (run) run.saved = mergeSaved(run.saved, saved);
+                },
+              }),
             );
           } catch {
             outcome = unknownOutcomeResult();
@@ -549,6 +617,10 @@ export class ConversationController {
     // A role that no longer allows the change is refused by the handler; do not ask about it.
     const role = this.deps.getRole() ?? "viewer";
     if (toolsInRequest(items, this.deps.tools).some((t) => !can(role, t.action))) return true;
+    // A tool with its own review card (AI-20) is reviewed alone, on that card, whatever the switch says.
+    if (hasOwnReview(items, this.deps.tools)) {
+      return items.length === 1 ? this.reviewCarePlan(session, items[0]) : false;
+    }
     // Counted before any await, so calls made together in one model step are numbered in order.
     const run = this.run;
     const earlier = run.changes;
@@ -590,9 +662,146 @@ export class ConversationController {
     });
   }
 
+  /**
+   * The care plan review card (AI-20). It is built here from the server's own plan for the model's
+   * period and filters, never from text the model wrote. It always asks, whatever the switch says.
+   * Returns true only after `answerReview` approved a selection, or when no card could be built (the
+   * save then reports why and saves nothing: it has no approval to act on).
+   */
+  private async reviewCarePlan(session: Session, item: ConfirmRequestItem): Promise<boolean> {
+    const run = this.run;
+    if (!run || run.session !== session) return false;
+    run.approval = null;
+    run.reviewError = null;
+    const raw = item.arguments;
+    const args = raw !== null && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    const parsed =
+      Object.keys(args).length === 0
+        ? { success: true as const, data: undefined }
+        : carePlanFiltersSchema.safeParse(args);
+    if (!parsed.success) {
+      run.reviewError = "planFiltersInvalid";
+      return true;
+    }
+    const filters: CarePlanFilters | undefined = parsed.data;
+    const built = await this.buildPlanSafely(session, filters);
+    if (this.run !== run || session.stop.signal.aborted) return false;
+    if (!built.ok) {
+      run.reviewError = built.error;
+      return true;
+    }
+    if (this.pendingResolve) return false;
+    const pending: PendingConfirmation = {
+      id: this.nextId("c"),
+      items: [],
+      forced: null,
+      needsExpand: false,
+      reviewable: true,
+      review: {
+        plan: built.data,
+        filters,
+        editable: true,
+        rebuilt: false,
+        keep: null,
+        checking: false,
+        error: null,
+      },
+    };
+    return new Promise<boolean>((resolve) => {
+      this.pendingResolve = (accepted) => {
+        this.pendingResolve = null;
+        if (!accepted) {
+          this.markDeclined(
+            session,
+            this.deps.tools.filter((t) => t.ownReview === true),
+          );
+        }
+        resolve(accepted);
+      };
+      this.update({ pending });
+    });
+  }
+
+  private async buildPlanSafely(
+    session: Session,
+    filters: CarePlanFilters | undefined,
+  ): Promise<ActionResult<CarePlanSuggestion>> {
+    try {
+      return await this.deps.buildPlan(session.gardenId, session.locale, filters);
+    } catch {
+      return { ok: false, error: "generic" };
+    }
+  }
+
+  /**
+   * Add was pressed on the review card with these proposal ids ticked (AI-20). The only way a care
+   * plan save is approved. The plan is first built again: if the garden changed since the card was
+   * drawn, the card is replaced by the rebuilt plan and NOTHING is saved. Otherwise the ids become
+   * the approval the save reads. Ids that are not on the card, or none at all, are refused.
+   */
+  async answerReview(id: string, ids: readonly string[]): Promise<void> {
+    const run = this.run;
+    const pending = this.snapshot.pending;
+    const session = run?.session;
+    if (!run || !session || !pending || pending.id !== id || !this.pendingResolve) return;
+    const review = pending.review;
+    if (!review || !review.editable || review.checking) return;
+    const wanted = new Set(ids);
+    const onCard = new Set(review.plan.tasks.map((t) => t.proposalId));
+    if (wanted.size === 0 || [...wanted].some((i) => !onCard.has(i))) return;
+    const picked = review.plan.tasks.map((t) => t.proposalId).filter((i) => wanted.has(i));
+
+    this.update({ pending: { ...pending, review: { ...review, checking: true, error: null } } });
+    const fresh = await this.buildPlanSafely(session, review.filters);
+    // Declined, stopped or replaced while the plan was being checked.
+    const current = this.snapshot.pending;
+    if (this.run !== run || current?.id !== id || !this.pendingResolve) return;
+    if (!fresh.ok) {
+      this.update({
+        pending: { ...current, review: { ...review, checking: false, error: fresh.error } },
+      });
+      return;
+    }
+    if (fresh.data.planVersion !== review.plan.planVersion) {
+      const still = new Set(fresh.data.tasks.map((t) => t.proposalId));
+      this.update({
+        pending: {
+          ...current,
+          id: this.nextId("c"),
+          review: {
+            ...review,
+            plan: fresh.data,
+            rebuilt: true,
+            keep: picked.filter((i) => still.has(i)),
+            checking: false,
+            error: null,
+          },
+        },
+      });
+      return;
+    }
+    run.approval = { plan: review.plan, filters: review.filters, ids: picked };
+    const resolve = this.pendingResolve;
+    this.update({ pending: null });
+    resolve(true);
+  }
+
+  /** A plan the model read: shown as a read-only list when the user cannot save it, or it is empty. */
+  private offerPlan(
+    run: Run | null,
+    plan: CarePlanSuggestion,
+    filters: CarePlanFilters | undefined,
+    canEdit: boolean,
+  ) {
+    if (!run || (canEdit && plan.tasks.length > 0) || run.plans.length >= 3) return;
+    run.plans.push({ plan, filters });
+  }
+
   /** The user's answer from the card. Ignored unless it is for the question that is open now. */
   answer(id: string, accepted: boolean): void {
     if (this.snapshot.pending?.id !== id || !this.pendingResolve) return;
+    // A review card is approved only through `answerReview`, which checks the plan and the ticks.
+    if (accepted && this.snapshot.pending.review) return;
     const resolve = this.pendingResolve;
     this.update({ pending: null });
     resolve(accepted);
@@ -653,4 +862,15 @@ export class ConversationController {
       this.update({ steps });
     }
   }
+}
+
+/** Adds what a second save in the same turn did to what the first one did. */
+function mergeSaved(a: SavedPlan | null, b: SavedPlan): SavedPlan {
+  if (!a) return b;
+  return {
+    created: a.created + b.created,
+    alreadyAdded: a.alreadyAdded + b.alreadyAdded,
+    notSaved: a.notSaved + b.notSaved,
+    rows: [...a.rows, ...b.rows],
+  };
 }

@@ -20,12 +20,18 @@ describe("assistant tool registry", () => {
     expect(ASSISTANT_TOOLS.map((t) => t.name).sort()).toEqual([...SECTION_5].sort());
   });
 
-  it("implemented tools are exactly get_garden_state (AI-08), list_care_rules (AI-09) and reschedule_task (AI-16)", () => {
+  it("implemented tools are exactly get_garden_state (AI-08), list_care_rules (AI-09), the care plan pair (AI-19, AI-20) and reschedule_task (AI-16)", () => {
     expect(
       implementedTools()
         .map((t) => t.name)
         .sort(),
-    ).toEqual(["get_garden_state", "list_care_rules", "reschedule_task"]);
+    ).toEqual([
+      "apply_care_plan",
+      "get_garden_state",
+      "list_care_rules",
+      "preview_care_plan",
+      "reschedule_task",
+    ]);
   });
 
   it("every tool names the story that builds it and has a description", () => {
@@ -62,11 +68,15 @@ describe("assistant tool registry", () => {
     });
 
     it("never offers an unimplemented tool, whatever the role", () => {
-      const read = ["get_garden_state", "list_care_rules"];
-      // A viewer never gets reschedule_task (AI-16): it changes data.
+      const read = ["get_garden_state", "list_care_rules", "preview_care_plan"];
+      // A viewer never gets reschedule_task (AI-16) or apply_care_plan (AI-20): they change data.
       expect(toolsForRole("viewer").map((t) => t.name)).toEqual(read);
       for (const role of ["editor", "owner"] as const) {
-        expect(toolsForRole(role).map((t) => t.name)).toEqual([...read, "reschedule_task"]);
+        expect(toolsForRole(role).map((t) => t.name)).toEqual([
+          ...read,
+          "apply_care_plan",
+          "reschedule_task",
+        ]);
       }
       expect(
         toolsForRole(
@@ -75,5 +85,27 @@ describe("assistant tool registry", () => {
         ),
       ).toEqual([]);
     });
+  });
+});
+
+describe("care plan tools (AI-19, AI-20)", () => {
+  const row = (name: string) => ASSISTANT_TOOLS.find((t) => t.name === name)!;
+
+  it("preview is a read tool a viewer may use; apply changes data and is for editors only", () => {
+    expect(row("preview_care_plan")).toMatchObject({ action: "view", effect: "read" });
+    expect(row("apply_care_plan")).toMatchObject({ action: "editContent", effect: "irreversible" });
+    expect(toolsForRole("viewer").map((t) => t.name)).not.toContain("apply_care_plan");
+  });
+
+  it("apply always asks and draws its own review card: the card is the confirmation", () => {
+    expect(row("apply_care_plan").alwaysConfirm).toBe(true);
+    expect(row("apply_care_plan").ownReview).toBe(true);
+  });
+
+  it("a tool with its own review card must always ask and must be an irreversible change", () => {
+    for (const t of ASSISTANT_TOOLS.filter((x) => x.ownReview)) {
+      expect(t.alwaysConfirm, t.name).toBe(true);
+      expect(t.effect, t.name).toBe("irreversible");
+    }
   });
 });

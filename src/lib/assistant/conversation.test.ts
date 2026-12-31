@@ -274,7 +274,8 @@ describe("progress steps", () => {
     await chat.send("pruning?", { locale: "en" });
     expect(handlers.list_care_rules.execute).toHaveBeenCalledWith(
       { species: "apple" },
-      { gardenId: "garden-1", locale: "en" },
+      // The context also carries the role and the card hooks (AI-20); the garden is the app's.
+      expect.objectContaining({ gardenId: "garden-1", locale: "en", approval: null }),
     );
   });
 

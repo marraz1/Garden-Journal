@@ -313,6 +313,8 @@ export default function AssistantWindow() {
                 snapshot={snapshot}
                 onOpenSettings={() => setView("settings")}
                 onRetry={() => controller.retryKept({ locale })}
+                onReview={(id, ids) => void controller.answerReview(id, ids)}
+                onOpenTasks={() => setOpen(false)}
                 onAnswer={(id, accepted) => {
                   controller.answer(id, accepted);
                   // The card unmounts with the focused button; hand focus back to the message box.

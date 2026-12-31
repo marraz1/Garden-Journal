@@ -11,6 +11,7 @@ import type {
 } from "@/lib/assistant/conversation";
 import { offersSettings } from "@/lib/assistant/chat-errors";
 import { cn } from "@/lib/utils";
+import { CarePlanReviewCard, PlanList, SavedPlanBlock } from "./care-plan-review";
 import { ConfirmationCard } from "./confirmation-card";
 import { MessageText } from "./message-text";
 
@@ -162,10 +163,12 @@ function AssistantMessage({
   message,
   onOpenSettings,
   onRetry,
+  onOpenTasks,
 }: {
   message: Exclude<ChatMessage, { role: "user" }>;
   onOpenSettings?: () => void;
   onRetry?: () => void;
+  onOpenTasks?: () => void;
 }) {
   const t = useTranslations("assistant");
   return (
@@ -186,6 +189,10 @@ function AssistantMessage({
           onRetry={onRetry}
         />
       )}
+      {message.plans?.map((view, i) => (
+        <PlanList key={i} plan={view.plan} />
+      ))}
+      {message.saved && <SavedPlanBlock saved={message.saved} onOpenTasks={onOpenTasks} />}
     </div>
   );
 }
@@ -194,6 +201,8 @@ function AssistantMessage({
 export function ConversationLog({
   snapshot,
   onAnswer,
+  onReview,
+  onOpenTasks,
   welcome,
   onOpenSettings,
   onRetry,
@@ -205,6 +214,10 @@ export function ConversationLog({
   onOpenSettings?: () => void;
   /** Confirm or Decline pressed on the confirmation card (AI-14). */
   onAnswer?: (id: string, accepted: boolean) => void;
+  /** Add was pressed on a care plan review card with these proposal ids ticked (AI-20). */
+  onReview?: (id: string, ids: string[]) => void;
+  /** The link under a saved plan was followed: the window gets out of the way. */
+  onOpenTasks?: () => void;
   /** Replaces the plain welcome line (AI-11: greeting and suggested questions). */
   welcome?: ReactNode;
 }) {
@@ -241,6 +254,7 @@ export function ConversationLog({
             message={m}
             onOpenSettings={onOpenSettings}
             onRetry={onRetry}
+            onOpenTasks={onOpenTasks}
           />
         ),
       )}
@@ -252,7 +266,16 @@ export function ConversationLog({
           <ProgressSteps steps={steps} thinking={!toolRunning && !pending} />
         </div>
       )}
-      {pending && onAnswer && (
+      {pending && onAnswer && pending.review && (
+        <CarePlanReviewCard
+          key={pending.id}
+          id={pending.id}
+          review={pending.review}
+          onAdd={(ids) => onReview?.(pending.id, ids)}
+          onDecline={() => onAnswer(pending.id, false)}
+        />
+      )}
+      {pending && onAnswer && !pending.review && (
         <ConfirmationCard key={pending.id} pending={pending} onAnswer={onAnswer} />
       )}
       <div ref={endRef} aria-hidden />

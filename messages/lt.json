@@ -176,6 +176,18 @@
           "done": "Perkėliau darbą",
           "failed": "Nepavyko perkelti darbo",
           "stopped": "Sustabdyta perkeliant darbą"
+        },
+        "preview_care_plan": {
+          "running": "Sudarau priežiūros planą…",
+          "done": "Sudariau priežiūros planą",
+          "failed": "Nepavyko sudaryti priežiūros plano",
+          "stopped": "Sustabdyta sudarant priežiūros planą"
+        },
+        "apply_care_plan": {
+          "running": "Įrašau pasirinktus darbus…",
+          "done": "Įrašiau pasirinktus darbus",
+          "failed": "Nepavyko įrašyti darbų",
+          "stopped": "Sustabdyta įrašant darbus"
         }
       },
       "generic": {
@@ -242,7 +254,31 @@
       "tooLarge": "Šis pakeitimas per didelis, kad jį galima būtų patikrinti čia, todėl jo patvirtinti negalima. Atsisakykite ir paprašykite mažesnio pakeitimo.",
       "repeatNote": "Tai dar vienas pakeitimas tame pačiame prašyme, todėl padėjėjas visada paklausia."
     },
-    "windowCheckKey": "Reikia patikrinti raktą"
+    "windowCheckKey": "Reikia patikrinti raktą",
+    "plan": {
+      "title": "Siūlomi darbai",
+      "proposed": "{count, plural, one {Siūlomas # darbas} few {Siūlomi # darbai} other {Siūloma # darbų}}",
+      "intro": "Dar nieko neįrašyta. Palikite varnelę prie darbų, kuriuos norite pridėti.",
+      "viewerNote": "Šį sodą galite tik peržiūrėti, todėl darbų čia pridėti negalima.",
+      "listLabel": "Siūlomi darbai",
+      "selectTask": "Pasirinkti: {title}",
+      "source": "Šaltinis: {title}",
+      "sourceOpen": "Atidaro šaltinį naujame skirtuke",
+      "add": "{count, plural, one {Pridėti # darbą} few {Pridėti # darbus} other {Pridėti # darbų}}",
+      "checking": "Tikrinama…",
+      "decline": "Nepridėti",
+      "close": "Uždaryti",
+      "noneTicked": "Pažymėkite bent vieną darbą, kurį norite pridėti.",
+      "rebuilt": "Po plano sudarymo jūsų sodas pasikeitė, todėl planas sudarytas iš naujo. Nieko neįrašyta. Patikrinkite pasirinkimą ir dar kartą spauskite Pridėti.",
+      "emptyNoPlants": "Nė vienam jūsų augalui dar nėra priežiūros taisyklių, todėl nėra ką siūlyti. Pridėkite augalų, pavyzdžiui, obelį, pomidorus ar braškes, į lysvę ar planą ir paprašykite dar kartą.",
+      "emptyNothing": "Per šį laikotarpį nėra ką daryti: jūsų augalų priežiūros langai praėjo arba darbai jau yra sąraše.",
+      "savedTitle": "{count, plural, one {Įrašiau # darbą} few {Įrašiau # darbus} other {Įrašiau # darbų}}",
+      "savedLabel": "Įrašyti darbai",
+      "savedAlready": "{count, plural, one {# darbas jau buvo jūsų sąraše.} few {# darbai jau buvo jūsų sąraše.} other {# darbų jau buvo jūsų sąraše.}}",
+      "savedNot": "Neįrašyta darbų: {count}. Planas pasikeitė arba žingsnis nepavyko.",
+      "showInTasks": "Rodyti darbuose",
+      "savedNone": "Nieko naujo neįrašiau."
+    }
   },
   "agentDemo": {
     "link": "Išbandykite DI demo"
@@ -884,7 +920,8 @@
     "importChecksum": "Failas buvo pakeistas po eksporto, todėl neimportuotas. Eksportuokite jį iš demonstracinės versijos dar kartą.",
     "importEmpty": "Plano faile nėra užduočių, kurias būtų galima importuoti.",
     "viewOnly": "Šį sodą galite tik peržiūrėti",
-    "retryLimit": "Padėjėjas nustojo kartoti šį veiksmą, nes jis nuolat nepavyko."
+    "retryLimit": "Padėjėjas nustojo kartoti šį veiksmą, nes jis nuolat nepavyko.",
+    "reviewRequired": "Darbai neįrašyti, nes jų nepatvirtinote peržiūros kortelėje."
   },
   "objectEdit": {
     "title": "Redaguoti objektą",

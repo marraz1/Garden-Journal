@@ -37,6 +37,12 @@ export interface AssistantToolSpec {
    * batch, which always asks (AI-14).
    */
   batchArg?: string;
+  /**
+   * The app draws its own review card for this tool and that card is the confirmation (AI-20): the
+   * generic confirmation card is not used, and the call can run only after the card's own button
+   * approved it. Only valid together with `alwaysConfirm` and an `irreversible` effect.
+   */
+  ownReview?: boolean;
   /** The story that implements it. */
   story: string;
   /** True only when the handler exists and is registered with the engine. */
@@ -64,20 +70,23 @@ export const ASSISTANT_TOOLS: readonly AssistantToolSpec[] = [
   },
   {
     name: "preview_care_plan",
-    description: "Previews a care plan for a period and filters. Changes nothing.",
+    description:
+      "Builds the care plan for the garden's plants and changes nothing. Optional arguments: from and to (yyyy-MM-dd; from alone runs to the end of that year), plantIds (ids from get_garden_state) and taskTypes (e.g. watering, pruning, spraying). Work out relative periods such as this spring from today in get_garden_state. Returns taskCount, matchedPlants, empty (noPlants or nothingToDo when there is nothing to propose) and the first rows. Spraying rows carry a label notice: never add a product or a dose.",
     action: "view",
     effect: "read",
     story: "AI-19",
-    implemented: false,
+    implemented: true,
   },
   {
     name: "apply_care_plan",
-    description: "Saves the tasks of a previewed care plan that the user selected.",
+    description:
+      "Shows the care plan to the user as a review card and saves only the tasks the user leaves ticked and confirms with the card's button. Same optional arguments as preview_care_plan. You never choose which tasks are saved and never pass task ids: the user does. Call it after preview_care_plan found tasks. If the garden changed, the card is rebuilt and shown again and nothing is saved. Reply briefly after it: how many were saved.",
     action: "editContent",
     effect: "irreversible",
     alwaysConfirm: true,
+    ownReview: true,
     story: "AI-20",
-    implemented: false,
+    implemented: true,
   },
   {
     name: "create_task",
