@@ -170,6 +170,12 @@
           "done": "Patikrinau priežiūros taisykles",
           "failed": "Nepavyko patikrinti priežiūros taisyklių",
           "stopped": "Sustabdyta tikrinant priežiūros taisykles"
+        },
+        "reschedule_task": {
+          "running": "Perkeliu darbą…",
+          "done": "Perkėliau darbą",
+          "failed": "Nepavyko perkelti darbo",
+          "stopped": "Sustabdyta perkeliant darbą"
         }
       },
       "generic": {
@@ -828,6 +834,7 @@
     "fieldTooLong": "Šis tekstas per ilgas. Sutrumpinkite jį ir bandykite dar kartą.",
     "tooLong": "Per ilgas tekstas",
     "invalidDate": "Neteisinga data",
+    "taskNotOpen": "Šis darbas jau atliktas arba praleistas, todėl jo datos keisti negalima.",
     "uploadFailed": "Nepavyko įkelti nuotraukos",
     "uploadQuotaExceeded": "Jūsų paskyroje saugoma per daug nepanaudotų fono paveikslų. Užbaikite kuriamą sodą arba kreipkitės į savininką, kad nereikalingi būtų pašalinti.",
     "imageUnreadable": "Nepavyko nuskaityti paveikslėlio. Pasirinkite JPEG, PNG arba WebP failą.",

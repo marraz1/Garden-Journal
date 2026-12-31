@@ -75,3 +75,17 @@ describe("assistant instructions", () => {
     });
   });
 });
+
+describe("reschedule_task in the instructions (AI-16)", () => {
+  it("is described only when implemented, and tells the model what to reply with", async () => {
+    const { ASSISTANT_TOOLS } = await import("./tools");
+    const tool = ASSISTANT_TOOLS.find((t) => t.name === "reschedule_task")!;
+    expect(tool.implemented).toBe(true);
+    const text = buildInstructions([tool]);
+    expect(text).toMatch(/website_reschedule_task/);
+    expect(text).toMatch(/get_garden_state/);
+    expect(text).toMatch(/new date/);
+    expect(buildInstructions([])).not.toMatch(/reschedule_task/);
+    expect(ASSISTANT_INSTRUCTIONS_VERSION).toBeGreaterThanOrEqual(4);
+  });
+});

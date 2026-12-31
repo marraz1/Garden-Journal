@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ getState: vi.fn(), careRules: vi.fn() }));
+const h = vi.hoisted(() => ({ getState: vi.fn(), careRules: vi.fn(), reschedule: vi.fn() }));
 vi.mock("@/actions/assistant", () => ({ getAssistantGardenState: h.getState }));
 vi.mock("@/actions/assistant-care-rules", () => ({ listCareRulesForAssistant: h.careRules }));
+vi.mock("@/actions/tasks", () => ({ rescheduleTask: h.reschedule }));
 
 import { ASSISTANT_HANDLERS } from "./handlers";
 import { ASSISTANT_TOOLS } from "./tools";
@@ -10,6 +11,7 @@ import { ASSISTANT_TOOLS } from "./tools";
 beforeEach(() => {
   h.getState.mockReset();
   h.careRules.mockReset();
+  h.reschedule.mockReset();
 });
 
 describe("assistant tool handlers", () => {
@@ -57,8 +59,43 @@ describe("assistant tool handlers", () => {
     });
   });
 
-  it("the registry lists exactly get_garden_state and list_care_rules, each with a handler", () => {
-    expect(Object.keys(ASSISTANT_HANDLERS).sort()).toEqual(["get_garden_state", "list_care_rules"]);
+  it("reschedule_task is a confirmed write tool with a handler and card labels", () => {
+    const tool = ASSISTANT_TOOLS.find((t) => t.name === "reschedule_task");
+    expect(tool).toMatchObject({
+      implemented: true,
+      action: "editContent",
+      effect: "irreversible",
+    });
+    // One task, no list: no batchArg is needed, and the switch decides whether to ask.
+    expect(tool?.batchArg).toBeUndefined();
+    expect(Object.keys(ASSISTANT_HANDLERS)).toContain("reschedule_task");
+  });
+
+  it("reschedule_task passes only taskId and dueDate; the model cannot choose a garden", async () => {
+    const result = { ok: true as const, data: { id: "t1" } };
+    h.reschedule.mockResolvedValue(result);
+    const handler = ASSISTANT_HANDLERS.reschedule_task;
+    expect(handler.inputSchema).toMatchObject({
+      required: ["taskId", "dueDate"],
+      additionalProperties: false,
+    });
+    expect(
+      await handler.execute(
+        { taskId: "t1", dueDate: "2026-05-09", gardenId: "x" },
+        { gardenId: "g1" },
+      ),
+    ).toBe(result);
+    expect(h.reschedule).toHaveBeenCalledWith("t1", "2026-05-09");
+  });
+
+  it("reschedule_task passes a refusal through as a result", async () => {
+    h.reschedule.mockResolvedValue({ ok: false, error: "taskNotOpen" });
+    expect(
+      await ASSISTANT_HANDLERS.reschedule_task.execute(
+        { taskId: "t1", dueDate: "2026-05-09" },
+        { gardenId: "g1" },
+      ),
+    ).toEqual({ ok: false, error: "taskNotOpen" });
   });
 
   it("list_care_rules passes the model's filters and the app locale to the action", async () => {
