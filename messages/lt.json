@@ -160,7 +160,8 @@
         "done": "Baigiau žingsnį",
         "failed": "Žingsnis nepavyko",
         "stopped": "Sustabdyta žingsnio metu"
-      }
+      },
+      "declined": "Atsisakėte šio pakeitimo"
     },
     "chatError": {
       "notConnected": "Padėjėjas dar neprijungtas prie DI tiekėjo. Prijunkite jį nustatymuose.",
@@ -172,7 +173,39 @@
       "generic": "Kažkas nepavyko, todėl padėjėjas negalėjo baigti. Bandykite dar kartą."
     },
     "dock": "Prisegti asistentą prie šono",
-    "undock": "Grąžinti į mažą langą"
+    "undock": "Grąžinti į mažą langą",
+    "confirm": {
+      "titleMany": "{count, plural, one {Atlikti šį pakeitimą?} few {Atlikti šiuos # pakeitimus?} other {Atlikti šiuos # pakeitimų?}}",
+      "detailsLabel": "Pakeitimo informacija",
+      "forcedNote": "Keli įrašai išsaugomi iš karto, todėl padėjėjas visada paklausia.",
+      "hint": "Atsakykite mygtukais. Rašymas pokalbyje nepatvirtina.",
+      "confirm": "Patvirtinti",
+      "decline": "Atsisakyti",
+      "notFound": "{id} (šiame sode nerasta)",
+      "generic": "Pakeisti jūsų sodą",
+      "tools": {
+        "create_task": "Sukurti darbą",
+        "complete_task": "Pažymėti darbą atliktu",
+        "reschedule_task": "Pakeisti darbo terminą",
+        "add_plant": "Pridėti augalą į lovą",
+        "apply_care_plan": "Išsaugoti priežiūros plano darbus"
+      },
+      "field": {
+        "title": "Pavadinimas",
+        "notes": "Pastabos",
+        "type": "Tipas",
+        "dueDate": "Terminas",
+        "taskId": "Darbas",
+        "bedId": "Lova",
+        "plantId": "Augalas",
+        "objectId": "Objektas",
+        "name": "Pavadinimas",
+        "variety": "Veislė",
+        "quantity": "Kiekis",
+        "plantedDate": "Pasodinta",
+        "tasks": "Darbai"
+      }
+    }
   },
   "agentDemo": {
     "link": "Išbandykite DI demo"
@@ -811,7 +844,8 @@
     "importUnsupportedVersion": "Šis plano failas sukurtas kitos versijos. Eksportuokite jį iš demonstracinės versijos dar kartą.",
     "importTooManyTasks": "Plane per daug užduočių, kad jas būtų galima importuoti vienu metu (riba – 100).",
     "importChecksum": "Failas buvo pakeistas po eksporto, todėl neimportuotas. Eksportuokite jį iš demonstracinės versijos dar kartą.",
-    "importEmpty": "Plano faile nėra užduočių, kurias būtų galima importuoti."
+    "importEmpty": "Plano faile nėra užduočių, kurias būtų galima importuoti.",
+    "viewOnly": "Šį sodą galite tik peržiūrėti"
   },
   "objectEdit": {
     "title": "Redaguoti objektą",

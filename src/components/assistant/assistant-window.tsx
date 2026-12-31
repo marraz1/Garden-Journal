@@ -280,7 +280,14 @@ export default function AssistantWindow() {
           )}
           {setup ? (
             <div className={cn("min-h-0 flex-1 flex-col", showSettings ? "hidden" : "flex")}>
-              <ConversationLog snapshot={snapshot} />
+              <ConversationLog
+                snapshot={snapshot}
+                onAnswer={(id, accepted) => {
+                  controller.answer(id, accepted);
+                  // The card unmounts with the focused button; hand focus back to the message box.
+                  inputRef.current?.focus();
+                }}
+              />
 
               <div className="shrink-0 border-t border-border bg-card px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <form

@@ -1,11 +1,20 @@
 import type { Locale } from "@/i18n/routing";
 import { APP_AGENT_BASE_PATH } from "./network";
 import type { AssistantToolHandler } from "./handlers";
-import { withLanguageInstruction } from "./language";
-import { loadSetup, type AiSetup } from "./ai-storage";
+import { withTurnContext } from "./turn-context";
+import { loadSetup, parsePrefs, readPrefsRaw, type AiPrefs, type AiSetup } from "./ai-storage";
+import {
+  buildConfirmItems,
+  confirmationDecision,
+  toolsInRequest,
+  type ConfirmRequestItem,
+  type NameIndex,
+  type PendingConfirmation,
+} from "./confirmation";
+import { can } from "@/lib/permissions";
 import type { MemberRole } from "@/db/schema";
-import { ASSISTANT_TOOLS, toolsForRole, type AssistantToolSpec } from "./tools";
-import { toModelResult, unknownOutcomeResult } from "./tool-result";
+import { ASSISTANT_TOOLS, engineEffect, toolsForRole, type AssistantToolSpec } from "./tools";
+import { toModelResult, unknownOutcomeResult, viewOnlyResult } from "./tool-result";
 
 /**
  * The assistant conversation (AI-10, #336): messages, progress steps, stop and new chat.
@@ -27,8 +36,11 @@ import { toModelResult, unknownOutcomeResult } from "./tool-result";
  * that is still waiting for a server action can never act on the new turn.
  */
 
-/** `stopped`: the turn ended (Stop, error) while the step was still running. */
-export type StepStatus = "running" | "done" | "failed" | "stopped";
+/**
+ * `stopped`: the turn ended (Stop, error) while the step was still running.
+ * `declined`: the user pressed Decline on the confirmation card; nothing was changed.
+ */
+export type StepStatus = "running" | "done" | "failed" | "stopped" | "declined";
 
 /** One thing the assistant did this turn. Only a tool name: no arguments, no JSON. */
 export interface ChatStep {
@@ -55,6 +67,11 @@ export interface ChatSnapshot {
   busy: boolean;
   /** Steps of the running turn. Empty when idle. */
   steps: readonly ChatStep[];
+  /**
+   * A change is waiting for the user to press Confirm or Decline (AI-14). Only the buttons answer
+   * it: nothing typed in the box does. At most one at a time; null otherwise.
+   */
+  pending: PendingConfirmation | null;
 }
 
 /** The two runtime classes the controller needs. Injectable so tests can load them from disk. */
@@ -72,6 +89,10 @@ export interface ConversationDeps {
   getGardenId: () => string | null;
   /** The user's role in the active garden. Unknown is treated as a viewer: read tools only. */
   getRole: () => MemberRole | null;
+  /** The assistant preferences, read at the moment a change is about to run. */
+  getPrefs: () => AiPrefs;
+  /** Names of the garden's beds, plants, objects and tasks, for the confirmation card. Best effort. */
+  loadNames: (gardenId: string) => Promise<NameIndex>;
   /** Folder the engine reads `agent-manifest.json` from. */
   originUrl: () => string;
   /** Loaded on the first message: the handlers pull in the server actions. */
@@ -88,6 +109,26 @@ export async function loadBrowserRuntime(): Promise<RuntimeModules> {
     import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${RUNTIME_DIR}/trace.js`),
   ]);
   return { Engine: engine.Engine, TraceBus: trace.TraceBus };
+}
+
+/** How long the card waits for the garden's names before it shows ids it cannot name. */
+const NAMES_TIMEOUT_MS = 4000;
+
+/**
+ * Names for the confirmation card, from the same server action the model reads
+ * (`requireGardenAccess(view)` inside). Best effort: on a failure or a slow answer the card still
+ * shows every argument.
+ */
+async function loadGardenNames(gardenId: string): Promise<NameIndex> {
+  const [{ getAssistantGardenState }, { namesFromGardenState }] = await Promise.all([
+    import("@/actions/assistant"),
+    import("./confirmation"),
+  ]);
+  const result = await Promise.race([
+    getAssistantGardenState(gardenId),
+    new Promise<null>((r) => setTimeout(() => r(null), NAMES_TIMEOUT_MS)),
+  ]);
+  return result && result.ok ? namesFromGardenState(result.data) : new Map();
 }
 
 class StoppedError extends Error {
@@ -138,7 +179,9 @@ function classifyError(error: unknown): ChatErrorKind {
 }
 
 export class ConversationController {
-  private snapshot: ChatSnapshot = { messages: [], busy: false, steps: [] };
+  private snapshot: ChatSnapshot = { messages: [], busy: false, steps: [], pending: null };
+  /** Settles the engine's question: true runs the change, false cancels it. */
+  private pendingResolve: ((accepted: boolean) => void) | null = null;
   private listeners = new Set<() => void>();
   private session: Session | null = null;
   private run: Run | null = null;
@@ -153,6 +196,8 @@ export class ConversationController {
       loadRuntime: loadBrowserRuntime,
       getSetup: () => loadSetup(),
       getRole: () => null,
+      getPrefs: () => parsePrefs(readPrefsRaw()),
+      loadNames: loadGardenNames,
       originUrl: () => `${location.origin}${APP_AGENT_BASE_PATH}`,
       loadHandlers: async () => (await import("./handlers")).ASSISTANT_HANDLERS,
       tools: ASSISTANT_TOOLS,
@@ -191,7 +236,7 @@ export class ConversationController {
     const run: Run = { id: ++this.runSeq, session: null };
     this.run = run;
     this.append({ id: this.nextId("u"), role: "user", text: message });
-    this.update({ busy: true, steps: [] });
+    this.update({ busy: true, steps: [], pending: null });
 
     try {
       const setup = this.deps.getSetup();
@@ -205,7 +250,9 @@ export class ConversationController {
       session.locale = options.locale;
       run.session = session;
 
-      const result = await session.engine.runTurn(withLanguageInstruction(options.locale, message));
+      const result = await session.engine.runTurn(
+        withTurnContext(options.locale, this.deps.getRole(), message),
+      );
       if (this.run !== run) return true;
       const answer = typeof result?.text === "string" ? result.text.trim() : "";
       if (answer === "") return this.fail(run, "empty");
@@ -240,6 +287,7 @@ export class ConversationController {
   private finish(run: Run, message: ChatMessage) {
     if (this.run !== run) return;
     this.run = null;
+    this.settlePending(false);
     const steps = this.snapshot.steps.map((s) =>
       s.status === "running" ? { ...s, status: "stopped" as const } : s,
     );
@@ -247,6 +295,7 @@ export class ConversationController {
       messages: [...this.snapshot.messages, { ...message, steps } as ChatMessage],
       busy: false,
       steps: [],
+      pending: null,
     });
   }
 
@@ -265,9 +314,10 @@ export class ConversationController {
   /** New chat, or the active garden changed: stops any work and forgets the conversation. */
   reset(): void {
     this.run = null;
+    this.settlePending(false);
     this.retireSession(false);
     this.carriedHistory = [];
-    this.update({ messages: [], busy: false, steps: [] });
+    this.update({ messages: [], busy: false, steps: [], pending: null });
   }
 
   private retireSession(keepHistory: boolean) {
@@ -282,7 +332,11 @@ export class ConversationController {
 
   private async ensureSession(setup: AiSetup, gardenId: string, run: Run): Promise<Session> {
     // A different key, model, provider or garden means a different engine; the finished turns carry over.
-    const signature = JSON.stringify([setup.router, setup.model, setup.key, gardenId]);
+    // The tool set depends on the role, so a role change builds a new engine too (history carries over).
+    const toolNames = toolsForRole(this.deps.getRole() ?? "viewer", this.deps.tools).map(
+      (t) => t.name,
+    );
+    const signature = JSON.stringify([setup.router, setup.model, setup.key, gardenId, toolNames]);
     if (this.session && this.session.signature === signature) return this.session;
     if (this.session) this.retireSession(true);
 
@@ -309,6 +363,8 @@ export class ConversationController {
     const [handlers] = await Promise.all([this.deps.loadHandlers(), engine.loadTop()]);
     this.wrapModelCalls(session);
     this.registerTools(session, handlers);
+    // The engine asks here before it runs a tool registered as irreversible (all that change data).
+    engine.onActionConfirm = (items: ConfirmRequestItem[]) => this.askBeforeChange(session, items);
     if (this.run !== run) return session; // discarded by the caller; never stored
     engine.history = [...this.carriedHistory];
     this.carriedHistory = [];
@@ -344,11 +400,18 @@ export class ConversationController {
       engine.actions.register(scope, {
         name: tool.name,
         description: tool.description,
-        effect: tool.effect,
+        effect: engineEffect(tool),
         inputSchema: handler.inputSchema,
         execute: async (args: Record<string, unknown>) => {
           // After Stop no further tool is started, even when the model's reply was already in.
           if (session.stop.signal.aborted) throw new StoppedError();
+          // The role is checked again at call time: it may have changed since the engine was built.
+          // The server action stays the authority (it also refuses when this page does not know yet).
+          if (!can(this.deps.getRole() ?? "viewer", tool.action)) {
+            const refused = viewOnlyResult();
+            this.markToolOutcome(session, tool.name, false);
+            return refused;
+          }
           let outcome;
           try {
             outcome = toModelResult(
@@ -362,6 +425,69 @@ export class ConversationController {
         },
       });
     }
+  }
+
+  /**
+   * The engine's question before a change runs. Resolves true to run it, false to cancel (the model
+   * is then told the user declined). With the switch off a single change runs at once; saving
+   * several things always asks. Only `answer()` settles it: no text typed in the chat can.
+   */
+  private async askBeforeChange(session: Session, items: ConfirmRequestItem[]): Promise<boolean> {
+    if (this.run?.session !== session || session.stop.signal.aborted) return false;
+    // A role that no longer allows the change is refused by the handler; do not ask about it.
+    const role = this.deps.getRole() ?? "viewer";
+    if (toolsInRequest(items, this.deps.tools).some((t) => !can(role, t.action))) return true;
+    const { ask, forced } = confirmationDecision(items, this.deps.getPrefs(), this.deps.tools);
+    if (!ask) return true;
+
+    let names: NameIndex = new Map();
+    try {
+      names = await this.deps.loadNames(session.gardenId);
+    } catch {
+      // The card still shows every argument; ids it cannot name are marked as not found.
+    }
+    // Stop, New chat or a garden switch may have come while the names loaded.
+    if (this.run?.session !== session || session.stop.signal.aborted) return false;
+
+    // One question at a time: a second one (never expected) cancels rather than stacks.
+    if (this.pendingResolve) return false;
+    const pending: PendingConfirmation = {
+      id: this.nextId("c"),
+      items: buildConfirmItems(items, names, this.deps.tools),
+      forced,
+    };
+    return new Promise<boolean>((resolve) => {
+      this.pendingResolve = (accepted) => {
+        this.pendingResolve = null;
+        if (!accepted) this.markDeclined(session, toolsInRequest(items, this.deps.tools));
+        resolve(accepted);
+      };
+      this.update({ pending });
+    });
+  }
+
+  /** The user's answer from the card. Ignored unless it is for the question that is open now. */
+  answer(id: string, accepted: boolean): void {
+    if (this.snapshot.pending?.id !== id || !this.pendingResolve) return;
+    const resolve = this.pendingResolve;
+    this.update({ pending: null });
+    resolve(accepted);
+  }
+
+  /** Cancels an open question (Stop, New chat, end of turn). */
+  private settlePending(accepted: boolean) {
+    const resolve = this.pendingResolve;
+    this.pendingResolve = null;
+    if (resolve) resolve(accepted);
+  }
+
+  private markDeclined(session: Session, tools: readonly AssistantToolSpec[]) {
+    if (this.run?.session !== session || session.stop.signal.aborted) return;
+    const names = new Set(tools.map((t) => t.name));
+    const steps = this.snapshot.steps.map((s) =>
+      s.status === "running" && names.has(s.tool) ? { ...s, status: "declined" as const } : s,
+    );
+    this.update({ steps });
   }
 
   private markToolOutcome(session: Session, tool: string, ok: boolean) {

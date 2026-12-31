@@ -160,7 +160,8 @@
         "done": "Finished a step",
         "failed": "A step did not work",
         "stopped": "Stopped during a step"
-      }
+      },
+      "declined": "You declined this change"
     },
     "chatError": {
       "notConnected": "The assistant is not connected to an AI provider yet. Connect one in the settings.",
@@ -172,7 +173,39 @@
       "generic": "Something went wrong, so the assistant could not finish. Try again."
     },
     "dock": "Dock the assistant at the side",
-    "undock": "Return to the small window"
+    "undock": "Return to the small window",
+    "confirm": {
+      "titleMany": "{count, plural, one {Make this change?} other {Make these # changes?}}",
+      "detailsLabel": "Details of the change",
+      "forcedNote": "Several items are saved at once, so the assistant always asks first.",
+      "hint": "Use the buttons to answer. Typing in the chat does not confirm.",
+      "confirm": "Confirm",
+      "decline": "Decline",
+      "notFound": "{id} (not found in this garden)",
+      "generic": "Change your garden",
+      "tools": {
+        "create_task": "Create a task",
+        "complete_task": "Mark a task as done",
+        "reschedule_task": "Change a task's due date",
+        "add_plant": "Add a plant to a bed",
+        "apply_care_plan": "Save the tasks of the care plan"
+      },
+      "field": {
+        "title": "Title",
+        "notes": "Notes",
+        "type": "Type",
+        "dueDate": "Due date",
+        "taskId": "Task",
+        "bedId": "Bed",
+        "plantId": "Plant",
+        "objectId": "Object",
+        "name": "Name",
+        "variety": "Variety",
+        "quantity": "Quantity",
+        "plantedDate": "Planted",
+        "tasks": "Tasks"
+      }
+    }
   },
   "agentDemo": {
     "link": "Try the AI demo"
@@ -811,7 +844,8 @@
     "importUnsupportedVersion": "This plan file comes from a different version. Export it again from the demo.",
     "importTooManyTasks": "The plan has too many tasks to import at once (the limit is 100).",
     "importChecksum": "The file was changed after it was exported, so it was not imported. Export it again from the demo.",
-    "importEmpty": "The plan file has no tasks to import."
+    "importEmpty": "The plan file has no tasks to import.",
+    "viewOnly": "You can only view this garden"
   },
   "objectEdit": {
     "title": "Edit object",

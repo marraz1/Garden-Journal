@@ -27,6 +27,16 @@ export interface AssistantToolSpec {
   action: GardenAction;
   /** Runtime effect. Saving tools use `irreversible` so the engine asks (AI-14). */
   effect: ToolEffect;
+  /**
+   * Always ask before running, whatever the "Ask before every change" switch says (AI-14, R4.3:
+   * saving several tasks at once). Only meaningful for tools that change data.
+   */
+  alwaysConfirm?: boolean;
+  /**
+   * Name of the argument that holds a list of things to save. Two or more entries make the call a
+   * batch, which always asks (AI-14).
+   */
+  batchArg?: string;
   /** The story that implements it. */
   story: string;
   /** True only when the handler exists and is registered with the engine. */
@@ -65,6 +75,7 @@ export const ASSISTANT_TOOLS: readonly AssistantToolSpec[] = [
     description: "Saves the tasks of a previewed care plan that the user selected.",
     action: "editContent",
     effect: "irreversible",
+    alwaysConfirm: true,
     story: "AI-20",
     implemented: false,
   },
@@ -123,4 +134,19 @@ export function toolsForRole(
   tools: readonly AssistantToolSpec[] = ASSISTANT_TOOLS,
 ): AssistantToolSpec[] {
   return implementedTools(tools).filter((t) => can(role, t.action));
+}
+
+/** True when a tool changes data. Such a tool is registered with the engine as `irreversible`. */
+export function changesData(tool: Pick<AssistantToolSpec, "effect">): boolean {
+  return tool.effect !== "read";
+}
+
+/**
+ * The effect the engine is told about. The engine asks for confirmation only for `irreversible`
+ * (docs/decisions/ai-01-agent-engine.md), so every tool that changes data is registered as that:
+ * a `write` row can never slip past the confirmation hook. Whether the user is really asked is
+ * decided by `confirmation.ts`, which also honours the "Ask before every change" switch.
+ */
+export function engineEffect(tool: Pick<AssistantToolSpec, "effect">): ToolEffect {
+  return changesData(tool) ? "irreversible" : "read";
 }
