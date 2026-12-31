@@ -13,7 +13,7 @@ import { fileText, task } from "@/lib/care/plan-export.testkit";
 const url = process.env.DATABASE_URL ?? "";
 const enabled =
   process.env.RUN_DB_TESTS === "1" &&
-  url.includes("ep-round-dawn") &&
+  url.includes(process.env.DB_TEST_HOST ?? "ep-round-dawn") &&
   !url.includes("ep-broad-poetry");
 
 let sessionUser: { id: string } | null = null;

@@ -39,6 +39,17 @@ jobs:
       - name: Formatting
         run: npm run format:check
 
+      # Catches build-only breakage (Next 16 proxy, server/client boundaries,
+      # server-only imports) before Vercel does (#274). Placeholder values only:
+      # no real secret, and DATABASE_URL points at a host that does not exist.
+      # Pages that need data are rendered on request, not at build time.
+      - name: Build
+        run: npm run build
+        env:
+          AUTH_SECRET: ci-placeholder-not-a-secret
+          DATABASE_URL: postgres://placeholder:placeholder@localhost:5432/placeholder
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+
       # Reporting only (#265): surfaces known high/critical advisories in the
       # runtime dependency tree without gating merges. Making this blocking is
       # a repo-owner decision (drop continue-on-error).
