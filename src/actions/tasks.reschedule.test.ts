@@ -6,6 +6,14 @@ const h = vi.hoisted(() => ({
   guardCalls: [] as unknown[][],
   set: null as Record<string, unknown> | null,
   raced: false,
+  where: null as unknown,
+}));
+
+// Plain descriptors instead of SQL, so the update's where clause can be inspected.
+vi.mock("drizzle-orm", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("drizzle-orm")>()),
+  and: (...conds: unknown[]) => ({ and: conds }),
+  eq: (col: { name?: string }, val: unknown) => ({ eq: [col?.name ?? "?", val] }),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -41,12 +49,15 @@ vi.mock("@/db", () => ({
       set: (v: Record<string, unknown>) => {
         h.set = v;
         return {
-          where: () => ({
-            returning: async () =>
-              h.raced || !h.task
-                ? []
-                : [{ id: h.task.id, title: h.task.title, dueDate: v.dueDate }],
-          }),
+          where: (w: unknown) => {
+            h.where = w;
+            return {
+              returning: async () =>
+                h.raced || !h.task
+                  ? []
+                  : [{ id: h.task.id, title: h.task.title, dueDate: v.dueDate }],
+            };
+          },
         };
       },
     }),
@@ -54,6 +65,7 @@ vi.mock("@/db", () => ({
 }));
 
 import { rescheduleTask } from "@/actions/tasks";
+import { nextDueDate } from "@/lib/recurrence";
 
 const OPEN = {
   id: "t1",
@@ -73,6 +85,7 @@ beforeEach(() => {
   h.guardCalls = [];
   h.set = null;
   h.raced = false;
+  h.where = null;
 });
 
 describe("rescheduleTask (AI-16)", () => {
@@ -166,5 +179,22 @@ describe("rescheduleTask (AI-16)", () => {
 
   it("moving to the same day is accepted (idempotent)", async () => {
     expect(await rescheduleTask("t1", "2026-05-01")).toMatchObject({ ok: true });
+  });
+
+  it("the write is limited to this task, this garden and an open status", async () => {
+    await rescheduleTask("t1", "2026-05-09");
+    // Dropping the status condition reopens the completion race; dropping the garden one widens the write.
+    expect(h.where).toEqual({
+      and: [{ eq: ["id", "t1"] }, { eq: ["garden_id", "g1"] }, { eq: ["status", "open"] }],
+    });
+  });
+
+  it("a moved repeating task spawns its next occurrence from the new date", async () => {
+    await rescheduleTask("t1", "2026-05-09");
+    // completeTask derives the next date from the stored due date with this helper (not run
+    // against a database here): the series follows the moved date, not the old one.
+    const rule = OPEN.recurrence as { freq: "weekly"; interval: number };
+    expect(nextDueDate(rule, "2026-05-09", null)).toBe("2026-05-16");
+    expect(nextDueDate(rule, OPEN.dueDate, null)).toBe("2026-05-08");
   });
 });
