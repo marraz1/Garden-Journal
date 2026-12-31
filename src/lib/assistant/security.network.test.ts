@@ -381,6 +381,8 @@ describe("the Connect (PKCE) flow inside the same network log", () => {
     localStorage.clear();
     expect(loadSetup()).toBeNull();
     const log: RecordedRequest[] = [];
+    /** EVERY request made while starting and finishing the connection, whatever its target. */
+    const everything: RecordedRequest[] = [];
     const addresses: string[] = [];
     const realReplace = history.replaceState.bind(history);
     vi.spyOn(history, "replaceState").mockImplementation((state, unused, url) => {
@@ -390,9 +392,16 @@ describe("the Connect (PKCE) flow inside the same network log", () => {
     const tokenUrl = OTARI_ENDPOINTS["otari-us"].token;
     const connectFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const seenHeaders: Record<string, string> = {};
+      new Headers(init?.headers).forEach((v, k) => (seenHeaders[k] = v));
+      everything.push({
+        url: new URL(url).href,
+        method: (init?.method ?? "GET").toUpperCase(),
+        headers: seenHeaders,
+        body: typeof init?.body === "string" ? init.body : String(init?.body ?? ""),
+      });
       if (url === tokenUrl) {
-        const headers: Record<string, string> = {};
-        new Headers(init?.headers).forEach((v, k) => (headers[k] = v));
+        const headers = seenHeaders;
         log.push({ url, method: "POST", headers, body: String(init?.body ?? "") });
         // The provider's answer carries the key (a response body, not a request).
         return Response.json({ access_token: FAKE_KEY });
@@ -446,6 +455,13 @@ describe("the Connect (PKCE) flow inside the same network log", () => {
     expect(location.search).toBe("");
     expect(location.href).not.toContain(CODE);
     expect(history.state).toBeNull();
+
+    // 3b. The whole connection made exactly one request: the token exchange at the provider. Nothing
+    // went to our origin, and no request anywhere (URL, body, headers) carries the key.
+    expect(everything.map((r) => r.url)).toEqual([tokenUrl]);
+    expect(everything.filter((r) => r.url.startsWith(APP_ORIGIN))).toEqual([]);
+    expect(JSON.stringify(everything)).not.toContain(FAKE_KEY);
+    expect(provider.requests).toEqual([]);
 
     // 4. The exchange went to the provider only, carried the code and not the key, no credentials.
     expect(log).toHaveLength(1);
