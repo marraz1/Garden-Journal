@@ -1,6 +1,6 @@
 "use server";
 
-import { and, count, eq, gt, isNull } from "drizzle-orm";
+import { and, count, eq, gt, isNull, sql } from "drizzle-orm";
 import { after } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
@@ -123,24 +123,34 @@ async function processPasswordReset(email: string, localeInput: unknown): Promis
       return;
     }
 
-    const [recent] = await db
-      .select({ n: count() })
-      .from(passwordResetTokens)
-      .where(
-        and(
-          eq(passwordResetTokens.userId, user.id),
-          gt(passwordResetTokens.createdAt, new Date(Date.now() - RESET_TOKEN_TTL_MS)),
-        ),
-      );
-    if ((recent?.n ?? 0) >= RESET_TOKEN_MAX_PER_WINDOW) return;
+    // Count and insert must be one atomic step per user: otherwise parallel
+    // requests all read "under the cap" and each insert a token. The advisory
+    // lock serialises them per user and is released at commit. The email goes
+    // out only after the commit, and only if a token was really inserted.
+    // Accepted trade-off: someone who knows an address can burn its cap and
+    // delay the owner's next link by up to an hour; per-IP limiting is #268.
+    const token = await db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${user.id}))`);
+      const [recent] = await tx
+        .select({ n: count() })
+        .from(passwordResetTokens)
+        .where(
+          and(
+            eq(passwordResetTokens.userId, user.id),
+            gt(passwordResetTokens.createdAt, new Date(Date.now() - RESET_TOKEN_TTL_MS)),
+          ),
+        );
+      if ((recent?.n ?? 0) >= RESET_TOKEN_MAX_PER_WINDOW) return null;
 
-    const { token, tokenHash } = createResetToken();
-
-    await db.insert(passwordResetTokens).values({
-      userId: user.id,
-      tokenHash,
-      expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS),
+      const created = createResetToken();
+      await tx.insert(passwordResetTokens).values({
+        userId: user.id,
+        tokenHash: created.tokenHash,
+        expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS),
+      });
+      return created.token;
     });
+    if (!token) return;
 
     // Validated once: the same locale drives the link path and the email copy.
     const locale = resolveEmailLocale(localeInput);
