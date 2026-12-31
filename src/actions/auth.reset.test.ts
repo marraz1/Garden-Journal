@@ -3,16 +3,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({
   user: { id: "u1", passwordHash: "hash" } as { id: string; passwordHash: string | null } | null,
   inserts: 0,
+  recent: 0,
+  pending: [] as Promise<unknown>[],
   sendEmail: vi.fn(async () => undefined),
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth", () => ({ signIn: vi.fn() }));
 vi.mock("@/lib/email", () => ({ sendEmail: h.sendEmail }));
+// Runs the callback right away like the real runtime would after the response;
+// the promise is kept so tests can await completion explicitly.
+vi.mock("next/server", () => ({
+  after: (fn: () => Promise<unknown>) => {
+    h.pending.push(Promise.resolve().then(fn));
+  },
+}));
 vi.mock("@/db", () => ({
   db: {
-    select: () => ({
-      from: () => ({ where: () => ({ limit: async () => (h.user ? [h.user] : []) }) }),
+    select: (cols?: Record<string, unknown>) => ({
+      from: () => ({
+        where: () =>
+          cols && "n" in cols
+            ? Promise.resolve([{ n: h.recent }])
+            : { limit: async () => (h.user ? [h.user] : []) },
+      }),
     }),
     insert: () => ({
       values: async () => {
@@ -24,13 +38,18 @@ vi.mock("@/db", () => ({
 
 import { requestPasswordReset } from "./auth";
 
+const settle = () => Promise.all(h.pending.splice(0));
+
 describe("requestPasswordReset base URL", () => {
   let errorSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     h.user = { id: "u1", passwordHash: "hash" };
     h.inserts = 0;
-    h.sendEmail.mockClear();
+    h.recent = 0;
+    h.pending = [];
+    h.sendEmail.mockReset();
+    h.sendEmail.mockImplementation(async () => undefined);
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
     vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
@@ -45,6 +64,7 @@ describe("requestPasswordReset base URL", () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://garden.example.com/");
     const result = await requestPasswordReset({ email: "a@example.com" }, "en");
     expect(result.ok).toBe(true);
+    await settle();
     expect(h.sendEmail).toHaveBeenCalledOnce();
     const args = h.sendEmail.mock.calls[0] as unknown as [{ text: string }];
     expect(args[0].text).toContain("https://garden.example.com/en/reset-password/");
@@ -55,6 +75,7 @@ describe("requestPasswordReset base URL", () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "http://localhost:3000");
     const result = await requestPasswordReset({ email: "a@example.com" }, "en");
     expect(result.ok).toBe(true);
+    await settle();
     expect(h.sendEmail).not.toHaveBeenCalled();
     expect(h.inserts).toBe(0);
     expect(errorSpy).toHaveBeenCalledOnce();
@@ -66,6 +87,85 @@ describe("requestPasswordReset base URL", () => {
     h.user = null;
     const result = await requestPasswordReset({ email: "nobody@example.com" }, "en");
     expect(result.ok).toBe(true);
+    await settle();
     expect(h.sendEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("requestPasswordReset timing, cap and failure isolation", () => {
+  let errorSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    h.user = { id: "u1", passwordHash: "hash" };
+    h.inserts = 0;
+    h.recent = 0;
+    h.pending = [];
+    h.sendEmail.mockReset();
+    errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://garden.example.com");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    errorSpy.mockRestore();
+  });
+
+  async function timed(email: string) {
+    const start = performance.now();
+    const result = await requestPasswordReset({ email }, "en");
+    return { result, ms: performance.now() - start };
+  }
+
+  it("returns before a slow send completes, with no gap between known and unknown", async () => {
+    h.sendEmail.mockImplementation(() => new Promise((r) => setTimeout(r, 400)));
+
+    const known = await timed("a@example.com");
+    h.user = null;
+    const unknown = await timed("nobody@example.com");
+
+    expect(known.ms).toBeLessThan(100);
+    expect(unknown.ms).toBeLessThan(100);
+    expect(Math.abs(known.ms - unknown.ms)).toBeLessThan(100);
+    await settle();
+    expect(h.sendEmail).toHaveBeenCalledOnce();
+  });
+
+  it("serialises byte-identical responses for known, unknown, passwordless and capped", async () => {
+    const bodies: string[] = [];
+    bodies.push(JSON.stringify(await requestPasswordReset({ email: "a@example.com" }, "en")));
+    h.user = null;
+    bodies.push(JSON.stringify(await requestPasswordReset({ email: "b@example.com" }, "en")));
+    h.user = { id: "u2", passwordHash: null };
+    bodies.push(JSON.stringify(await requestPasswordReset({ email: "c@example.com" }, "en")));
+    h.user = { id: "u1", passwordHash: "hash" };
+    h.recent = 3;
+    bodies.push(JSON.stringify(await requestPasswordReset({ email: "a@example.com" }, "en")));
+    await settle();
+    expect(new Set(bodies).size).toBe(1);
+  });
+
+  it("stops issuing links once the per-hour cap is reached, without changing the response", async () => {
+    h.recent = 2;
+    await requestPasswordReset({ email: "a@example.com" }, "en");
+    await settle();
+    expect(h.inserts).toBe(1);
+
+    h.recent = 3;
+    const capped = await requestPasswordReset({ email: "a@example.com" }, "en");
+    await settle();
+    expect(capped).toEqual({ ok: true, data: undefined });
+    expect(h.inserts).toBe(1);
+    expect(h.sendEmail).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a failing send out of the response and out of the logs", async () => {
+    h.sendEmail.mockRejectedValue(new Error("boom for a@example.com token=secret"));
+    const result = await requestPasswordReset({ email: "a@example.com" }, "en");
+    expect(result).toEqual({ ok: true, data: undefined });
+    await settle();
+    const logged = JSON.stringify(errorSpy.mock.calls);
+    expect(errorSpy).toHaveBeenCalled();
+    expect(logged).not.toContain("a@example.com");
+    expect(logged).not.toContain("secret");
   });
 });

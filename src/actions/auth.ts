@@ -1,6 +1,7 @@
 "use server";
 
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, count, eq, gt, isNull } from "drizzle-orm";
+import { after } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { passwordResetTokens, users } from "@/db/schema";
@@ -89,19 +90,20 @@ export async function signInWithPassword(input: unknown): Promise<ActionResult> 
 }
 
 /**
- * Always reports success. Telling the caller whether an address is registered
- * would turn this form into an account-enumeration oracle.
+ * Outstanding reset links allowed per account within the TTL window. Counted
+ * from `created_at` (no schema change); excess requests are dropped silently so
+ * the caller cannot tell a capped account from an unknown one.
  */
-export async function requestPasswordReset(
-  input: unknown,
-  localeInput: unknown,
-): Promise<ActionResult> {
-  return withAction(async () => {
-    const parsed = forgotPasswordSchema.safeParse(input);
-    if (!parsed.success) return fail("required", fieldErrors(parsed.error));
+const RESET_TOKEN_MAX_PER_WINDOW = 3;
 
-    const { email } = parsed.data;
-
+/**
+ * The lookup, insert and email send. Runs after the response so that the time
+ * the caller waits is identical for registered, unregistered and capped
+ * addresses. Must never throw into the response and never logs the address or
+ * token.
+ */
+async function processPasswordReset(email: string, localeInput: unknown): Promise<void> {
+  try {
     const [user] = await db
       .select({ id: users.id, passwordHash: users.passwordHash })
       .from(users)
@@ -109,18 +111,28 @@ export async function requestPasswordReset(
       .limit(1);
 
     // No account, or an OAuth-only account with no password to reset.
-    if (!user?.passwordHash) return ok();
+    if (!user?.passwordHash) return;
 
     // Never build the link from the request Host header (poisoning). Without a
-    // trustworthy base URL, send nothing but still report success so the
-    // response stays identical for every address.
+    // trustworthy base URL, send nothing.
     const baseUrl = resolveAppUrl();
     if (!baseUrl) {
       console.error(
         "requestPasswordReset: no valid app URL (set NEXT_PUBLIC_APP_URL); reset email not sent",
       );
-      return ok();
+      return;
     }
+
+    const [recent] = await db
+      .select({ n: count() })
+      .from(passwordResetTokens)
+      .where(
+        and(
+          eq(passwordResetTokens.userId, user.id),
+          gt(passwordResetTokens.createdAt, new Date(Date.now() - RESET_TOKEN_TTL_MS)),
+        ),
+      );
+    if ((recent?.n ?? 0) >= RESET_TOKEN_MAX_PER_WINDOW) return;
 
     const { token, tokenHash } = createResetToken();
 
@@ -135,6 +147,30 @@ export async function requestPasswordReset(
     const resetUrl = `${baseUrl}${localizedPath(locale, `/reset-password/${token}`)}`;
     const { subject, html, text, senderName } = passwordResetEmail(resetUrl, locale);
     await sendEmail({ to: email, subject, html, text, senderName });
+  } catch (error) {
+    // Log the failure class only: the error may embed the address or token.
+    console.error(
+      "requestPasswordReset: background work failed",
+      error instanceof Error ? error.name : "unknown",
+    );
+  }
+}
+
+/**
+ * Always reports success, and does so before any account-dependent work runs.
+ * Telling the caller whether an address is registered — by body or by latency —
+ * would turn this form into an account-enumeration oracle.
+ */
+export async function requestPasswordReset(
+  input: unknown,
+  localeInput: unknown,
+): Promise<ActionResult> {
+  return withAction(async () => {
+    const parsed = forgotPasswordSchema.safeParse(input);
+    if (!parsed.success) return fail("required", fieldErrors(parsed.error));
+
+    const { email } = parsed.data;
+    after(() => processPasswordReset(email, localeInput));
 
     return ok();
   });
