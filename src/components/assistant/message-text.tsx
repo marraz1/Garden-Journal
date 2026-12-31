@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { parseReply, type Block, type Inline } from "@/lib/assistant/safe-markdown";
@@ -28,7 +28,9 @@ export function MessageText({
   className?: string;
   format?: "plain" | "reply";
 }) {
-  if (format === "plain") {
+  // Parsing is the only costly step; keep it off every re-render (typing, scrolling, history).
+  const blocks = useMemo(() => (format === "reply" ? parseReply(text) : null), [format, text]);
+  if (blocks === null) {
     return (
       <p className={cn("min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap", className)}>
         {text}
@@ -37,7 +39,7 @@ export function MessageText({
   }
   return (
     <div className={cn("flex min-w-0 flex-col gap-2 [overflow-wrap:anywhere]", className)}>
-      {parseReply(text).map((block, i) => (
+      {blocks.map((block, i) => (
         <BlockView key={i} block={block} />
       ))}
     </div>
@@ -45,6 +47,31 @@ export function MessageText({
 }
 
 const LINK_CLASS = "text-primary underline underline-offset-2 [overflow-wrap:anywhere]";
+
+/** Concatenated visible text of inline nodes. */
+function textOf(nodes: Inline[]): string {
+  return nodes
+    .map((n) =>
+      n.type === "text" || n.type === "code"
+        ? n.text
+        : n.type === "br"
+          ? " "
+          : n.type === "link" || n.type === "strong" || n.type === "em"
+            ? textOf(n.children)
+            : "",
+    )
+    .join("");
+}
+
+/** Host shown next to an external link whose label does not already name it (spoofed labels). */
+function hostHint(href: string, label: string): string | null {
+  try {
+    const host = new URL(href).hostname;
+    return label.toLowerCase().includes(host.toLowerCase()) ? null : host;
+  } catch {
+    return null;
+  }
+}
 
 function InlineView({ nodes }: { nodes: Inline[] }): ReactNode {
   return nodes.map((node, i) => {
@@ -77,18 +104,25 @@ function InlineView({ nodes }: { nodes: Inline[] }): ReactNode {
             <InlineView nodes={node.children} />
           </Link>
         ) : (
-          <a
-            key={i}
-            href={node.link.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={LINK_CLASS}
-          >
-            <InlineView nodes={node.children} />
-          </a>
+          <Fragment key={i}>
+            <a
+              href={node.link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={LINK_CLASS}
+            >
+              <InlineView nodes={node.children} />
+            </a>
+            <ExternalHost href={node.link.href} label={textOf(node.children)} />
+          </Fragment>
         );
     }
   });
+}
+
+function ExternalHost({ href, label }: { href: string; label: string }) {
+  const host = hostHint(href, label);
+  return host ? <span>{` (${host})`}</span> : null;
 }
 
 function BlockView({ block }: { block: Block }) {

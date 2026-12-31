@@ -9,7 +9,20 @@ const reply = (text: string) =>
 /** Every tag name that ended up in the output. */
 const tagsIn = (html: string) =>
   [...html.matchAll(/<([a-z0-9]+)/gi)].map((m) => m[1].toLowerCase());
-const SAFE_TAGS = new Set(["div", "p", "br", "strong", "em", "code", "pre", "ul", "ol", "li", "a"]);
+const SAFE_TAGS = new Set([
+  "div",
+  "p",
+  "br",
+  "strong",
+  "em",
+  "code",
+  "pre",
+  "span",
+  "ul",
+  "ol",
+  "li",
+  "a",
+]);
 
 function expectOnlySafeMarkup(html: string) {
   for (const tag of tagsIn(html))
@@ -191,5 +204,41 @@ describe("MessageText reply: formatting (AC-2)", () => {
     expect(reply("https://example.com/" + "a".repeat(500))).toContain(
       "text-primary underline underline-offset-2 [overflow-wrap:anywhere]",
     );
+  });
+});
+
+describe("MessageText reply: code blocks and link hosts", () => {
+  it("fenced code shows script and onerror as literal text", () => {
+    const html = reply('```html\n<script>alert(1)</script>\n<img src=x onerror="alert(2)">\n```');
+    expect(html).toContain("<pre");
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(html).toContain("&lt;img src=x onerror=");
+    expectOnlySafeMarkup(html);
+    expect(html).not.toMatch(/<script|<img/i);
+  });
+
+  it("inline code is literal text too", () => {
+    const html = reply("`<img src=x onerror=alert(1)>`");
+    expect(html).toContain("&lt;img src=x");
+    expect(html).not.toMatch(/<img/i);
+  });
+
+  it("bidi override in a url keeps the link as text", () => {
+    const html = reply("[x](https://example.com/\u202eevil)");
+    expect(html).not.toContain("<a ");
+    expectOnlySafeMarkup(html);
+  });
+
+  it("shows the real host when the label does not name it", () => {
+    const html = reply(
+      "[https-bank.example.lt](https://evil.example/login) [here](https://good.example/x)",
+    );
+    expect(html).toContain("(evil.example)");
+    expect(html).toContain("(good.example)");
+  });
+
+  it("does not repeat the host when the label already has it", () => {
+    expect(reply("[good.example docs](https://good.example/x)")).not.toMatch(/<span/);
+    expect(reply("https://good.example/x")).not.toMatch(/<span/);
   });
 });

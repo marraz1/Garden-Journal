@@ -86,3 +86,61 @@ describe("parseReply robustness", () => {
     expect(last).toEqual({ type: "paragraph", children: [{ type: "text", text: "**b**" }] });
   });
 });
+
+describe("repeated-prefix performance (D1)", () => {
+  const cap = MAX_FORMATTED_LENGTH;
+  const rep = (unit: string) => unit.repeat(Math.ceil(cap / unit.length)).slice(0, cap);
+  const units = [
+    "https://",
+    "http://",
+    "[",
+    "](",
+    "**",
+    "`",
+    "[https://",
+    "](https://",
+    "**https://",
+    "`https://",
+    "![a](https://",
+    "[a](https://x.y/",
+    "_a ",
+    "https://a.b/ ",
+    "\\",
+    "- ",
+    "```\n",
+    "[**`](",
+  ];
+  it.each(units.map((u) => [JSON.stringify(u), u]))(
+    "%s repeated to the cap is fast",
+    (_n, unit) => {
+      const input = rep(unit);
+      const t = performance.now();
+      parseReply(input);
+      expect(performance.now() - t).toBeLessThan(100);
+    },
+  );
+
+  it("an over-long address is plain text", () => {
+    const long = "https://" + "a".repeat(3000);
+    expect(parseReply(long)).toEqual([
+      { type: "paragraph", children: [{ type: "text", text: long }] },
+    ]);
+  });
+
+  it("bidi and zero-width characters make an address unlinkable", () => {
+    for (const ch of [
+      "\u202a",
+      "\u202b",
+      "\u202c",
+      "\u202d",
+      "\u202e",
+      "\u2066",
+      "\u2067",
+      "\u2068",
+      "\u2069",
+    ]) {
+      expect(classifyHref(`https://example.com/a${ch}b`)).toBeNull();
+      expect(classifyHref(`/path${ch}x`)).toBeNull();
+    }
+  });
+});

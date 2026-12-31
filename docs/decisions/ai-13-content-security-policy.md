@@ -28,3 +28,8 @@ An image or link in a reply cannot exfiltrate the key because the app never crea
 
 - Nonce-based `script-src` (dynamic rendering cost, `src/proxy.ts`).
 - Promote the image policy to enforced once the report-only run is clean.
+
+## Limits worth knowing
+
+- **Formatting cap.** Only the first 30,000 characters of a reply are parsed. The remainder is shown as plain text, unformatted, so a huge reply cannot freeze the page. A single unbroken address longer than 2,000 characters is never a link. Parsing is memoised per message, so history is not re-parsed on every render or keystroke. Repeated-prefix inputs up to the cap (`https://`, `[`, `](`, `**`, backticks and mixes) are covered by timing tests (under 100 ms each).
+- **Spoofed link labels.** A label can claim one site while the link goes to another (`[mybank.lt](https://evil.example)`). External links therefore show the real host in parentheses after the label whenever the label does not already contain it. This reduces, but does not remove, the risk: the user still has to read it.

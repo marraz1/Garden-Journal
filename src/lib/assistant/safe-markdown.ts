@@ -239,8 +239,16 @@ function parseInline(s: string, opts: InlineOptions): Inline[] {
     if ((c === "h" || c === "H") && opts.allowLinks && /^https:\/\//i.test(s.slice(i, i + 8))) {
       const before = s[i - 1];
       if (!isAlnum(before)) {
+        // Scan at most one character past the length limit: a longer token can never be a link,
+        // and an unbounded scan from every "https://" start is quadratic.
+        const limit = Math.min(s.length, i + MAX_URL_LENGTH + 1);
         let end = i;
-        while (end < s.length && !/[\s<>"]/.test(s[end])) end++;
+        while (end < limit && !/[\s<>"]/.test(s[end])) end++;
+        if (end - i > MAX_URL_LENGTH) {
+          // Over-long token: plain text, and do not rescan its tail from every inner start.
+          i = end;
+          continue;
+        }
         // Sentence punctuation after an address is not part of it.
         while (end > i && /[.,;:!?'")\]*_]/.test(s[end - 1])) end--;
         const raw = s.slice(i, end);

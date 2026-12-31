@@ -7,15 +7,39 @@ import {
   appSecurityHeaders,
 } from "./security-headers";
 
-// The source is `/:path(<regex>)`; Next matches the regex against the whole path after the slash.
-const inner = APP_HEADERS_SOURCE.slice("/:path(".length, -1);
-const applies = (pathname: string) => new RegExp(`^/${inner}$`).test(pathname);
+// The rule actually handed to next.config; Next anchors the `:path(<regex>)` group to the whole path.
+const rule = appSecurityHeaders()[0];
+const match = /^\/:path\((.*)\)$/.exec(rule.source);
+const applies = (pathname: string) => new RegExp(`^/${match![1]}$`).test(pathname);
 
 describe("app security headers", () => {
-  it.each(["/", "/en/plan", "/plan", "/sign-in", "/agentx", "/agents-x/y", "/en/agent"])(
-    "applies to %s",
-    (p) => expect(applies(p)).toBe(true),
-  );
+  it("uses the exported source and has the expected shape", () => {
+    expect(appSecurityHeaders()).toHaveLength(1);
+    expect(rule.source).toBe(APP_HEADERS_SOURCE);
+    expect(match).not.toBeNull();
+  });
+
+  it("has exactly the agreed policies", () => {
+    expect(APP_CSP_ENFORCED).toBe("object-src 'none'; base-uri 'self'");
+    expect(APP_CSP_REPORT_ONLY_IMAGES).toBe(
+      "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com https://lh3.googleusercontent.com",
+    );
+    expect(rule.headers).toEqual([
+      { key: "Content-Security-Policy", value: APP_CSP_ENFORCED },
+      { key: "Content-Security-Policy-Report-Only", value: APP_CSP_REPORT_ONLY_IMAGES },
+    ]);
+  });
+
+  it.each([
+    "/",
+    "/en/plan",
+    "/plan",
+    "/sign-in",
+    "/agentx",
+    "/agentx/y",
+    "/agents-x/y",
+    "/en/agent",
+  ])("applies to %s", (p) => expect(applies(p)).toBe(true));
 
   it.each(["/agent", "/agent/", "/agent/index.html", "/agent/runtime/engine.js", "/agent/bridge/"])(
     "leaves %s untouched",
@@ -30,9 +54,5 @@ describe("app security headers", () => {
 
   it("does not collide with the agent worker policy", () => {
     expect(agentHeaders().some((r) => r.source === APP_HEADERS_SOURCE)).toBe(false);
-    expect(appSecurityHeaders()[0].headers.map((h) => h.key)).toEqual([
-      "Content-Security-Policy",
-      "Content-Security-Policy-Report-Only",
-    ]);
   });
 });
