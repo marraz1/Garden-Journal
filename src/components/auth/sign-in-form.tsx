@@ -8,6 +8,7 @@ import { signInWithPassword } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { safeCallbackPath } from "@/lib/safe-callback";
 import { PasswordField } from "./password-field";
 import { FormError } from "./form-error";
 
@@ -31,7 +32,7 @@ export function SignInForm({ callbackUrl }: { callbackUrl: string }) {
         setError(tErr(result.error as "invalidCredentials"));
         return;
       }
-      router.replace(callbackUrl);
+      router.replace(safeCallbackPath(callbackUrl));
       router.refresh();
     });
   }
