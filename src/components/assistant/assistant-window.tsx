@@ -316,6 +316,7 @@ export default function AssistantWindow() {
                 onNavigate={() => {
                   if (mode === "sheet") setOpen(false);
                 }}
+                onUndo={(stepId) => void controller.undo(stepId)}
                 onOpenSettings={() => setView("settings")}
                 onRetry={() => controller.retryKept({ locale })}
                 onAnswer={(id, accepted) => {

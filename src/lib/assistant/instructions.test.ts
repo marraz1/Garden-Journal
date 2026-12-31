@@ -51,6 +51,21 @@ describe("assistant instructions", () => {
     expect(text).toMatch(/saved is false or unknown/);
   });
 
+  it("teaches the task rules of AI-15: ask for a missing date, Vilnius dates, which task, next date, link", () => {
+    expect(ASSISTANT_INSTRUCTIONS_VERSION).toBeGreaterThanOrEqual(4);
+    expect(text).toMatch(
+      /gave no date for a new task, ask for it before you call the tool; do not guess/,
+    );
+    expect(text).toMatch(/Europe\/Vilnius/);
+    expect(text).toMatch(/never from your own idea of the date/);
+    expect(text).toMatch(
+      /more than one open task could be meant, list them with their dates and ask which one/,
+    );
+    expect(text).toMatch(/next\.dueDate.*date of the next occurrence/);
+    expect(text).toMatch(/link from tasksPath/);
+    expect(text).toMatch(/press Undo/);
+  });
+
   it("holds no unresolved placeholder, email, key or date", () => {
     expect(text).not.toMatch(/\{\w+\}/);
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
@@ -93,7 +108,7 @@ describe("reschedule_task in the instructions (AI-16)", () => {
 describe("plants and links in the instructions (AI-17)", () => {
   it("version is bumped and the rules appear only with their tools", async () => {
     const { ASSISTANT_TOOLS } = await import("./tools");
-    expect(ASSISTANT_INSTRUCTIONS_VERSION).toBeGreaterThanOrEqual(5);
+    expect(ASSISTANT_INSTRUCTIONS_VERSION).toBeGreaterThanOrEqual(6);
     const pick = (n: string) => ASSISTANT_TOOLS.find((t) => t.name === n)!;
     const plant = buildInstructions([pick("add_plant")]);
     expect(plant).toMatch(/website_add_plant/);
@@ -111,8 +126,8 @@ describe("plants and links in the instructions (AI-17)", () => {
     expect(buildInstructions([])).not.toMatch(/add_plant|open_page/);
   });
 
-  it("all implemented tools together stay within a 7000 character budget", async () => {
+  it("all implemented tools together stay within a 9000 character budget", async () => {
     const { implementedTools } = await import("./tools");
-    expect(buildInstructions(implementedTools()).length).toBeLessThanOrEqual(7000);
+    expect(buildInstructions(implementedTools()).length).toBeLessThanOrEqual(9000);
   });
 });

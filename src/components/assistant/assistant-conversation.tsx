@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Check, CircleAlert, Minus } from "lucide-react";
+import { Check, CircleAlert, Minus, Undo2 } from "lucide-react";
 import type {
   ChatErrorKind,
   ChatMessage,
   ChatSnapshot,
   ChatStep,
+  UndoState,
 } from "@/lib/assistant/conversation";
 import { offersSettings } from "@/lib/assistant/chat-errors";
 import { cn } from "@/lib/utils";
@@ -67,10 +68,13 @@ function ActionErrorText({ errorKey }: { errorKey: string }) {
 export function ProgressSteps({
   steps,
   thinking,
+  onUndo,
 }: {
   steps: readonly ChatStep[];
   /** The model is working and no tool is running right now. */
   thinking?: boolean;
+  /** Undo pressed on a step that changed something (AI-15). Only finished messages pass it. */
+  onUndo?: (stepId: string) => void;
 }) {
   const t = useTranslations("assistant");
   if (steps.length === 0 && !thinking) return null;
@@ -98,6 +102,9 @@ export function ProgressSteps({
               </span>
             )}
           </span>
+          {onUndo && step.undo && (
+            <UndoControl state={step.undo} error={step.undoError} onUndo={() => onUndo(step.id)} />
+          )}
         </li>
       ))}
       {thinking && (
@@ -107,6 +114,56 @@ export function ProgressSteps({
         </li>
       )}
     </ul>
+  );
+}
+
+/** Undo for a change the assistant made: a button, then a plain note once it has been taken back. */
+function UndoControl({
+  state,
+  error,
+  onUndo,
+}: {
+  state: UndoState;
+  error?: string;
+  onUndo: () => void;
+}) {
+  const t = useTranslations("assistant");
+  const te = useTranslations("errors");
+  if (state === "unavailable") {
+    // The refusal's own sentence, and no button: trying again can never work.
+    return (
+      <span className="ml-auto text-base text-destructive" role="alert">
+        {error && te.has(error as never) ? te(error as never) : t("undo.failed")}
+      </span>
+    );
+  }
+  if (state === "done") {
+    return (
+      <span className="ml-auto shrink-0 text-base text-muted-foreground" role="status">
+        {t("undo.done")}
+      </span>
+    );
+  }
+  return (
+    <>
+      {state === "failed" && (
+        <span className="ml-auto text-base text-destructive" role="alert">
+          {t("undo.failed")}
+        </span>
+      )}
+      <button
+        type="button"
+        onClick={onUndo}
+        disabled={state === "working"}
+        className={cn(
+          "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-base font-medium text-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60",
+          state !== "failed" && "ml-auto",
+        )}
+      >
+        <Undo2 aria-hidden className="size-4" />
+        {t("undo.button")}
+      </button>
+    </>
   );
 }
 
@@ -160,10 +217,12 @@ const BUBBLE_ASSISTANT =
 
 function AssistantMessage({
   message,
+  onUndo,
   onOpenSettings,
   onRetry,
 }: {
   message: Exclude<ChatMessage, { role: "user" }>;
+  onUndo?: (stepId: string) => void;
   onOpenSettings?: () => void;
   onRetry?: () => void;
 }) {
@@ -175,7 +234,7 @@ function AssistantMessage({
       data-kind={message.kind}
     >
       <span className="sr-only">{t("authorAssistant")}</span>
-      {message.steps.length > 0 && <ProgressSteps steps={message.steps} />}
+      {message.steps.length > 0 && <ProgressSteps steps={message.steps} onUndo={onUndo} />}
       {message.kind === "text" && <MessageText text={message.text} format="reply" />}
       {message.kind === "stopped" && <MessageText text={t("stopped")} />}
       {message.kind === "error" && (
@@ -194,6 +253,7 @@ function AssistantMessage({
 export function ConversationLog({
   snapshot,
   onAnswer,
+  onUndo,
   welcome,
   onOpenSettings,
   onRetry,
@@ -211,6 +271,8 @@ export function ConversationLog({
   onOpenSettings?: () => void;
   /** Confirm or Decline pressed on the confirmation card (AI-14). */
   onAnswer?: (id: string, accepted: boolean) => void;
+  /** Undo pressed on a finished step (AI-15). */
+  onUndo?: (stepId: string) => void;
   /** Replaces the plain welcome line (AI-11: greeting and suggested questions). */
   welcome?: ReactNode;
 }) {
@@ -254,6 +316,7 @@ export function ConversationLog({
           <AssistantMessage
             key={m.id}
             message={m}
+            onUndo={onUndo}
             onOpenSettings={onOpenSettings}
             onRetry={onRetry}
           />

@@ -3,24 +3,35 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({
   getState: vi.fn(),
   careRules: vi.fn(),
+  create: vi.fn(),
+  complete: vi.fn(),
+  undo: vi.fn(),
   reschedule: vi.fn(),
   addPlant: vi.fn(),
   openPage: vi.fn(),
 }));
 vi.mock("@/actions/assistant", () => ({ getAssistantGardenState: h.getState }));
 vi.mock("@/actions/assistant-care-rules", () => ({ listCareRulesForAssistant: h.careRules }));
+vi.mock("@/actions/assistant-tasks", () => ({
+  createTaskForAssistant: h.create,
+  completeTaskForAssistant: h.complete,
+  undoCompleteTaskForAssistant: h.undo,
+}));
 vi.mock("@/actions/tasks", () => ({ rescheduleTask: h.reschedule }));
 vi.mock("@/actions/assistant-plants", () => ({ addPlantFromAssistant: h.addPlant }));
 vi.mock("@/actions/assistant-links", () => ({ openPageForAssistant: h.openPage }));
 
 import en from "../../../messages/en.json";
 import lt from "../../../messages/lt.json";
-import { ASSISTANT_HANDLERS } from "./handlers";
+import { ASSISTANT_HANDLERS, tasksPath } from "./handlers";
 import { ASSISTANT_TOOLS } from "./tools";
 
 beforeEach(() => {
   h.getState.mockReset();
   h.careRules.mockReset();
+  h.create.mockReset();
+  h.complete.mockReset();
+  h.undo.mockReset();
   h.reschedule.mockReset();
   h.addPlant.mockReset();
   h.openPage.mockReset();
@@ -69,6 +80,18 @@ describe("assistant tool handlers", () => {
       ok: false,
       error: "notFound",
     });
+  });
+
+  it("the registry lists the reads, the task tools (AI-15), reschedule_task and the AI-17 tools, each with a handler", () => {
+    expect(Object.keys(ASSISTANT_HANDLERS).sort()).toEqual([
+      "add_plant",
+      "complete_task",
+      "create_task",
+      "get_garden_state",
+      "list_care_rules",
+      "open_page",
+      "reschedule_task",
+    ]);
   });
 
   it("reschedule_task is a confirmed write tool with a handler and card labels", () => {
@@ -203,5 +226,95 @@ describe("assistant tool handlers", () => {
     expect(Object.keys(props).sort()).toEqual(["month", "species", "taskType", "varietyGroup"]);
     expect(props.month).toMatchObject({ minimum: 1, maximum: 12 });
     expect(props.species.enum).toContain("apple");
+  });
+
+  describe("create_task and complete_task (AI-15)", () => {
+    const tool = (name: string) => ASSISTANT_TOOLS.find((t) => t.name === name)!;
+
+    it("are editor tools that ask before running (irreversible, not a batch)", () => {
+      for (const name of ["create_task", "complete_task"]) {
+        expect(tool(name)).toMatchObject({ action: "editContent", effect: "irreversible" });
+        expect(tool(name).implemented).toBe(true);
+      }
+    });
+
+    it("create_task needs a title and a date, so the model has to ask when the user gave none", () => {
+      const schema = ASSISTANT_HANDLERS.create_task.inputSchema as {
+        required: string[];
+        properties: Record<string, { format?: string; enum?: string[] }>;
+        additionalProperties: boolean;
+      };
+      expect(schema.required).toEqual(["title", "dueDate"]);
+      expect(schema.properties.dueDate.format).toBe("date");
+      expect(schema.properties.type.enum).toContain("watering");
+      expect(schema.additionalProperties).toBe(false);
+      // The model cannot pick the garden.
+      expect(Object.keys(schema.properties)).not.toContain("gardenId");
+    });
+
+    it("create_task uses the app's garden and adds the task list link in the app language", async () => {
+      h.create.mockResolvedValue({ ok: true, data: { id: "t1", title: "Water" } });
+      const args = { title: "Water", dueDate: "2026-12-31", gardenId: "other" };
+      const lt = await ASSISTANT_HANDLERS.create_task.execute(args, { gardenId: "g1" });
+      expect(h.create).toHaveBeenCalledWith("g1", args);
+      expect(lt).toEqual({ ok: true, data: { id: "t1", title: "Water", tasksPath: "/tasks" } });
+      const en = await ASSISTANT_HANDLERS.create_task.execute(args, {
+        gardenId: "g1",
+        locale: "en",
+      });
+      expect(en).toMatchObject({ ok: true, data: { tasksPath: "/en/tasks" } });
+    });
+
+    it("a refused create passes through without a link", async () => {
+      h.create.mockResolvedValue({ ok: false, error: "invalidDate" });
+      expect(
+        await ASSISTANT_HANDLERS.create_task.execute({ title: "x" }, { gardenId: "g1" }),
+      ).toEqual({ ok: false, error: "invalidDate" });
+    });
+
+    it("complete_task passes the repeat date through and links to the list", async () => {
+      h.complete.mockResolvedValue({
+        ok: true,
+        data: { taskId: "t1", alreadyDone: false, next: { id: "t2", dueDate: "2027-01-08" } },
+      });
+      const r = await ASSISTANT_HANDLERS.complete_task.execute(
+        { taskId: "t1" },
+        { gardenId: "g1" },
+      );
+      expect(h.complete).toHaveBeenCalledWith("g1", { taskId: "t1" });
+      expect(r).toMatchObject({
+        ok: true,
+        data: { next: { dueDate: "2027-01-08" }, tasksPath: "/tasks" },
+      });
+    });
+
+    it("complete_task undo target holds the task and the next occurrence, and none when already done", () => {
+      const { target } = ASSISTANT_HANDLERS.complete_task.undo!;
+      expect(target({ taskId: "t1", alreadyDone: false, next: { id: "t2" } })).toEqual({
+        taskId: "t1",
+        nextId: "t2",
+      });
+      expect(target({ taskId: "t1", alreadyDone: false, next: null })).toEqual({
+        taskId: "t1",
+        nextId: null,
+      });
+      expect(target({ taskId: "t1", alreadyDone: true, next: null })).toBeNull();
+      expect(target(undefined)).toBeNull();
+    });
+
+    it("complete_task undo runs the server action for the app's garden", async () => {
+      h.undo.mockResolvedValue({ ok: true, data: { removedNext: true } });
+      await ASSISTANT_HANDLERS.complete_task.undo!.run(
+        { taskId: "t1", nextId: "t2" },
+        { gardenId: "g1" },
+      );
+      expect(h.undo).toHaveBeenCalledWith("g1", "t1", "t2");
+    });
+
+    it("the task list path follows the locale", () => {
+      expect(tasksPath("lt")).toBe("/tasks");
+      expect(tasksPath(undefined)).toBe("/tasks");
+      expect(tasksPath("en")).toBe("/en/tasks");
+    });
   });
 });

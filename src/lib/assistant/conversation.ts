@@ -1,6 +1,6 @@
 import type { Locale } from "@/i18n/routing";
 import { APP_AGENT_BASE_PATH } from "./network";
-import type { AssistantToolHandler } from "./handlers";
+import type { AssistantToolHandler, UndoTarget } from "./handlers";
 import { withTurnContext } from "./turn-context";
 import { loadSetup, parsePrefs, readPrefsRaw, type AiPrefs, type AiSetup } from "./ai-storage";
 import {
@@ -15,7 +15,14 @@ import {
 } from "./confirmation";
 import { can } from "@/lib/permissions";
 import type { MemberRole } from "@/db/schema";
-import { ASSISTANT_TOOLS, engineEffect, toolsForRole, type AssistantToolSpec } from "./tools";
+import type { ActionResult } from "@/lib/action-result";
+import {
+  ASSISTANT_TOOLS,
+  changesData,
+  engineEffect,
+  toolsForRole,
+  type AssistantToolSpec,
+} from "./tools";
 import {
   retryLimitResult,
   toModelResult,
@@ -65,9 +72,19 @@ export interface ChatStep {
   /** Registry name such as `get_garden_state`. The UI turns it into a sentence in the app language. */
   tool: string;
   status: StepStatus;
+  /**
+   * The step changed something the user can take back (AI-15): `available` shows an Undo button,
+   * `working` while it runs, `done` once taken back, `failed` when it could not be (the button
+   * returns so it can be tried again), `unavailable` when it can never work (no button).
+   */
+  undo?: UndoState;
+  /** Why the last Undo did not work: an `errors.*` key, shown instead of the generic note. */
+  undoError?: string;
   /** The `errors.*` key of the server action's refusal, when it answered `ok: false` (AI-12). */
   error?: string;
 }
+
+export type UndoState = "available" | "working" | "done" | "failed" | "unavailable";
 
 export type ChatMessage =
   | { id: string; role: "user"; text: string }
@@ -121,6 +138,11 @@ export interface ConversationDeps {
   /** Loaded on the first message: the handlers pull in the server actions. */
   loadHandlers: () => Promise<Record<string, AssistantToolHandler>>;
   tools: readonly AssistantToolSpec[];
+  /**
+   * Called after the assistant saved a change or an undo ran, so the page behind the window shows
+   * it without a reload (the app passes `router.refresh`). Must not throw.
+   */
+  onGardenChanged: () => void;
   /** How long one model call may wait for its answer. */
   timeoutMs: number;
 }
@@ -155,6 +177,9 @@ async function loadGardenNames(gardenId: string): Promise<NameIndex> {
   ]);
   return result && result.ok ? namesFromGardenState(result.data) : new Map();
 }
+
+/** Undo refusals that retrying cannot fix (`errors.*` keys). Other failures may be transient. */
+const PERMANENT_UNDO_ERRORS: ReadonlySet<string> = new Set(["undoUnavailable", "notFound"]);
 
 class StoppedError extends Error {
   constructor() {
@@ -213,6 +238,10 @@ export class ConversationController {
   private idSeq = 0;
   /** Finished turns handed to the next engine after a stop or a change of setup. */
   private carriedHistory: unknown[] = [];
+  /** What each Undo button takes back, by step id. Ids stay here; the snapshot only carries the state. */
+  private undoTargets = new Map<string, { tool: string; target: UndoTarget; gardenId: string }>();
+  /** Told to the model with the next message: things it cannot see (an Undo press). */
+  private turnNotes: string[] = [];
   /** The question whose turn ended with a rejected key, and the setup that was rejected. */
   private failedQuestion: { text: string; setup: string; kind: ChatErrorKind } | null = null;
   private readonly deps: ConversationDeps;
@@ -227,6 +256,7 @@ export class ConversationController {
       originUrl: () => `${location.origin}${APP_AGENT_BASE_PATH}`,
       loadHandlers: async () => (await import("./handlers")).ASSISTANT_HANDLERS,
       tools: ASSISTANT_TOOLS,
+      onGardenChanged: () => {},
       timeoutMs: MODEL_TIMEOUT_MS,
       ...deps,
     };
@@ -327,7 +357,7 @@ export class ConversationController {
       run.session = session;
 
       const result = await session.engine.runTurn(
-        withTurnContext(options.locale, this.deps.getRole(), message),
+        withTurnContext(options.locale, this.deps.getRole(), message, this.takeTurnNotes()),
       );
       if (this.run !== run) return true;
       const answer = typeof result?.text === "string" ? result.text.trim() : "";
@@ -401,7 +431,84 @@ export class ConversationController {
     this.settlePending(false);
     this.retireSession(false);
     this.carriedHistory = [];
+    this.undoTargets.clear();
+    this.turnNotes = [];
     this.update({ messages: [], busy: false, steps: [], pending: null });
+  }
+
+  private takeTurnNotes(): string[] {
+    const notes = this.turnNotes;
+    this.turnNotes = [];
+    return notes;
+  }
+
+  /**
+   * The Undo button of a finished step (AI-15). Runs the tool's undo through its server action,
+   * which checks access again. Only a step of a finished message can be undone, once at a time.
+   */
+  async undo(stepId: string): Promise<void> {
+    const entry = this.undoTargets.get(stepId);
+    const current = this.findStep(stepId);
+    if (!entry || !current || (current.undo !== "available" && current.undo !== "failed")) return;
+    if (entry.gardenId !== this.deps.getGardenId()) return;
+    this.setUndo(stepId, "working");
+    let ok = false;
+    let error: string | undefined;
+    try {
+      const handlers = await this.deps.loadHandlers();
+      const run = handlers[entry.tool]?.undo?.run;
+      const result = run ? await run(entry.target, { gardenId: entry.gardenId }) : null;
+      ok = result?.ok === true;
+      if (result && result.ok === false) error = result.error;
+    } catch {
+      ok = false;
+    }
+    // New chat or a garden switch may have come meanwhile; the step is gone then.
+    if (!this.findStep(stepId)) return;
+    if (ok) {
+      this.setUndo(stepId, "done");
+      this.undoTargets.delete(stepId);
+      this.turnNotes.push(
+        "The user pressed Undo: the task you last marked done was reopened and the next occurrence that was created for it was removed. It is an open task again.",
+      );
+      this.notifyChanged();
+    } else if (error && PERMANENT_UNDO_ERRORS.has(error)) {
+      // Trying again can never work (the next occurrence was changed): no button any more.
+      this.undoTargets.delete(stepId);
+      this.setUndo(stepId, "unavailable", error);
+    } else {
+      this.setUndo(stepId, "failed", error);
+    }
+  }
+
+  private notifyChanged() {
+    try {
+      this.deps.onGardenChanged();
+    } catch {
+      // A failed refresh must never break the chat; the next navigation shows the change.
+    }
+  }
+
+  private findStep(stepId: string): ChatStep | undefined {
+    for (const m of this.snapshot.messages) {
+      if (m.role === "user") continue;
+      const step = m.steps.find((s) => s.id === stepId);
+      if (step) return step;
+    }
+    return undefined;
+  }
+
+  private setUndo(stepId: string, undo: UndoState, undoError?: string) {
+    this.update({
+      messages: this.snapshot.messages.map((m) =>
+        m.role === "user" || !m.steps.some((s) => s.id === stepId)
+          ? m
+          : ({
+              ...m,
+              steps: m.steps.map((s) => (s.id === stepId ? { ...s, undo, undoError } : s)),
+            } as ChatMessage),
+      ),
+    });
   }
 
   private retireSession(keepHistory: boolean) {
@@ -519,20 +626,32 @@ export class ConversationController {
             return retryLimitResult();
           }
           let outcome;
+          let raw: ActionResult<unknown> | null = null;
           try {
-            outcome = toModelResult(
-              await handler.execute(args, { gardenId: session.gardenId, locale: session.locale }),
-            );
+            raw = await handler.execute(args, {
+              gardenId: session.gardenId,
+              locale: session.locale,
+            });
+            outcome = toModelResult(raw);
           } catch {
             outcome = unknownOutcomeResult();
           }
+          const target = raw?.ok === true ? (handler.undo?.target(raw.data) ?? null) : null;
           if (!outcome.ok && run) run.failures.set(attempt, (run.failures.get(attempt) ?? 0) + 1);
           this.markToolOutcome(
             session,
             tool.name,
             outcome.ok,
             outcome.ok ? undefined : outcome.error,
+            target && {
+              tool: tool.name,
+              target,
+              gardenId: session.gardenId,
+            },
           );
+          // A saved change (or one whose result is unknown) may show on the page behind the window.
+          if (changesData(tool) && (outcome.ok || outcome.saved === "unknown"))
+            this.notifyChanged();
           return outcome;
         },
       });
@@ -620,7 +739,13 @@ export class ConversationController {
     this.update({ steps });
   }
 
-  private markToolOutcome(session: Session, tool: string, ok: boolean, error?: string) {
+  private markToolOutcome(
+    session: Session,
+    tool: string,
+    ok: boolean,
+    error?: string,
+    undo: { tool: string; target: UndoTarget; gardenId: string } | null = null,
+  ) {
     if (this.run?.session !== session || session.stop.signal.aborted) return;
     const steps = [...this.snapshot.steps];
     const index = steps.findIndex((s) => s.tool === tool && s.status === "running");
@@ -629,7 +754,9 @@ export class ConversationController {
       ...steps[index],
       status: ok ? "done" : "failed",
       ...(error ? { error } : {}),
+      ...(undo ? { undo: "available" as const } : {}),
     };
+    if (undo) this.undoTargets.set(steps[index].id, undo);
     this.update({ steps });
   }
 

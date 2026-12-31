@@ -122,13 +122,14 @@ describe("namesFromGardenState", () => {
       objects: [{ id: "o1", name: null, plant: "Apple tree" }],
       beds: [{ id: "b1", name: "Bed 1" }],
       plants: [{ id: "p1", name: "Obelis", nameEn: "Apple", variety: "Antonovka" }],
-      tasks: [{ id: "t1", title: "Prune" }],
+      tasks: [{ id: "t1", title: "Prune", dueDate: "2026-12-31" }],
     } as unknown as AssistantGardenState;
     const names = namesFromGardenState(state);
     expect(names.get("object:o1")).toBe("Apple tree");
     expect(names.get("bed:b1")).toBe("Bed 1");
     expect(names.get("plant:p1")).toBe("Obelis Antonovka");
     expect(names.get("task:t1")).toBe("Prune");
+    expect(names.get("taskDue:t1")).toBe("2026-12-31");
     expect(names.get("bed:o1")).toBeUndefined();
   });
 });
@@ -330,5 +331,24 @@ describe("add_plant card (AI-17)", () => {
   it("a second change in the same turn asks even with the switch off", () => {
     const c = call("website_add_plant", { bedId: "b1", name: "Obelis" });
     expect(confirmationDecision([c, c], OFF, ASSISTANT_TOOLS).ask).toBe(true);
+  });
+});
+
+describe("complete_task card (AI-15)", () => {
+  it("shows the task's name and its due date, so same-titled tasks look different", () => {
+    const names = new Map([
+      ["task:t1", "Water the apple tree"],
+      ["taskDue:t1", "2026-12-31"],
+    ]);
+    const [item] = buildConfirmItems([call("website_complete_task", { taskId: "t1" })], names);
+    expect(item.fields.map((f) => [f.key, f.values[0].text])).toEqual([
+      ["taskId", "Water the apple tree"],
+      ["taskDueDate", "2026-12-31"],
+    ]);
+  });
+
+  it("shows no due date for a task the garden does not know", () => {
+    const [item] = buildConfirmItems([call("website_complete_task", { taskId: "x" })], new Map());
+    expect(item.fields.map((f) => f.key)).toEqual(["taskId"]);
   });
 });
