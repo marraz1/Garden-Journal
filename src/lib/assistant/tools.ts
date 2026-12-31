@@ -118,7 +118,7 @@ export const ASSISTANT_TOOLS: readonly AssistantToolSpec[] = [
   {
     name: "open_page",
     description:
-      "Gives a link to open a page in the app. Changes nothing. Arguments: target (task, object, bed or plan), id (the record's id from get_garden_state, for task, object and bed), addKind (only for target plan: the type of object to mark, such as tree, bush, plant, greenhouse, bed, hedge, path, water or building). The result has a path: put it in your reply as a markdown link, [text](path), using the path exactly as returned and the record's title as the text. With addKind the plan opens ready to mark that type of object and the user chooses the place. A bed that has an objectId on the map is opened through the same bed target.",
+      "Gives a link to open a page in the app. Changes nothing. Arguments: target (task, object, bed or plan), id (the record's id from get_garden_state, for task, object and bed), addKind (only for target plan: the type of object to mark, such as tree, bush, plant, greenhouse, bed, hedge, path, water or building). The result has a path: put it in your reply as a markdown link, [text](path), using the path exactly as returned and the record's title as the text. With addKind the plan opens ready to mark that type of object and the user chooses the place, unless the result says canMarkOnPlan is false: then follow its note and tell the user to add the object from the plan's own add menu. A bed that has an objectId on the map is opened through the same bed target.",
     action: "view",
     effect: "read",
     story: "AI-17",

@@ -2,7 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { beds, gardenObjects, tasks, type ObjectKind } from "@/db/schema";
+import { beds, gardenObjects, gardens, tasks, type ObjectKind } from "@/db/schema";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 import { requireGardenAccess } from "@/lib/guards";
 import { can } from "@/lib/permissions";
@@ -29,7 +29,17 @@ export interface AssistantLink {
   path: string;
   /** The record's own title, for the link text; null for the plan. */
   title: string | null;
+  /**
+   * Only for a plan link that asked for an object type: false when this garden's plan cannot be
+   * armed (a garden without a boundary keeps the old grid plan, which ignores `?add=`). The path is
+   * then the plain plan and `note` tells the model what to say instead.
+   */
+  canMarkOnPlan?: boolean;
+  note?: string;
 }
+
+const GRID_PLAN_NOTE =
+  "This garden uses the grid plan, which cannot open ready to mark an object. The link only opens the plan. Tell the user to add the object from the plan's own add menu (the add button), and do not promise that the plan opens ready to mark it.";
 
 /** Kinds the plan can be armed with: the ones the editor marks with a tap or draws. */
 function isPlanMarkKind(kind: unknown): kind is ObjectKind {
@@ -115,10 +125,27 @@ export async function openPageForAssistant(
         // Marking changes the garden, so it is for editors; a viewer would get a link that does nothing.
         if (!can(role, "editContent")) return fail("forbidden");
         if (!isPlanMarkKind(args.addKind)) return fail("objectInvalid");
+        const [garden] = await db
+          .select({ boundary: gardens.boundary })
+          .from(gardens)
+          .where(eq(gardens.id, gardenId))
+          .limit(1);
+        if (!garden) return fail("notFound");
+        // Only the map plan reads `?add=` (PlanPendingAdd); the V1 grid plan has no boundary.
+        if (!garden.boundary) {
+          return ok<AssistantLink>({
+            target: "plan",
+            path: localizedPath(lang, "/plan"),
+            title: null,
+            canMarkOnPlan: false,
+            note: GRID_PLAN_NOTE,
+          });
+        }
         return ok<AssistantLink>({
           target: "plan",
           path: localizedPath(lang, pendingAddHref(args.addKind)),
           title: null,
+          canMarkOnPlan: true,
         });
       }
       default:

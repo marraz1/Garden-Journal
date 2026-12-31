@@ -261,6 +261,12 @@
         "tasks": "Darbai",
         "taskDueDate": "Darbo terminas"
       },
+      "value": {
+        "status": {
+          "planned": "Suplanuota",
+          "planted": "Pasodinta"
+        }
+      },
       "more": "+{count} daugiau",
       "hidden": "Dalis informacijos paslėpta. Prieš patvirtindami parodykite viską.",
       "showAll": "Rodyti visą informaciją",

@@ -5,6 +5,7 @@ const h = vi.hoisted(() => ({
   guardCalls: [] as unknown[][],
   bedRows: [] as Array<{ id: string; name: string }>,
   bedWhere: null as unknown,
+  catalogWhere: null as unknown,
   catalogRows: [] as Array<Record<string, unknown>>,
   created: [] as unknown[],
   createResult: { ok: true as const, data: { id: "p1" } } as unknown,
@@ -47,6 +48,7 @@ vi.mock("@/db", async () => {
         from: (table: unknown) => ({
           where: (w: unknown) => {
             if (table === beds) h.bedWhere = w;
+            else h.catalogWhere = w;
             return { limit: async () => (table === beds ? h.bedRows : h.catalogRows) };
           },
         }),
@@ -55,6 +57,7 @@ vi.mock("@/db", async () => {
   };
 });
 
+import { PgDialect } from "drizzle-orm/pg-core";
 import { addPlantFromAssistant } from "@/actions/assistant-plants";
 
 const BED = { id: "b1", name: "Lysvė 1" };
@@ -65,6 +68,7 @@ beforeEach(() => {
   h.guardCalls = [];
   h.bedRows = [BED];
   h.bedWhere = null;
+  h.catalogWhere = null;
   h.catalogRows = [];
   h.created = [];
   h.createResult = { ok: true, data: { id: "p1" } };
@@ -164,6 +168,16 @@ describe("addPlantFromAssistant (AI-17)", () => {
       await addPlantFromAssistant("g1", { bedId: "b1", name: "X", plantedDate: "2026-02-30" }),
     ).toMatchObject({ ok: false, error: "invalidDate" });
     expect(h.created).toEqual([]);
+  });
+
+  it("looks the name up as a whole, folded and LIKE-escaped, in all three name columns", async () => {
+    await addPlantFromAssistant("g1", { bedId: "b1", name: "Ąžuolas 100%_x\\" });
+    const q = new PgDialect().sqlToQuery(h.catalogWhere as never);
+    // `%`, `_` and the backslash are escaped, so the name cannot act as a wildcard; no wildcard is added.
+    const term = "azuolas 100\\%\\_x\\\\";
+    expect(q.params.filter((x) => x === term)).toHaveLength(3);
+    expect(q.sql.match(/ilike/gi)).toHaveLength(3);
+    expect(q.sql).toContain("translate(");
   });
 
   it("passes a failed save through", async () => {

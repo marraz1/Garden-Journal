@@ -42,7 +42,7 @@ const TOOL_RULES: Record<string, string> = {
   add_plant:
     "Adding a plant: use website_add_plant with a bed id from get_garden_state and the plant's name as the user said it. If the user names no bed, or the name could mean more than one bed, or no bed fits, ask which bed and wait; never pick a bed yourself and never invent a bed id. Do not look for a catalogue entry yourself: the app links a known plant to the catalogue and keeps any other name as the user wrote it. Never use it for a tree, a bush or another object on the plan: you must not choose a place for those.",
   open_page:
-    "Links: to point the user to a task, a bed, an object or the plan, call website_open_page and give the returned path as a markdown link [title](path), exactly as returned. Never write a path or an address of your own. When the user asks to add a tree, a bush or any other object, do not choose a place: call website_open_page with target plan and addKind set to that type, give the link, and say that they mark the place on the plan themselves.",
+    "Links: to point the user to a task, a bed, an object or the plan, call website_open_page and give the returned path as a markdown link [title](path), exactly as returned. Never write a path or an address of your own. When the user asks to add a tree, a bush or any other object, do not choose a place: call website_open_page with target plan and addKind set to that type, give the link, and say that they mark the place on the plan themselves. If the result says canMarkOnPlan is false, the plan cannot open ready to mark: say the object is added from the plan's own add menu.",
 };
 
 /** What the model is told about its tools. Built from the registry, so it never names a tool that does not exist. */

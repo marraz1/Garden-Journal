@@ -261,6 +261,12 @@
         "tasks": "Tasks",
         "taskDueDate": "Due date of the task"
       },
+      "value": {
+        "status": {
+          "planned": "Planned",
+          "planted": "Planted"
+        }
+      },
       "more": "+{count} more",
       "hidden": "Some details are hidden. Show all of them before you confirm.",
       "showAll": "Show all details",

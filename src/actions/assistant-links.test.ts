@@ -60,10 +60,25 @@ describe("openPageForAssistant (AI-17)", () => {
     expect(await open({ target: "plan" }, "xx")).toMatchObject({ data: { path: "/plan" } });
   });
 
+  it("a garden without a boundary (grid plan) gets the plain plan, a flag and a note instead of a dead link", async () => {
+    h.rows = [{ boundary: null }];
+    const r = await open({ target: "plan", addKind: "tree" }, "en");
+    expect(r).toMatchObject({
+      ok: true,
+      data: { path: "/en/plan", canMarkOnPlan: false, note: expect.stringContaining("add menu") },
+    });
+    // Without a kind there is nothing to arm, so no flag.
+    expect(await open({ target: "plan" })).toEqual({
+      ok: true,
+      data: { target: "plan", path: "/plan", title: null },
+    });
+  });
+
   it("opens the plan ready to mark a tree, and any kind the editor can mark", async () => {
+    h.rows = [{ boundary: { type: "Polygon" } }];
     expect(await open({ target: "plan", addKind: "tree" }, "en")).toMatchObject({
       ok: true,
-      data: { path: "/en/plan?add=tree" },
+      data: { path: "/en/plan?add=tree", canMarkOnPlan: true },
     });
     expect(await open({ target: "plan", addKind: "bush" }, "lt")).toMatchObject({
       data: { path: "/plan?add=bush" },
@@ -72,6 +87,7 @@ describe("openPageForAssistant (AI-17)", () => {
   });
 
   it("refuses a kind the plan cannot be armed with, and any made-up value", async () => {
+    h.rows = [{ boundary: { type: "Polygon" } }];
     for (const addKind of ["lawn", "nonsense", "tree&x=1", "../etc", 7, {}, ""]) {
       expect(await open({ target: "plan", addKind }), String(addKind)).toMatchObject({
         ok: false,
