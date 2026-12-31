@@ -235,12 +235,13 @@ describe("sending", () => {
     expect(bubble.className).toContain("min-w-0");
     expect(bubble.className).toContain("max-w-[84%]");
     await until(() => assistantMessages().length === 1, "answer");
-    const answer = assistantMessages()[0].querySelector("p")!;
+    // Replies are formatted (AI-13): the wrap rule sits on the container that holds the blocks.
+    const answer = assistantMessages()[0].querySelector('[class*="overflow-wrap"]')!;
     expect(answer.className).toContain("[overflow-wrap:anywhere]");
     expect(document.querySelector('[role="log"]')!.className).toContain("overflow-x-hidden");
   });
 
-  it("renders model text as plain text: markup is shown, never run", async () => {
+  it("renders model text safely: markup is shown as text, never run, never an image", async () => {
     script({ text: '<img src=x onerror="window.__pwned=1"> **bold** <b>b</b>' });
     render();
     await openWindow();
@@ -248,10 +249,10 @@ describe("sending", () => {
     act(() => sendButton()!.click());
     await until(() => assistantMessages().length === 1, "answer");
     const message = assistantMessages()[0];
-    expect(message.querySelector("img, b, strong, script")).toBeNull();
-    expect(message.textContent).toContain(
-      '<img src=x onerror="window.__pwned=1"> **bold** <b>b</b>',
-    );
+    // AI-13: **bold** is formatted, but HTML stays text.
+    expect(message.querySelector("img, b, script")).toBeNull();
+    expect(message.querySelector("strong")?.textContent).toBe("bold");
+    expect(message.textContent).toContain('<img src=x onerror="window.__pwned=1"> bold <b>b</b>');
     expect((window as unknown as { __pwned?: number }).__pwned).toBeUndefined();
   });
 });
