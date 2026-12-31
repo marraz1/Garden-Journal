@@ -46,7 +46,12 @@ export function MessageText({
   );
 }
 
-const LINK_CLASS = "text-primary underline underline-offset-2 [overflow-wrap:anywhere]";
+/**
+ * Inline links stay inline: padding on an inline box overlaps the next line, so it cannot give a real
+ * 44px target. The tap targets are the "Links" rows under the reply (`ReplyLinks`, AI-24).
+ */
+const LINK_CLASS =
+  "rounded-sm text-primary underline underline-offset-2 [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 /** Concatenated visible text of inline nodes. */
 function textOf(nodes: Inline[]): string {

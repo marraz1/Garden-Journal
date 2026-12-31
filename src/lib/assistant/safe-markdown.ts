@@ -353,3 +353,59 @@ export function parseReply(input: string): Block[] {
   }
   return blocks;
 }
+
+function inlineToPlain(nodes: Inline[]): string {
+  return nodes
+    .map((n) =>
+      n.type === "text" || n.type === "code"
+        ? n.text
+        : n.type === "br"
+          ? " "
+          : inlineToPlain(n.children),
+    )
+    .join("");
+}
+
+/**
+ * A reply as plain sentences for the live region (AI-24): no markdown marks, link labels kept,
+ * blocks and list items separated by a space so a screen reader does not run them together.
+ * Capped, because a live region is not the place to read a very long answer in full.
+ */
+export function replyToPlainText(input: string, max = 600): string {
+  const parts = parseReply(input).flatMap((b) =>
+    b.type === "list"
+      ? b.items.map((item) => inlineToPlain(item))
+      : [b.type === "code" ? b.text : inlineToPlain(b.children)],
+  );
+  const text = parts
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join(" ");
+  return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
+}
+
+export interface ReplyLink {
+  label: string;
+  link: SafeLink;
+}
+
+/** The links of a reply, in order, one row per address (AI-24: they get their own 44px rows). */
+export function replyLinks(input: string, max = 5): ReplyLink[] {
+  const out: ReplyLink[] = [];
+  const seen = new Set<string>();
+  const walk = (nodes: Inline[]) => {
+    for (const n of nodes) {
+      if (n.type === "link") {
+        if (!seen.has(n.link.href) && out.length < max) {
+          seen.add(n.link.href);
+          out.push({ label: inlineToPlain(n.children).trim() || n.link.href, link: n.link });
+        }
+      } else if (n.type === "strong" || n.type === "em") walk(n.children);
+    }
+  };
+  for (const b of parseReply(input)) {
+    if (b.type === "list") b.items.forEach(walk);
+    else if (b.type !== "code") walk(b.children);
+  }
+  return out;
+}

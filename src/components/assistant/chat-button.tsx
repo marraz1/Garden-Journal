@@ -62,7 +62,7 @@ export function ChatButton({ hasActiveGarden }: { hasActiveGarden: boolean }) {
           aria-label={badge > 0 ? t("openWithNews") : t("open")}
           aria-haspopup="dialog"
           onClick={() => setOpen(!open)}
-          className="fixed right-4 bottom-[calc(var(--bottom-nav-h,4.75rem)+1rem)] z-40 flex size-14 items-center justify-center rounded-full bg-foreground text-background shadow-lg shadow-black/25 transition-transform focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-95 md:right-[calc(1.5rem+var(--assistant-dock,0px))] md:bottom-6"
+          className="fixed right-4 bottom-[calc(var(--bottom-nav-h,4.75rem)+1rem)] z-40 flex size-14 items-center justify-center rounded-full bg-foreground text-background shadow-lg shadow-black/25 transition-transform focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 md:right-[calc(1.5rem+var(--assistant-dock,0px))] md:bottom-6"
         >
           <MessageCircleMore className="size-6" aria-hidden />
           {badge > 0 && (

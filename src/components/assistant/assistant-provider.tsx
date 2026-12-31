@@ -124,6 +124,11 @@ export interface AssistantState {
   unseen: number;
   notice: BackgroundNoticeKind | null;
   dismissNotice: () => void;
+  /**
+   * Closing the window just declined a confirmation card (a link followed on the phone sheet, Esc,
+   * the close button). The window is gone, so the notice region says so; it clears on the next open.
+   */
+  declinedOnClose: boolean;
 }
 
 /** The app router, or null where none is mounted (isolated component tests). The same branch every render. */
@@ -215,6 +220,7 @@ export function AssistantProvider({
   const unwatchRef = useRef<(() => void) | null>(null);
   const [busy, setBusy] = useState(adopted ? adopted.chat.getSnapshot().busy : false);
   const [news, setNews] = useState<NewsState>(adopted?.news ?? { unseen: 0, notice: null });
+  const [declinedOnClose, setDeclinedOnClose] = useState(false);
   useEffect(() => {
     if (chatStore && chatStore.chat === chatRef.current) chatStore.news = news;
   }, [news]);
@@ -223,9 +229,13 @@ export function AssistantProvider({
       // AI-14: closing the window while a card is open declines it, so a turn never waits behind a
       // window the user has put away. AI-21: a card that appears while the window is already closed
       // is a different case and stays pending, so only an open-to-closed change declines.
-      if (!next && openRef.current && chatRef.current?.declinePending()) setQuiet(true);
+      if (!next && openRef.current && chatRef.current?.declinePending()) {
+        setQuiet(true);
+        setDeclinedOnClose(true);
+      }
       openRef.current = next;
       if (next) {
+        setDeclinedOnClose(false);
         setHasOpened(true);
         setNews((n) => (n.unseen === 0 && n.notice === null ? n : { unseen: 0, notice: null }));
         const active = document.activeElement;
@@ -237,6 +247,7 @@ export function AssistantProvider({
   );
   const dismissNotice = useCallback(() => {
     setNews((n) => (n.notice === null ? n : { ...n, notice: null }));
+    setDeclinedOnClose(false);
   }, []);
   const returnFocus = useCallback(() => {
     restoreFocus([buttonRef.current, openerRef.current]);
@@ -367,6 +378,7 @@ export function AssistantProvider({
       unseen: news.unseen,
       notice: news.notice,
       dismissNotice,
+      declinedOnClose,
     }),
     [
       open,
@@ -384,6 +396,7 @@ export function AssistantProvider({
       setDocked,
       news,
       dismissNotice,
+      declinedOnClose,
     ],
   );
   return <AssistantContext.Provider value={value}>{children}</AssistantContext.Provider>;

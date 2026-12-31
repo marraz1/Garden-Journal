@@ -14,7 +14,7 @@ import { ASSISTANT_WINDOW_ATTR } from "@/lib/assistant-button";
 import { cn } from "@/lib/utils";
 
 const BUTTON =
-  "inline-flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-[14px] px-4 text-base font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
+  "inline-flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-[14px] px-4 text-base font-medium transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
 
 type T = ReturnType<typeof useTranslations<"assistant">>;
 
@@ -53,7 +53,7 @@ function FieldRows({ field, expanded }: { field: ConfirmField; expanded: boolean
           data-kind={value.kind}
           className={cn(
             "min-w-0 [overflow-wrap:anywhere]",
-            value.kind === "unknown" && "text-destructive",
+            value.kind === "unknown" && "text-destructive-text",
           )}
         >
           <Value value={value} fieldKey={field.key} />
@@ -182,7 +182,7 @@ export function ConfirmationCard({
           onClick={() => onAnswer(pending.id, true)}
           className={cn(
             BUTTON,
-            "bg-primary text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50",
+            "bg-primary text-primary-foreground hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50",
           )}
         >
           {t("confirm.confirm")}

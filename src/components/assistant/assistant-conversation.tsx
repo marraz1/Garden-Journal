@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Check, CircleAlert, Minus, Undo2 } from "lucide-react";
+import Link from "next/link";
+import { Check, CircleAlert, ExternalLink, Minus, Undo2 } from "lucide-react";
 import type {
   ChatErrorKind,
   ChatMessage,
@@ -11,6 +12,7 @@ import type {
   UndoState,
 } from "@/lib/assistant/conversation";
 import { offersSettings } from "@/lib/assistant/chat-errors";
+import { replyLinks, replyToPlainText } from "@/lib/assistant/safe-markdown";
 import { cn } from "@/lib/utils";
 import { CarePlanReviewCard, PlanList, SavedPlanBlock } from "./care-plan-review";
 import { ConfirmationCard } from "./confirmation-card";
@@ -133,24 +135,20 @@ function UndoControl({
   if (state === "unavailable") {
     // The refusal's own sentence, and no button: trying again can never work.
     return (
-      <span className="ml-auto text-base text-destructive" role="alert">
+      <span className="ml-auto text-base text-destructive-text">
         {error && te.has(error as never) ? te(error as never) : t("undo.failed")}
       </span>
     );
   }
   if (state === "done") {
     return (
-      <span className="ml-auto shrink-0 text-base text-muted-foreground" role="status">
-        {t("undo.done")}
-      </span>
+      <span className="ml-auto shrink-0 text-base text-muted-foreground">{t("undo.done")}</span>
     );
   }
   return (
     <>
       {state === "failed" && (
-        <span className="ml-auto text-base text-destructive" role="alert">
-          {t("undo.failed")}
-        </span>
+        <span className="ml-auto text-base text-destructive-text">{t("undo.failed")}</span>
       )}
       <button
         type="button"
@@ -213,6 +211,40 @@ function ErrorText({
   );
 }
 
+const LINK_ROW =
+  "flex min-h-11 w-full items-center gap-2 rounded-xl border border-border bg-background px-3 py-1 text-base text-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+
+/**
+ * The links of a reply as their own rows (AI-24). A link inside a sentence is only as tall as the
+ * text and cannot be made taller without overlapping the next line, so each link is also offered
+ * here as a full-width 44px row. The sentence keeps its inline links, and the rows are what a
+ * thumb or a pointer should aim at.
+ */
+function ReplyLinks({ text }: { text: string }) {
+  const t = useTranslations("assistant");
+  const links = useMemo(() => replyLinks(text), [text]);
+  if (links.length === 0) return null;
+  return (
+    <ul aria-label={t("replyLinks")} data-testid="reply-links" className="flex flex-col gap-1.5">
+      {links.map(({ label, link }) => (
+        <li key={link.href} className="min-w-0">
+          {link.kind === "internal" ? (
+            <Link href={link.href} className={LINK_ROW}>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+            </Link>
+          ) : (
+            <a href={link.href} target="_blank" rel="noopener noreferrer" className={LINK_ROW}>
+              <ExternalLink className="size-4 shrink-0" aria-hidden />
+              <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+              <span className="sr-only">{t("replyLinkExternal")}</span>
+            </a>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 const BUBBLE_ASSISTANT =
   "max-w-[88%] self-start rounded-[6px_18px_18px_18px] bg-muted px-3.5 py-2.5";
 
@@ -239,6 +271,7 @@ function AssistantMessage({
       <span className="sr-only">{t("authorAssistant")}</span>
       {message.steps.length > 0 && <ProgressSteps steps={message.steps} onUndo={onUndo} />}
       {message.kind === "text" && <MessageText text={message.text} format="reply" />}
+      {message.kind === "text" && <ReplyLinks text={message.text} />}
       {message.kind === "stopped" && <MessageText text={t("stopped")} />}
       {message.kind === "error" && (
         <ErrorText
@@ -254,6 +287,79 @@ function AssistantMessage({
       {message.saved && <SavedPlanBlock saved={message.saved} onOpenTasks={onOpenTasks} />}
     </div>
   );
+}
+
+/**
+ * Says a finished reply once (AI-24). The log itself is not live: a live container would read every
+ * step and every change inside it as it happens. This region is the only live one, and it changes
+ * once per reply, when the turn is over: text, a stop, or an error. History present when the window
+ * opens is never read out. A confirmation card is not announced here: it takes focus itself.
+ */
+function ReplyAnnouncer({ messages, busy }: { messages: readonly ChatMessage[]; busy: boolean }) {
+  const t = useTranslations("assistant");
+  const te = useTranslations("errors");
+  const last = messages.at(-1);
+  const announced = useRef<string | null>(last?.id ?? null);
+  // Undo results (AI-15) are told here too; the states already showing at mount are not news.
+  const undoSeen = useRef<Map<string, string>>(undoStates(messages));
+  // `beat` flips on every line: a second, identical reply still changes the text node, which is
+  // what makes a screen reader say it again. The zero-width space is not spoken.
+  const [say, setSay] = useState({ text: "", beat: 0 });
+  const speak = (text: string) => setSay((s) => ({ text, beat: s.beat + 1 }));
+  useEffect(() => {
+    if (busy || !last || last.role !== "assistant" || announced.current === last.id) return;
+    announced.current = last.id;
+    // Inside an effect on purpose: the line is written after the turn ended, never while it streams.
+    speak(
+      last.kind === "text"
+        ? replyToPlainText(last.text)
+        : last.kind === "stopped"
+          ? t("stopped")
+          : t(`chatError.${last.error}`),
+    );
+  }, [busy, last, t]);
+  useEffect(() => {
+    const now = undoStates(messages);
+    let line = "";
+    for (const [id, state] of now) {
+      if (undoSeen.current.get(id) === state) continue;
+      if (state === "done") line = t("undo.done");
+      else if (state === "failed") line = t("undo.failed");
+      else if (state === "unavailable") {
+        const error = undoErrors(messages).get(id);
+        line = error && te.has(error as never) ? te(error as never) : t("undo.failed");
+      }
+    }
+    undoSeen.current = now;
+    if (!line) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the live line is written once, after the undo settled
+    speak(line);
+  }, [messages, t, te]);
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      className="sr-only"
+      data-testid="assistant-announcer"
+    >
+      {say.beat % 2 === 1 ? say.text : say.text === "" ? "" : `${say.text}\u200b`}
+    </div>
+  );
+}
+
+function undoStates(messages: readonly ChatMessage[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const m of messages)
+    if (m.role === "assistant") for (const s of m.steps) if (s.undo) out.set(s.id, s.undo);
+  return out;
+}
+function undoErrors(messages: readonly ChatMessage[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const m of messages)
+    if (m.role === "assistant")
+      for (const s of m.steps) if (s.undoError) out.set(s.id, s.undoError);
+  return out;
 }
 
 /** The scrolling conversation: welcome line, messages, and the working card while a turn runs. */
@@ -300,63 +406,71 @@ export function ConversationLog({
   }, [messages.length, steps, busy, pending]);
 
   return (
-    <div
-      role="log"
-      aria-label={t("messageList")}
-      // Capture phase: next/link calls preventDefault when it navigates in the app, so by the time a
-      // bubbling handler runs the click can no longer be told apart from a cancelled one.
-      onClickCapture={(e) => {
-        if (!onNavigate || e.button !== 0) return;
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        const a = (e.target as Element).closest?.("a[href]");
-        // Only the in-app links (no target): an external one opens in a new tab and leaves the page as is.
-        if (a && a.getAttribute("href")?.startsWith("/") && !a.hasAttribute("target")) onNavigate();
-      }}
-      className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto p-4"
-    >
-      {welcome ?? <p className={cn(BUBBLE_ASSISTANT, "text-base")}>{t("welcome")}</p>}
-      {messages.map((m) =>
-        m.role === "user" ? (
+    <>
+      <ReplyAnnouncer messages={messages} busy={busy} />
+      <div
+        role="log"
+        aria-label={t("messageList")}
+        // Not live: the announcer above says a finished reply once. A log is live by default, and it
+        // would read the steps and every change of the working card as they happen.
+        aria-live="off"
+        aria-busy={busy}
+        // Capture phase: next/link calls preventDefault when it navigates in the app, so by the time a
+        // bubbling handler runs the click can no longer be told apart from a cancelled one.
+        onClickCapture={(e) => {
+          if (!onNavigate || e.button !== 0) return;
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          const a = (e.target as Element).closest?.("a[href]");
+          // Only the in-app links (no target): an external one opens in a new tab and leaves the page as is.
+          if (a && a.getAttribute("href")?.startsWith("/") && !a.hasAttribute("target"))
+            onNavigate();
+        }}
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto p-4"
+      >
+        {welcome ?? <p className={cn(BUBBLE_ASSISTANT, "text-base")}>{t("welcome")}</p>}
+        {messages.map((m) =>
+          m.role === "user" ? (
+            <div
+              key={m.id}
+              data-testid="user-message"
+              className="max-w-[84%] min-w-0 self-end rounded-[18px_18px_6px_18px] bg-primary px-3.5 py-2.5 text-base text-primary-foreground"
+            >
+              <span className="sr-only">{t("authorUser")}</span>
+              <MessageText text={m.text} />
+            </div>
+          ) : (
+            <AssistantMessage
+              key={m.id}
+              message={m}
+              onUndo={onUndo}
+              onOpenSettings={onOpenSettings}
+              onRetry={onRetry}
+              onOpenTasks={onOpenTasks}
+            />
+          ),
+        )}
+        {busy && (
           <div
-            key={m.id}
-            data-testid="user-message"
-            className="max-w-[84%] min-w-0 self-end rounded-[18px_18px_6px_18px] bg-primary px-3.5 py-2.5 text-base text-primary-foreground"
+            data-testid="assistant-working"
+            className="flex min-w-0 flex-col gap-1 self-stretch rounded-[6px_18px_18px_18px] border border-border bg-card px-4 py-3"
           >
-            <span className="sr-only">{t("authorUser")}</span>
-            <MessageText text={m.text} />
+            <ProgressSteps steps={steps} thinking={!toolRunning && !pending} />
           </div>
-        ) : (
-          <AssistantMessage
-            key={m.id}
-            message={m}
-            onUndo={onUndo}
-            onOpenSettings={onOpenSettings}
-            onRetry={onRetry}
-            onOpenTasks={onOpenTasks}
+        )}
+        {pending && onAnswer && pending.review && (
+          <CarePlanReviewCard
+            key={pending.id}
+            id={pending.id}
+            review={pending.review}
+            onAdd={(ids) => onReview?.(pending.id, ids)}
+            onDecline={() => onAnswer(pending.id, false)}
           />
-        ),
-      )}
-      {busy && (
-        <div
-          data-testid="assistant-working"
-          className="flex min-w-0 flex-col gap-1 self-stretch rounded-[6px_18px_18px_18px] border border-border bg-card px-4 py-3"
-        >
-          <ProgressSteps steps={steps} thinking={!toolRunning && !pending} />
-        </div>
-      )}
-      {pending && onAnswer && pending.review && (
-        <CarePlanReviewCard
-          key={pending.id}
-          id={pending.id}
-          review={pending.review}
-          onAdd={(ids) => onReview?.(pending.id, ids)}
-          onDecline={() => onAnswer(pending.id, false)}
-        />
-      )}
-      {pending && onAnswer && !pending.review && (
-        <ConfirmationCard key={pending.id} pending={pending} onAnswer={onAnswer} />
-      )}
-      <div ref={endRef} aria-hidden />
-    </div>
+        )}
+        {pending && onAnswer && !pending.review && (
+          <ConfirmationCard key={pending.id} pending={pending} onAnswer={onAnswer} />
+        )}
+        <div ref={endRef} aria-hidden />
+      </div>
+    </>
   );
 }

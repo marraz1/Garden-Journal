@@ -62,7 +62,9 @@ function click(el: Element, init: MouseEventInit = {}) {
 describe("links in a reply keep the conversation (AI-17)", () => {
   it("renders the in-app paths as in-app links, with the locale prefix kept as is", () => {
     const c = render();
-    const hrefs = [...c.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    const hrefs = [...c.querySelectorAll("a")]
+      .filter((a) => !a.closest(`[data-testid="reply-links"]`))
+      .map((a) => a.getAttribute("href"));
     expect(hrefs).toEqual(["/en/plan?add=tree", "/en/tasks", "https://example.com/x"]);
     expect(c.querySelectorAll("a")[0].hasAttribute("target")).toBe(false);
   });

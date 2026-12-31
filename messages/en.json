@@ -120,7 +120,10 @@
     "hintDismiss": "Dismiss the hint",
     "openWithNews": "Open the garden assistant. Something is waiting for you.",
     "notice": {
-      "reply": { "title": "Your answer is ready", "hint": "Open the conversation to read it." },
+      "reply": {
+        "title": "Your answer is ready",
+        "hint": "Open the conversation to read it."
+      },
       "confirm": {
         "title": "Waiting for your confirmation",
         "hint": "Nothing is saved until you confirm."
@@ -129,7 +132,11 @@
         "title": "The assistant could not finish",
         "hint": "Open the conversation to see why."
       },
-      "dismiss": "Dismiss the notice"
+      "dismiss": "Dismiss the notice",
+      "declined": {
+        "title": "Change declined",
+        "hint": "The window closed, so the change was declined. Nothing was saved."
+      }
     },
     "windowTitle": "Garden assistant",
     "windowNotConnected": "Not connected yet",
@@ -137,7 +144,6 @@
     "newChat": "New chat",
     "windowSettings": "Assistant settings",
     "windowClose": "Close",
-    "comingSoon": "Available in a later update",
     "messageList": "Conversation with the garden assistant",
     "welcome": "Hi! I'm the garden assistant. Here you will be able to ask about your garden and have work planned for you.",
     "suggest": {
@@ -332,7 +338,9 @@
       "showing": "Showing {shown} of {total} tasks.",
       "showMore": "Show {count} more",
       "showingTicked": "Showing {shown} of {total} tasks. The others are ticked and counted too."
-    }
+    },
+    "replyLinks": "Links in this reply",
+    "replyLinkExternal": "(opens in a new tab)"
   },
   "agentDemo": {
     "link": "Try the AI demo"
