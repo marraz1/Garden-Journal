@@ -118,6 +118,19 @@
     },
     "hint": "Nauja: klauskite sodo padėjėjo apie planą, darbus ir augalus.",
     "hintDismiss": "Paslėpti užuominą",
+    "openWithNews": "Atidaryti sodo padėjėją. Kažkas jūsų laukia.",
+    "notice": {
+      "reply": { "title": "Atsakymas paruoštas", "hint": "Atidarykite pokalbį ir perskaitykite." },
+      "confirm": {
+        "title": "Laukiama jūsų patvirtinimo",
+        "hint": "Niekas neišsaugoma, kol nepatvirtinsite."
+      },
+      "error": {
+        "title": "Padėjėjas negalėjo baigti",
+        "hint": "Atidarykite pokalbį ir pažiūrėkite kodėl."
+      },
+      "dismiss": "Paslėpti pranešimą"
+    },
     "windowTitle": "Sodo padėjėjas",
     "windowNotConnected": "Dar neprijungtas",
     "windowConnected": "Prijungta: {provider}",

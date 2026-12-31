@@ -9,12 +9,8 @@ import { useAssistant } from "./assistant-provider";
  * and parked in the provider, so closing the window or changing page keeps the chat.
  */
 export function useChat(): { snapshot: ChatSnapshot; controller: ConversationController } {
-  const { getChat, getGardenId, getRole, refreshPage } = useAssistant();
-  const [controller] = useState(() =>
-    getChat(
-      () => new ConversationController({ getGardenId, getRole, onGardenChanged: refreshPage }),
-    ),
-  );
+  const { getChat } = useAssistant();
+  const [controller] = useState(() => getChat((deps) => new ConversationController(deps)));
   const snapshot = useSyncExternalStore(
     controller.subscribe,
     controller.getSnapshot,

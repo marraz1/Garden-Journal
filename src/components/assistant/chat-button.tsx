@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { MessageCircleMore } from "lucide-react";
 import { hasOpenDialog, isAssistantButtonVisible } from "@/lib/assistant-button";
+import { AssistantNotice } from "./assistant-notice";
 import { useAssistant } from "./assistant-provider";
 
 /** Re-checks for an open dialog whenever the DOM changes (portals mount at body level). */
@@ -44,23 +45,38 @@ function useDialogOpen(): boolean {
  */
 export function ChatButton({ hasActiveGarden }: { hasActiveGarden: boolean }) {
   const t = useTranslations("assistant");
-  const { open, setOpen, buttonRef, planEditing } = useAssistant();
+  const { open, setOpen, buttonRef, planEditing, unseen } = useAssistant();
   const dialogOpen = useDialogOpen();
-
-  if (!isAssistantButtonVisible({ hasActiveGarden, dialogOpen, planEditing })) return null;
+  const visible = isAssistantButtonVisible({ hasActiveGarden, dialogOpen, planEditing });
+  // AI-21: no badge while the window is open (opening clears it).
+  const badge = open ? 0 : unseen;
 
   return (
-    <button
-      ref={buttonRef}
-      type="button"
-      aria-expanded={open}
-      data-testid="assistant-button"
-      aria-label={t("open")}
-      aria-haspopup="dialog"
-      onClick={() => setOpen(!open)}
-      className="fixed right-4 bottom-[calc(var(--bottom-nav-h,4.75rem)+1rem)] z-40 flex size-14 items-center justify-center rounded-full bg-foreground text-background shadow-lg shadow-black/25 transition-transform focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-95 md:right-[calc(1.5rem+var(--assistant-dock,0px))] md:bottom-6"
-    >
-      <MessageCircleMore className="size-6" aria-hidden />
-    </button>
+    <>
+      {visible && (
+        <button
+          ref={buttonRef}
+          type="button"
+          aria-expanded={open}
+          data-testid="assistant-button"
+          aria-label={badge > 0 ? t("openWithNews") : t("open")}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(!open)}
+          className="fixed right-4 bottom-[calc(var(--bottom-nav-h,4.75rem)+1rem)] z-40 flex size-14 items-center justify-center rounded-full bg-foreground text-background shadow-lg shadow-black/25 transition-transform focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-95 md:right-[calc(1.5rem+var(--assistant-dock,0px))] md:bottom-6"
+        >
+          <MessageCircleMore className="size-6" aria-hidden />
+          {badge > 0 && (
+            <span
+              aria-hidden
+              data-testid="assistant-badge"
+              className="absolute -top-0.5 -right-0.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-background bg-destructive px-1 text-base leading-none font-semibold text-white dark:text-background"
+            >
+              {badge > 9 ? "9+" : badge}
+            </span>
+          )}
+        </button>
+      )}
+      <AssistantNotice visible={visible} />
+    </>
   );
 }

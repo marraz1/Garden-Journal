@@ -118,6 +118,19 @@
     },
     "hint": "New: ask the garden assistant about your plan, tasks and plants.",
     "hintDismiss": "Dismiss the hint",
+    "openWithNews": "Open the garden assistant. Something is waiting for you.",
+    "notice": {
+      "reply": { "title": "Your answer is ready", "hint": "Open the conversation to read it." },
+      "confirm": {
+        "title": "Waiting for your confirmation",
+        "hint": "Nothing is saved until you confirm."
+      },
+      "error": {
+        "title": "The assistant could not finish",
+        "hint": "Open the conversation to see why."
+      },
+      "dismiss": "Dismiss the notice"
+    },
     "windowTitle": "Garden assistant",
     "windowNotConnected": "Not connected yet",
     "windowConnected": "Connected to {provider}",

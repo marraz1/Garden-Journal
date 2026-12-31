@@ -718,9 +718,11 @@ export class ConversationController {
   }
 
   /** The window was closed with a card open: that counts as Decline, so the turn does not wait unseen. */
-  declinePending(): void {
+  declinePending(): boolean {
     const id = this.snapshot.pending?.id;
-    if (id) this.answer(id, false);
+    if (!id) return false;
+    this.answer(id, false);
+    return true;
   }
 
   /** Cancels an open question (Stop, New chat, end of turn). */
