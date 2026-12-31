@@ -51,7 +51,7 @@ export function AppShell({
   const hasChat = activeGardenId !== null;
 
   return (
-    <AssistantProvider gardenId={activeGardenId} role={activeRole}>
+    <AssistantProvider gardenId={activeGardenId} role={activeRole} ownerKey={user.email ?? null}>
       <AssistantConnectReturn />
       <div className="flex min-h-dvh">
         <SideNav canAdd={canAdd} onQuickAdd={openQuickAdd} />
