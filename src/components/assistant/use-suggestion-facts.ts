@@ -25,28 +25,44 @@ export function useSuggestionFacts(gardenId: string | null, active: boolean): Su
     state: Exclude<SuggestionFactsState, { status: "idle" | "loading" }>;
   } | null>(null);
 
+  // A new chat starts from a skeleton, never from the previous chat's answer (adjusted during render).
+  const [wasActive, setWasActive] = useState(active);
+  if (active !== wasActive) {
+    setWasActive(active);
+    if (active) {
+      setResult(null);
+    }
+  }
+
+  const hasResult = result !== null && result.key === gardenId;
+  const wanted = active || !hasResult;
   useEffect(() => {
-    if (!active || !gardenId) return;
+    // Needed for the chips (`active`), and for the garden's name in the greeting when this
+    // window was reopened mid-conversation and nothing is loaded yet.
+    if (!gardenId || !wanted) return;
     let cancelled = false;
     (async () => {
       try {
         const { getAssistantSuggestionFacts } = await loadSuggestionAction();
         const res = await getAssistantSuggestionFacts(gardenId);
-        if (!cancelled)
-          setResult({
-            key: gardenId,
-            state: res.ok ? { status: "ready", facts: res.data } : { status: "error" },
-          });
+        if (cancelled) return;
+        setResult({
+          key: gardenId,
+          state: res.ok ? { status: "ready", facts: res.data } : { status: "error" },
+        });
       } catch {
-        if (!cancelled) setResult({ key: gardenId, state: { status: "error" } });
+        if (!cancelled) {
+          setResult({ key: gardenId, state: { status: "error" } });
+        }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [gardenId, active]);
+  }, [gardenId, wanted]);
 
-  if (!active || !gardenId) return { status: "idle" };
-  // A result for another garden (or from before a new chat) is not an answer yet.
-  return result && result.key === gardenId ? result.state : { status: "loading" };
+  if (!gardenId) return { status: "idle" };
+  // The last answer for this garden stays after the first message, so the greeting keeps the name.
+  if (hasResult) return result.state;
+  return active ? { status: "loading" } : { status: "idle" };
 }

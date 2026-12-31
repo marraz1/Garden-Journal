@@ -134,7 +134,7 @@
       "greetingReadOnly": "Labas! Matau jūsų sodą „{garden}“. Galiu atsakyti į klausimus apie jį ir patarti. Ko reikia?",
       "items": {
         "overdue": "Kurie darbai pavėluoti?",
-        "plantCare": "Ko reikia augalui „{plant}“ ir kada?",
+        "plantCare": "Ko reikia: „{plant}“ ir kada?",
         "planSeason": "Suplanuok šio sezono darbus mano augalams",
         "whatToPlant": "Ką galėčiau pasodinti savo sode?",
         "upcoming": "Kokie darbai laukia šią savaitę?",

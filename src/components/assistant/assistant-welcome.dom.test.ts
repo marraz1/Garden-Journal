@@ -85,7 +85,7 @@ describe("AssistantWelcome", () => {
     show({ locale: "lt" });
     await settle();
     expect(q("assistant-greeting")!.textContent).toContain("„Orchard“");
-    expect(buttons().map((b) => b.textContent)).toContain("Ko reikia augalui „Obelis“ ir kada?");
+    expect(buttons().map((b) => b.textContent)).toContain("Ko reikia: „Obelis“ ir kada?");
   });
 
   it("sends the suggestion text when pressed", async () => {
@@ -103,6 +103,43 @@ describe("AssistantWelcome", () => {
     await settle();
     expect(q("assistant-suggestions")).toBeNull();
     expect(q("assistant-greeting")).not.toBeNull();
+  });
+
+  it("keeps the greeting with the garden name for the whole conversation", async () => {
+    show({});
+    await settle();
+    show({ empty: false });
+    await settle();
+    expect(q("assistant-greeting")!.textContent).toContain("“Orchard”");
+    expect(q("assistant-greeting")!.textContent).not.toBe(en.assistant.welcome);
+  });
+
+  it("starts a new chat from a skeleton, not the previous chat's suggestions", async () => {
+    show({});
+    await settle();
+    show({ empty: false });
+    await settle();
+    let release!: () => void;
+    action.mockImplementation(
+      () =>
+        new Promise((r) => (release = () => r({ ok: true, data: { ...FACTS, overdueTasks: 0 } }))),
+    );
+    show({ empty: true });
+    expect(q("assistant-welcome-loading")).not.toBeNull();
+    expect(buttons()).toHaveLength(0);
+    await settle();
+    act(() => release());
+    await settle();
+    expect(q("assistant-welcome-loading")).toBeNull();
+    expect(buttons().map((b) => b.textContent)).not.toContain("Which tasks are overdue?");
+  });
+
+  it("wraps a long unbroken garden name in the greeting", async () => {
+    action.mockResolvedValue({ ok: true, data: { ...FACTS, gardenName: "x".repeat(80) } });
+    show({});
+    await settle();
+    expect(q("assistant-greeting")!.className).toContain("[overflow-wrap:anywhere]");
+    expect(q("assistant-greeting")!.textContent).toContain("x".repeat(80));
   });
 
   it("hides write suggestions from a viewer", async () => {

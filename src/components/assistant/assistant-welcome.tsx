@@ -62,7 +62,10 @@ export function AssistantWelcome({
 
   return (
     <>
-      <p className={`${BUBBLE} text-base`} data-testid="assistant-greeting">
+      <p
+        className={`${BUBBLE} text-base [overflow-wrap:anywhere]`}
+        data-testid="assistant-greeting"
+      >
         {greeting}
       </p>
       {items.length > 0 && (
