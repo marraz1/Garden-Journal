@@ -1,10 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ getState: vi.fn(), careRules: vi.fn(), reschedule: vi.fn() }));
+const h = vi.hoisted(() => ({
+  getState: vi.fn(),
+  careRules: vi.fn(),
+  reschedule: vi.fn(),
+  addPlant: vi.fn(),
+  openPage: vi.fn(),
+}));
 vi.mock("@/actions/assistant", () => ({ getAssistantGardenState: h.getState }));
 vi.mock("@/actions/assistant-care-rules", () => ({ listCareRulesForAssistant: h.careRules }));
 vi.mock("@/actions/tasks", () => ({ rescheduleTask: h.reschedule }));
+vi.mock("@/actions/assistant-plants", () => ({ addPlantFromAssistant: h.addPlant }));
+vi.mock("@/actions/assistant-links", () => ({ openPageForAssistant: h.openPage }));
 
+import en from "../../../messages/en.json";
+import lt from "../../../messages/lt.json";
 import { ASSISTANT_HANDLERS } from "./handlers";
 import { ASSISTANT_TOOLS } from "./tools";
 
@@ -12,6 +22,8 @@ beforeEach(() => {
   h.getState.mockReset();
   h.careRules.mockReset();
   h.reschedule.mockReset();
+  h.addPlant.mockReset();
+  h.openPage.mockReset();
 });
 
 describe("assistant tool handlers", () => {
@@ -96,6 +108,73 @@ describe("assistant tool handlers", () => {
         { gardenId: "g1" },
       ),
     ).toEqual({ ok: false, error: "taskNotOpen" });
+  });
+
+  it("add_plant is a confirmed write tool with a handler, card labels and step sentences in both catalogs", () => {
+    const tool = ASSISTANT_TOOLS.find((t) => t.name === "add_plant");
+    expect(tool).toMatchObject({ implemented: true, action: "editContent", effect: "irreversible" });
+    // One plant, no list argument: the switch decides, so no batchArg.
+    expect(tool?.batchArg).toBeUndefined();
+    const props = Object.keys(
+      (ASSISTANT_HANDLERS.add_plant.inputSchema as { properties: object }).properties,
+    );
+    for (const catalog of [en, lt] as unknown as Array<{
+      assistant: {
+        confirm: { tools: Record<string, string>; field: Record<string, string> };
+        step: { tools: Record<string, Record<string, string>> };
+      };
+    }>) {
+      expect(catalog.assistant.confirm.tools.add_plant).toBeTruthy();
+      for (const key of props) expect(catalog.assistant.confirm.field[key], key).toBeTruthy();
+      for (const name of ["add_plant", "open_page"]) {
+        for (const state of ["running", "done", "failed", "stopped"]) {
+          expect(catalog.assistant.step.tools[name][state], `${name}.${state}`).toBeTruthy();
+        }
+      }
+    }
+  });
+
+  it("add_plant passes only the plant fields and the app's garden; the model cannot choose a garden", async () => {
+    const result = { ok: true as const, data: { id: "p1" } };
+    h.addPlant.mockResolvedValue(result);
+    const handler = ASSISTANT_HANDLERS.add_plant;
+    expect(handler.inputSchema).toMatchObject({
+      required: ["bedId", "name"],
+      additionalProperties: false,
+    });
+    expect((handler.inputSchema as { properties: object }).properties).not.toHaveProperty(
+      "gardenId",
+    );
+    const args = { bedId: "b1", name: "Obelis", gardenId: "other" };
+    expect(await handler.execute(args, { gardenId: "g1" })).toBe(result);
+    expect(h.addPlant).toHaveBeenCalledWith("g1", args);
+  });
+
+  it("add_plant passes a refusal through as a result", async () => {
+    h.addPlant.mockResolvedValue({ ok: false, error: "notFound" });
+    expect(
+      await ASSISTANT_HANDLERS.add_plant.execute({ bedId: "x", name: "Obelis" }, { gardenId: "g1" }),
+    ).toEqual({ ok: false, error: "notFound" });
+  });
+
+  it("open_page is a read tool: the garden and the locale come from the app, kinds are the creatable ones", async () => {
+    const tool = ASSISTANT_TOOLS.find((t) => t.name === "open_page");
+    expect(tool).toMatchObject({ implemented: true, action: "view", effect: "read" });
+    const result = { ok: true as const, data: { path: "/en/plan" } };
+    h.openPage.mockResolvedValue(result);
+    const args = { target: "plan", addKind: "tree" };
+    expect(await ASSISTANT_HANDLERS.open_page.execute(args, { gardenId: "g1", locale: "en" })).toBe(
+      result,
+    );
+    expect(h.openPage).toHaveBeenCalledWith("g1", args, "en");
+    const props = (
+      ASSISTANT_HANDLERS.open_page.inputSchema as {
+        properties: Record<string, { enum?: string[] }>;
+      }
+    ).properties;
+    expect(props.addKind.enum).toContain("tree");
+    expect(props.addKind.enum).not.toContain("lawn");
+    expect(props).not.toHaveProperty("gardenId");
   });
 
   it("list_care_rules passes the model's filters and the app locale to the action", async () => {

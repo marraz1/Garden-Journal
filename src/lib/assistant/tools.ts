@@ -106,19 +106,21 @@ export const ASSISTANT_TOOLS: readonly AssistantToolSpec[] = [
   },
   {
     name: "add_plant",
-    description: "Adds a plant to an existing bed.",
+    description:
+      "Adds one plant to an existing bed. Arguments: bedId (a bed id from get_garden_state), name (the plant's name as the user said it), and optionally variety, quantity (whole number), plantedDate (yyyy-MM-dd) and status (planned or planted; planned if the user did not say it is already in the ground). Pass the name only: the app links a name found in the plant catalogue to its entry and saves any other name as the user wrote it, so do not invent a catalogue id. If the bed is not named or you cannot tell which one is meant, ask the user which bed and do not call this tool. It is only for beds: for a tree, bush, hedge or any other object on the plan, do not choose a place, use open_page instead. Reply with the plant's name and the bed's name.",
     action: "editContent",
     effect: "irreversible",
     story: "AI-17",
-    implemented: false,
+    implemented: true,
   },
   {
     name: "open_page",
-    description: "Gives a link to a task, an object or the plan. Navigation only.",
+    description:
+      "Gives a link to open a page in the app. Changes nothing. Arguments: target (task, object, bed or plan), id (the record's id from get_garden_state, for task, object and bed), addKind (only for target plan: the type of object to mark, such as tree, bush, plant, greenhouse, bed, hedge, path, water or building). The result has a path: put it in your reply as a markdown link, [text](path), using the path exactly as returned and the record's title as the text. With addKind the plan opens ready to mark that type of object and the user chooses the place. A bed that has an objectId on the map is opened through the same bed target.",
     action: "view",
     effect: "read",
     story: "AI-17",
-    implemented: false,
+    implemented: true,
   },
 ];
 

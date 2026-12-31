@@ -176,6 +176,18 @@
           "done": "Perkėliau darbą",
           "failed": "Nepavyko perkelti darbo",
           "stopped": "Sustabdyta perkeliant darbą"
+        },
+        "add_plant": {
+          "running": "Pridedu augalą…",
+          "done": "Pridėjau augalą",
+          "failed": "Nepavyko pridėti augalo",
+          "stopped": "Sustabdyta pridedant augalą"
+        },
+        "open_page": {
+          "running": "Ieškau puslapio…",
+          "done": "Radau puslapį",
+          "failed": "Nepavyko rasti puslapio",
+          "stopped": "Sustabdyta ieškant puslapio"
         }
       },
       "generic": {
@@ -233,6 +245,7 @@
         "variety": "Veislė",
         "quantity": "Kiekis",
         "plantedDate": "Pasodinta",
+        "status": "Būsena",
         "tasks": "Darbai"
       },
       "more": "+{count} daugiau",

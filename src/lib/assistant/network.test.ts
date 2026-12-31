@@ -40,12 +40,18 @@ describe("app agent network", () => {
     }
   });
 
-  it("lists exactly the implemented tools: get_garden_state, list_care_rules, reschedule_task", () => {
+  it("lists exactly the implemented tools", () => {
     const w = wiring(ASSISTANT_TOOLS);
-    const names = ["get_garden_state", "list_care_rules", "reschedule_task"];
-    expect(w.manifestTools).toEqual(names);
-    expect(w.toolbox).toEqual(names.map((n) => `website_${n}`));
-    expect(w.agentTools).toEqual(names.map((n) => `website_${n}`));
+    const names = [
+      "get_garden_state",
+      "list_care_rules",
+      "reschedule_task",
+      "add_plant",
+      "open_page",
+    ];
+    expect(w.manifestTools).toEqual([...names].sort());
+    expect(w.toolbox).toEqual(names.map((n) => `website_${n}`).sort());
+    expect(w.agentTools).toEqual(names.map((n) => `website_${n}`).sort());
   });
 
   it("flipping the flag moves a tool into manifest, toolbox, agent tools and instructions", () => {

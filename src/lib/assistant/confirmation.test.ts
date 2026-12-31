@@ -294,3 +294,41 @@ describe("reschedule_task card (AI-16)", () => {
     expect(confirmationDecision([c], OFF, ASSISTANT_TOOLS).ask).toBe(false);
   });
 });
+
+describe("add_plant card (AI-17)", () => {
+  it("shows the bed's name, the plant as typed and the other fields; asks by the switch like any single change", () => {
+    const names = new Map([["bed:b1", "Šiltnamis 1"]]);
+    const c = call("website_add_plant", {
+      bedId: "b1",
+      name: "Pomidoras",
+      variety: "Žagrė",
+      quantity: 6,
+      plantedDate: "2026-05-10",
+      status: "planned",
+    });
+    const [item] = buildConfirmItems([c], names, ASSISTANT_TOOLS);
+    expect(item.tool).toBe("add_plant");
+    expect(item.reviewable).toBe(true);
+    expect(item.fields.map((f) => [f.key, f.values[0].text])).toEqual([
+      ["bedId", "Šiltnamis 1"],
+      ["name", "Pomidoras"],
+      ["variety", "Žagrė"],
+      ["quantity", "6"],
+      ["plantedDate", "2026-05-10"],
+      ["status", "planned"],
+    ]);
+    expect(confirmationDecision([c], ON, ASSISTANT_TOOLS).ask).toBe(true);
+    expect(confirmationDecision([c], OFF, ASSISTANT_TOOLS).ask).toBe(false);
+  });
+
+  it("a bed id the garden does not know is shown as not found, so a made-up bed is visible", () => {
+    const c = call("website_add_plant", { bedId: "nope", name: "Obelis" });
+    const [item] = buildConfirmItems([c], new Map(), ASSISTANT_TOOLS);
+    expect(item.fields[0].values[0].kind).toBe("unknown");
+  });
+
+  it("a second change in the same turn asks even with the switch off", () => {
+    const c = call("website_add_plant", { bedId: "b1", name: "Obelis" });
+    expect(confirmationDecision([c, c], OFF, ASSISTANT_TOOLS).ask).toBe(true);
+  });
+});
