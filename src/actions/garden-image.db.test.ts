@@ -20,7 +20,8 @@ vi.mock("@/lib/auth", () => ({ auth: async () => h.session }));
 vi.mock("@vercel/blob", () => ({ del: h.del }));
 
 const enabled =
-  process.env.RUN_DB_TESTS === "1" && (process.env.DATABASE_URL ?? "").includes("ep-round-dawn");
+  process.env.RUN_DB_TESTS === "1" &&
+  (process.env.DATABASE_URL ?? "").includes(process.env.DB_TEST_HOST ?? "ep-round-dawn");
 const TAG = `img05-${Date.now().toString(36)}`;
 
 describe.skipIf(!enabled)("image gardens against the Neon dev branch", () => {

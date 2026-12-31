@@ -20,7 +20,7 @@ vi.mock("@/lib/auth", () => ({ auth: async () => h.session }));
 
 const enabled =
   process.env.RUN_DB_TESTS === "1" &&
-  (process.env.DATABASE_URL ?? "").includes("ep-round-dawn") &&
+  (process.env.DATABASE_URL ?? "").includes(process.env.DB_TEST_HOST ?? "ep-round-dawn") &&
   !(process.env.DATABASE_URL ?? "").includes("ep-broad-poetry");
 const TAG = `qa193-${Date.now().toString(36)}`;
 

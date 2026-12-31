@@ -16,7 +16,9 @@ vi.mock("@vercel/blob", () => ({ del: vi.fn() }));
 
 const url = process.env.DATABASE_URL ?? "";
 const enabled =
-  process.env.RUN_DB_TESTS === "1" && url.includes("ep-round-dawn") && !url.includes("ep-broad");
+  process.env.RUN_DB_TESTS === "1" &&
+  url.includes(process.env.DB_TEST_HOST ?? "ep-round-dawn") &&
+  !url.includes("ep-broad");
 const TAG = `qa160-${Date.now().toString(36)}`;
 
 describe.skipIf(!enabled)("IMG-07 frame check on dev DB", () => {

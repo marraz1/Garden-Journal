@@ -18,7 +18,8 @@ vi.mock("@vercel/blob", () => ({ del: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ auth: async () => h.session }));
 
 const enabled =
-  process.env.RUN_DB_TESTS === "1" && (process.env.DATABASE_URL ?? "").includes("ep-round-dawn");
+  process.env.RUN_DB_TESTS === "1" &&
+  (process.env.DATABASE_URL ?? "").includes(process.env.DB_TEST_HOST ?? "ep-round-dawn");
 const TAG = `qa259${Date.now().toString(36)}`;
 
 describe.skipIf(!enabled)("completeTask race and monthly anchor (dev branch)", () => {

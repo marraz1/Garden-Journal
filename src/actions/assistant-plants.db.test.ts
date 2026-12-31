@@ -19,7 +19,8 @@ vi.mock("@vercel/blob", () => ({ del: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ auth: async () => h.session }));
 
 const enabled =
-  process.env.RUN_DB_TESTS === "1" && (process.env.DATABASE_URL ?? "").includes("ep-round-dawn");
+  process.env.RUN_DB_TESTS === "1" &&
+  (process.env.DATABASE_URL ?? "").includes(process.env.DB_TEST_HOST ?? "ep-round-dawn");
 // Lower case and letters only after the prefix, so the folded form of the tag is itself.
 const TAG = `qa343m${Date.now().toString(36)}`;
 

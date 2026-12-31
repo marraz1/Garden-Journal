@@ -16,7 +16,8 @@ import { eq } from "drizzle-orm";
 vi.mock("server-only", () => ({}));
 
 const enabled =
-  process.env.RUN_DB_TESTS === "1" && (process.env.DATABASE_URL ?? "").includes("ep-round-dawn");
+  process.env.RUN_DB_TESTS === "1" &&
+  (process.env.DATABASE_URL ?? "").includes(process.env.DB_TEST_HOST ?? "ep-round-dawn");
 const TAG = `qa190-v1-${Date.now().toString(36)}`;
 
 describe.skipIf(!enabled)("listV1GridBeds against the Neon dev branch", () => {

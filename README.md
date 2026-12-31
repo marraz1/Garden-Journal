@@ -94,6 +94,24 @@ Then open http://localhost:3000 and sign up with an email and password.
 Without any secrets at all you can still run the checks — `npm ci && npm run
 lint && npm run typecheck && npm test` need no environment. `npm run build`
 needs `AUTH_SECRET`, and anything that reads data needs `DATABASE_URL`.
+CI runs `npm run build` with placeholder values for both (no real secrets).
+
+### Running the DB tests locally
+
+Files named `*.db.test.ts` / `*.db.qa.test.ts` talk to a real database and are
+skipped by `npm test`. They write synthetic rows, so run them **only against a
+Neon dev branch, never production**:
+
+```bash
+# DATABASE_URL (in .env.local) must be a dev-branch connection string
+RUN_DB_TESTS=1 npx vitest run src/lib/queries/home.db.test.ts
+```
+
+As a safety guard each test also requires the `DATABASE_URL` to contain a
+known dev host fragment, `ep-round-dawn` by default. Set `DB_TEST_HOST` to your
+own dev branch's endpoint fragment to override it (for example
+`DB_TEST_HOST=ep-my-branch-123456`). Tests skip silently when either variable
+is missing or the host does not match.
 
 ### Environment
 

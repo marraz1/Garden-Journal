@@ -20,7 +20,8 @@ vi.mock("@vercel/blob", () => ({ del: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ auth: async () => h.session }));
 
 const enabled =
-  process.env.RUN_DB_TESTS === "1" && (process.env.DATABASE_URL ?? "").includes("ep-round-dawn");
+  process.env.RUN_DB_TESTS === "1" &&
+  (process.env.DATABASE_URL ?? "").includes(process.env.DB_TEST_HOST ?? "ep-round-dawn");
 const TAG = `qa190-links-${Date.now().toString(36)}`;
 const GEOM = { type: "rect", x: 0, y: 0, w: 2, h: 1, rot: 0 };
 

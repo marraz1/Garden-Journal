@@ -29,7 +29,8 @@ vi.mock("next/server", () => ({
 }));
 
 const enabled =
-  process.env.RUN_DB_TESTS === "1" && (process.env.DATABASE_URL ?? "").includes("ep-round-dawn");
+  process.env.RUN_DB_TESTS === "1" &&
+  (process.env.DATABASE_URL ?? "").includes(process.env.DB_TEST_HOST ?? "ep-round-dawn");
 const TAG = `qa267${Date.now().toString(36)}`;
 
 describe.skipIf(!enabled)("reset-link cap under concurrency (dev branch)", () => {
