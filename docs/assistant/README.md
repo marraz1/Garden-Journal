@@ -138,3 +138,7 @@ Two tools: `preview_care_plan` (viewer, read) and `apply_care_plan` (editor, irr
 4. Add tests for the handler and for the role gate. `network.test.ts` fails if the network lists a tool that is not implemented or if the three places disagree.
 
 Do not edit `public/agent/runtime/`, `agent/vendor/` or `agent/` for the app.
+
+## Security verification (AI-25, #351)
+
+What is checked automatically, the findings, and the owner-only real-provider steps: [security-verification.md](security-verification.md).
