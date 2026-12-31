@@ -218,20 +218,23 @@ export function AssistantProvider({
   useEffect(() => {
     if (chatStore && chatStore.chat === chatRef.current) chatStore.news = news;
   }, [news]);
-  const setOpen = useCallback((next: boolean) => {
-    // AI-14: closing the window while a card is open declines it, so a turn never waits behind a
-    // window the user has put away. AI-21: a card that appears while the window is already closed
-    // is a different case and stays pending, so only an open-to-closed change declines.
-    if (!next && openRef.current && chatRef.current?.declinePending()) setQuiet(true);
-    openRef.current = next;
-    if (next) {
-      setHasOpened(true);
-      setNews((n) => (n.unseen === 0 && n.notice === null ? n : { unseen: 0, notice: null }));
-      const active = document.activeElement;
-      openerRef.current = active instanceof HTMLElement ? active : null;
-    }
-    setOpenState(next);
-  }, [setQuiet]);
+  const setOpen = useCallback(
+    (next: boolean) => {
+      // AI-14: closing the window while a card is open declines it, so a turn never waits behind a
+      // window the user has put away. AI-21: a card that appears while the window is already closed
+      // is a different case and stays pending, so only an open-to-closed change declines.
+      if (!next && openRef.current && chatRef.current?.declinePending()) setQuiet(true);
+      openRef.current = next;
+      if (next) {
+        setHasOpened(true);
+        setNews((n) => (n.unseen === 0 && n.notice === null ? n : { unseen: 0, notice: null }));
+        const active = document.activeElement;
+        openerRef.current = active instanceof HTMLElement ? active : null;
+      }
+      setOpenState(next);
+    },
+    [setQuiet],
+  );
   const dismissNotice = useCallback(() => {
     setNews((n) => (n.notice === null ? n : { ...n, notice: null }));
   }, []);
