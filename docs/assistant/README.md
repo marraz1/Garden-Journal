@@ -78,6 +78,18 @@ Saving tools use effect `irreversible` because only that effect makes the engine
 - **Id argument convention (AI-15 to AI-17).** Name an argument that holds a record id after the record and end it in `Id` or `Ids`: `bedId`, `targetBedId`, `parentTaskId`, `plantIds` (matched ignoring case, on the end of the key; kinds: bed, plant, object, task). The card then shows the garden's name for it, and "not found in this garden" for an id it does not know. Other keys are shown as typed.
 - **Adding a tool that saves.** Set `effect: "irreversible"`, and `batchArg` (the name of its list argument) or `alwaysConfirm` when it saves several things. Add the tool name under `assistant.confirm.tools` and its argument keys under `assistant.confirm.field` in both catalogs; a key without a label is shown by its schema name.
 
+## Work while the window is closed (AI-21, #347)
+
+- **The conversation does not depend on the window.** The `ConversationController` is parked in `AssistantProvider`, mounted once in `AppShell` (the `(app)` layout), so it outlives both closing the window and client navigation. Closing only hides the window; nothing stops the turn. A test moves between pages mid-turn and finds the same chat.
+- **What is told.** The provider subscribes to the controller when it is created and, only while the window is closed, turns changes into a notice with `noticeForChange` (`src/lib/assistant/background.ts`): `reply` (turn ended with an answer), `error` (turn ended with a problem), `confirm` (a card appeared). Stop and New chat are the user's own acts and say nothing. Each notice adds one to the badge on the chat button (`unseen`, shown as 9+ above nine); opening the window by any route clears badge and notice. The notice (`assistant-notice.tsx`) can be dismissed without opening; the badge stays until the window opens. New chat or a garden switch clears both.
+- **Screen readers.** A `role="status"` `aria-live="polite"` region is always mounted and the sentence is inserted into it; the visible card sits outside it so the words are read once. Nothing takes focus.
+- **Reload and close tab.** `beforeunload` is registered only while a turn is running (`busy`), including a turn waiting on a confirmation card. It is removed when the turn ends or is stopped.
+- **A confirmation card and a closed window (AI-14 vs AI-21).** Two cases, deliberately different:
+  1. The window is open with a card showing and the user closes it: the card is declined (AI-14), the model is told the user declined, and nothing is saved.
+  2. The card appears while the window is already closed (a finished plan arriving in the background): it stays pending and nothing is saved. The user is told through the badge and the notice ("Nothing is saved until you confirm"); opening the window shows the card, and only Confirm saves. Closing again declines it as in case 1.
+  `AssistantProvider.setOpen(false)` declines only on an open-to-closed change (`openRef`), so a repeated close request while closed cannot decline a waiting card. Both cases are tested in `assistant-background.dom.test.ts`.
+- **Cost of waiting.** The turn stays alive behind the card with no timer of its own; the model call has finished by then, so nothing is billed while it waits. Reload, New chat or a garden switch drops it.
+
 ## How to add a tool
 
 1. Write the server action (it must call `requireGardenAccess(gardenId, action)`) and the browser-side handler.

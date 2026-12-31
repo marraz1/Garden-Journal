@@ -15,6 +15,12 @@ import type { MemberRole } from "@/db/schema";
 import { restoreFocus } from "@/lib/assistant-focus";
 import type { ConversationController } from "@/lib/assistant/conversation";
 import {
+  conversationWasCleared,
+  noticeForChange,
+  shouldWarnOnUnload,
+  type BackgroundNoticeKind,
+} from "@/lib/assistant/background";
+import {
   ASSISTANT_DOCK_QUERY,
   ASSISTANT_DOCK_STORAGE_KEY,
   effectiveDocked,
@@ -107,6 +113,14 @@ export interface AssistantState {
    */
   docked: boolean;
   setDocked: (docked: boolean) => void;
+  /**
+   * Work that finished, or needs the user, while the window was closed (AI-21). `unseen` is the
+   * chat button's badge; it only goes to zero when the window opens. `notice` is the short line
+   * beside the button (the latest kind); it can also be dismissed without opening.
+   */
+  unseen: number;
+  notice: BackgroundNoticeKind | null;
+  dismissNotice: () => void;
 }
 
 const AssistantContext = createContext<AssistantState | null>(null);
@@ -129,15 +143,28 @@ export function AssistantProvider({
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const chatRef = useRef<ConversationController | null>(null);
+  const openRef = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [news, setNews] = useState<{ unseen: number; notice: BackgroundNoticeKind | null }>({
+    unseen: 0,
+    notice: null,
+  });
   const setOpen = useCallback((next: boolean) => {
-    // A change waiting behind a closed window would sit unseen; closing declines it.
-    if (!next) chatRef.current?.declinePending();
+    // AI-14: closing the window while a card is open declines it, so a turn never waits behind a
+    // window the user has put away. AI-21: a card that appears while the window is already closed
+    // is a different case and stays pending, so only an open-to-closed change declines.
+    if (!next && openRef.current) chatRef.current?.declinePending();
+    openRef.current = next;
     if (next) {
       setHasOpened(true);
+      setNews((n) => (n.unseen === 0 && n.notice === null ? n : { unseen: 0, notice: null }));
       const active = document.activeElement;
       openerRef.current = active instanceof HTMLElement ? active : null;
     }
     setOpenState(next);
+  }, []);
+  const dismissNotice = useCallback(() => {
+    setNews((n) => (n.notice === null ? n : { ...n, notice: null }));
   }, []);
   const returnFocus = useCallback(() => {
     restoreFocus([buttonRef.current, openerRef.current]);
@@ -145,7 +172,25 @@ export function AssistantProvider({
   const [planEditing, setPlanEditing] = useState(false);
   const gardenIdRef = useRef<string | null>(gardenId);
   const getChat = useCallback((create: () => ConversationController) => {
-    chatRef.current ??= create();
+    if (!chatRef.current) {
+      const chat = create();
+      chatRef.current = chat;
+      // The controller lives as long as this provider, so it needs no unsubscribe. This is what
+      // keeps watching the work while the window is closed (AI-21).
+      let previous = chat.getSnapshot();
+      chat.subscribe(() => {
+        const next = chat.getSnapshot();
+        const before = previous;
+        previous = next;
+        setBusy(shouldWarnOnUnload(next));
+        if (conversationWasCleared(before, next)) {
+          setNews({ unseen: 0, notice: null });
+          return;
+        }
+        const kind = openRef.current ? null : noticeForChange(before, next);
+        if (kind) setNews((n) => ({ unseen: n.unseen + 1, notice: kind }));
+      });
+    }
     return chatRef.current;
   }, []);
   const getGardenId = useCallback(() => gardenIdRef.current, []);
@@ -162,6 +207,16 @@ export function AssistantProvider({
       chatRef.current?.reset();
     }
   }, [gardenId]);
+  // Leaving or reloading the tab ends the work, so the browser asks first. Only while it runs.
+  useEffect(() => {
+    if (!busy) return;
+    const onUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = ""; // older browsers only show the prompt when this is set
+    };
+    window.addEventListener("beforeunload", onUnload);
+    return () => window.removeEventListener("beforeunload", onUnload);
+  }, [busy]);
   const canDock = useSyncExternalStore(subscribeDockQuery, dockQueryMatches, () => false);
   const dockPref = useSyncExternalStore<AssistantDockPreference>(
     subscribeDockPref,
@@ -189,6 +244,9 @@ export function AssistantProvider({
       canDock,
       docked,
       setDocked,
+      unseen: news.unseen,
+      notice: news.notice,
+      dismissNotice,
     }),
     [
       open,
@@ -203,6 +261,8 @@ export function AssistantProvider({
       canDock,
       docked,
       setDocked,
+      news,
+      dismissNotice,
     ],
   );
   return <AssistantContext.Provider value={value}>{children}</AssistantContext.Provider>;
