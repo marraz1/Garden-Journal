@@ -48,6 +48,8 @@ describe("app agent network", () => {
       "create_task",
       "complete_task",
       "reschedule_task",
+      "add_plant",
+      "open_page",
     ];
     expect([...w.manifestTools].sort()).toEqual([...names].sort());
     const sorted = names.map((n) => `website_${n}`).sort();

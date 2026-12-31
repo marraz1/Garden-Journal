@@ -188,6 +188,18 @@
           "done": "Moved the task",
           "failed": "Could not move the task",
           "stopped": "Stopped while moving the task"
+        },
+        "add_plant": {
+          "running": "Adding the plant…",
+          "done": "Added the plant",
+          "failed": "Could not add the plant",
+          "stopped": "Stopped while adding the plant"
+        },
+        "open_page": {
+          "running": "Finding the page…",
+          "done": "Found the page",
+          "failed": "Could not find the page",
+          "stopped": "Stopped while finding the page"
         }
       },
       "generic": {
@@ -245,8 +257,15 @@
         "variety": "Variety",
         "quantity": "Quantity",
         "plantedDate": "Planted",
+        "status": "Status",
         "tasks": "Tasks",
         "taskDueDate": "Due date of the task"
+      },
+      "value": {
+        "status": {
+          "planned": "Planned",
+          "planted": "Planted"
+        }
       },
       "more": "+{count} more",
       "hidden": "Some details are hidden. Show all of them before you confirm.",

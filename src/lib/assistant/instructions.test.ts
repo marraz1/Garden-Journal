@@ -104,3 +104,30 @@ describe("reschedule_task in the instructions (AI-16)", () => {
     expect(ASSISTANT_INSTRUCTIONS_VERSION).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe("plants and links in the instructions (AI-17)", () => {
+  it("version is bumped and the rules appear only with their tools", async () => {
+    const { ASSISTANT_TOOLS } = await import("./tools");
+    expect(ASSISTANT_INSTRUCTIONS_VERSION).toBeGreaterThanOrEqual(6);
+    const pick = (n: string) => ASSISTANT_TOOLS.find((t) => t.name === n)!;
+    const plant = buildInstructions([pick("add_plant")]);
+    expect(plant).toMatch(/website_add_plant/);
+    expect(plant).toMatch(/ask which bed/);
+    expect(plant).toMatch(/never pick a bed yourself and never invent a bed id/);
+    expect(plant).toMatch(/Never use it for a tree, a bush or another object/);
+    expect(plant).not.toMatch(/website_open_page/);
+
+    const link = buildInstructions([pick("open_page")]);
+    expect(link).toMatch(/website_open_page with target plan and addKind/);
+    expect(link).toMatch(/do not choose a place/);
+    expect(link).toMatch(/Never write a path or an address of your own/);
+    expect(link).not.toMatch(/website_add_plant/);
+
+    expect(buildInstructions([])).not.toMatch(/add_plant|open_page/);
+  });
+
+  it("all implemented tools together stay within a 9000 character budget", async () => {
+    const { implementedTools } = await import("./tools");
+    expect(buildInstructions(implementedTools()).length).toBeLessThanOrEqual(9000);
+  });
+});
