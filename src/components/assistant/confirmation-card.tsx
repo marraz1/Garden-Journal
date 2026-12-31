@@ -18,7 +18,7 @@ const BUTTON =
 
 type T = ReturnType<typeof useTranslations<"assistant">>;
 
-function Value({ value }: { value: ConfirmValue }) {
+function Value({ value, fieldKey }: { value: ConfirmValue; fieldKey: string }) {
   const t = useTranslations("assistant");
   const format = useFormatter();
   if (value.kind === "date") {
@@ -33,6 +33,9 @@ function Value({ value }: { value: ConfirmValue }) {
     );
   }
   if (value.kind === "unknown") return <>{t("confirm.notFound", { id: value.text })}</>;
+  // Enum values the model sends as codes (a plant's status) are shown in the app language.
+  const key = `confirm.value.${fieldKey}.${value.text}`;
+  if (value.kind === "text" && t.has(key as never)) return <>{t(key as never)}</>;
   return <>{value.text}</>;
 }
 
@@ -53,7 +56,7 @@ function FieldRows({ field, expanded }: { field: ConfirmField; expanded: boolean
             value.kind === "unknown" && "text-destructive",
           )}
         >
-          <Value value={value} />
+          <Value value={value} fieldKey={field.key} />
         </dd>
       ))}
       {!expanded && preview.more > 0 && (

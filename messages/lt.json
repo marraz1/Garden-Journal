@@ -189,6 +189,18 @@
           "failed": "Nepavyko perkelti darbo",
           "stopped": "Sustabdyta perkeliant darbą"
         },
+        "add_plant": {
+          "running": "Pridedu augalą…",
+          "done": "Pridėjau augalą",
+          "failed": "Nepavyko pridėti augalo",
+          "stopped": "Sustabdyta pridedant augalą"
+        },
+        "open_page": {
+          "running": "Ieškau puslapio…",
+          "done": "Radau puslapį",
+          "failed": "Nepavyko rasti puslapio",
+          "stopped": "Sustabdyta ieškant puslapio"
+        },
         "preview_care_plan": {
           "running": "Sudarau priežiūros planą…",
           "done": "Sudariau priežiūros planą",
@@ -257,8 +269,15 @@
         "variety": "Veislė",
         "quantity": "Kiekis",
         "plantedDate": "Pasodinta",
+        "status": "Būsena",
         "tasks": "Darbai",
         "taskDueDate": "Darbo terminas"
+      },
+      "value": {
+        "status": {
+          "planned": "Suplanuota",
+          "planted": "Pasodinta"
+        }
       },
       "more": "+{count} daugiau",
       "hidden": "Dalis informacijos paslėpta. Prieš patvirtindami parodykite viską.",

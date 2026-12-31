@@ -266,8 +266,14 @@ export function ConversationLog({
   welcome,
   onOpenSettings,
   onRetry,
+  onNavigate,
 }: {
   snapshot: ChatSnapshot;
+  /**
+   * An in-app link in a message was followed (AI-17). The page changes under the open window and the
+   * conversation stays (the provider lives in the app layout); the phone sheet uses this to step aside.
+   */
+  onNavigate?: () => void;
   /** "Try again" on a runtime-load error: sends the kept question again (AI-12). */
   onRetry?: () => void;
   /** The settings button on an error that a key, model or provider change can fix (AI-12). */
@@ -297,6 +303,15 @@ export function ConversationLog({
     <div
       role="log"
       aria-label={t("messageList")}
+      // Capture phase: next/link calls preventDefault when it navigates in the app, so by the time a
+      // bubbling handler runs the click can no longer be told apart from a cancelled one.
+      onClickCapture={(e) => {
+        if (!onNavigate || e.button !== 0) return;
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const a = (e.target as Element).closest?.("a[href]");
+        // Only the in-app links (no target): an external one opens in a new tab and leaves the page as is.
+        if (a && a.getAttribute("href")?.startsWith("/") && !a.hasAttribute("target")) onNavigate();
+      }}
       className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto p-4"
     >
       {welcome ?? <p className={cn(BUBBLE_ASSISTANT, "text-base")}>{t("welcome")}</p>}

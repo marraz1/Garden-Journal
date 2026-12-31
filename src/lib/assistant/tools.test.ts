@@ -20,17 +20,19 @@ describe("assistant tool registry", () => {
     expect(ASSISTANT_TOOLS.map((t) => t.name).sort()).toEqual([...SECTION_5].sort());
   });
 
-  it("implemented tools are the reads (AI-08, AI-09), the care plan pair (AI-19, AI-20), the task tools (AI-15) and reschedule_task (AI-16)", () => {
+  it("implemented tools are the reads, the care plan pair (AI-19, AI-20), the task tools (AI-15), reschedule_task (AI-16) and the AI-17 tools", () => {
     expect(
       implementedTools()
         .map((t) => t.name)
         .sort(),
     ).toEqual([
+      "add_plant",
       "apply_care_plan",
       "complete_task",
       "create_task",
       "get_garden_state",
       "list_care_rules",
+      "open_page",
       "preview_care_plan",
       "reschedule_task",
     ]);
@@ -70,16 +72,20 @@ describe("assistant tool registry", () => {
     });
 
     it("never offers an unimplemented tool, whatever the role", () => {
-      const reads = ["get_garden_state", "list_care_rules", "preview_care_plan"];
-      // A viewer never gets a tool that changes data (create, complete, reschedule, apply a plan).
+      const reads = ["get_garden_state", "list_care_rules", "preview_care_plan", "open_page"];
+      // A viewer never gets a tool that changes data.
       expect(toolsForRole("viewer").map((t) => t.name)).toEqual(reads);
       for (const role of ["editor", "owner"] as const) {
         expect(toolsForRole(role).map((t) => t.name)).toEqual([
-          ...reads,
+          "get_garden_state",
+          "list_care_rules",
+          "preview_care_plan",
           "apply_care_plan",
           "create_task",
           "complete_task",
           "reschedule_task",
+          "add_plant",
+          "open_page",
         ]);
       }
       expect(
