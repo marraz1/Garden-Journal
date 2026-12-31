@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
   type RefObject,
 } from "react";
+import { useRouter } from "next/navigation";
 import type { MemberRole } from "@/db/schema";
 import { restoreFocus } from "@/lib/assistant-focus";
 import type { ConversationController } from "@/lib/assistant/conversation";
@@ -98,6 +99,8 @@ export interface AssistantState {
   /** The active garden, read when a message is sent. */
   getGardenId: () => string | null;
   getRole: () => MemberRole | null;
+  /** Refreshes the page behind the window after the assistant saved a change (AI-15). No-op without a router. */
+  refreshPage: () => void;
   /** The viewport is wide enough to offer docking (AI-22). */
   canDock: boolean;
   /**
@@ -107,6 +110,15 @@ export interface AssistantState {
    */
   docked: boolean;
   setDocked: (docked: boolean) => void;
+}
+
+/** The app router, or null where none is mounted (isolated component tests). The same branch every render. */
+function useOptionalRouter(): ReturnType<typeof useRouter> | null {
+  try {
+    return useRouter();
+  } catch {
+    return null;
+  }
 }
 
 const AssistantContext = createContext<AssistantState | null>(null);
@@ -154,6 +166,12 @@ export function AssistantProvider({
     roleRef.current = role;
   }, [role]);
   const getRole = useCallback(() => roleRef.current, []);
+  const router = useOptionalRouter();
+  const routerRef = useRef(router);
+  useEffect(() => {
+    routerRef.current = router;
+  }, [router]);
+  const refreshPage = useCallback(() => routerRef.current?.refresh(), []);
   const previousGarden = useRef(gardenId);
   useEffect(() => {
     gardenIdRef.current = gardenId;
@@ -186,6 +204,7 @@ export function AssistantProvider({
       getChat,
       getGardenId,
       getRole,
+      refreshPage,
       canDock,
       docked,
       setDocked,
@@ -200,6 +219,7 @@ export function AssistantProvider({
       getChat,
       getGardenId,
       getRole,
+      refreshPage,
       canDock,
       docked,
       setDocked,

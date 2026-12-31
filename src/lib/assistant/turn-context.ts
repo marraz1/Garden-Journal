@@ -15,8 +15,13 @@ export function roleInstruction(role: MemberRole | null): string | null {
 }
 
 /** The text sent to the model for one turn. */
-export function withTurnContext(locale: Locale, role: MemberRole | null, message: string): string {
-  const lines = [languageInstruction(locale), roleInstruction(role)].filter(
+export function withTurnContext(
+  locale: Locale,
+  role: MemberRole | null,
+  message: string,
+  notes: readonly string[] = [],
+): string {
+  const lines = [languageInstruction(locale), roleInstruction(role), ...notes].filter(
     (l): l is string => l !== null,
   );
   return `${lines.join("\n")}\n\n${message}`;
