@@ -109,8 +109,8 @@
   --accent: oklch(0.94 0.018 92);
   --accent-foreground: oklch(0.28 0.02 110);
   --destructive: oklch(0.55 0.19 27);
-  /* Error text on the muted assistant bubble (AI-24): same as --destructive here, lighter in dark. */
-  --destructive-text: oklch(0.55 0.19 27);
+  /* Error text on the muted assistant bubble (AI-24): darker than --destructive in light (4.5:1 on its own 10% tint), lighter in dark. */
+  --destructive-text: oklch(0.5 0.19 27);
   --border: oklch(0.895 0.012 92);
   --input: oklch(0.895 0.012 92);
   --ring: oklch(0.49 0.078 148);
@@ -276,4 +276,22 @@
   /* Minimum 44x44px touch target. */
   min-height: 2.75rem;
   min-width: 2.75rem;
+}
+
+/*
+ * Assistant window only (AI-24): the shared Button draws its focus ring at 50% opacity (about 2.1:1
+ * on the light page). Inside the assistant window the ring is the solid ring token (3:1 or more, see
+ * assistant-contrast.test.ts) and the button's press nudge and colour fade follow reduced motion.
+ * The shared Button itself is not changed.
+ */
+[data-assistant-window] [data-slot="button"]:focus-visible {
+  --tw-ring-color: var(--ring);
+  --tw-ring-offset-width: 2px;
+  --tw-ring-offset-color: var(--background);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-assistant-window] [data-slot="button"] {
+    transition: none;
+    translate: none;
+  }
 }

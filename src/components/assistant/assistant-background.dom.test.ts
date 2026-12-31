@@ -389,6 +389,9 @@ describe("a change waiting behind a closed window (AI-14 and AI-21)", () => {
     expect(provider.modelCalls[1].body).toMatch(/declined/i);
     // AI-24: the window that held the card is gone, so the always-mounted region says what happened.
     expect(region().textContent).toContain("Nothing was saved");
+    // ... and in view, for people who do not hear the region; it has no badge and can be dismissed.
+    expect(q("assistant-declined")?.textContent).toContain("Change declined");
+    expect(badge()).toBeNull();
     act(() => q("assistant-button")!.click());
     await until(() => windowOpen(), "window reopened");
     expect(region().textContent).toBe("");

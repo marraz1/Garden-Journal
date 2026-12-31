@@ -311,10 +311,18 @@ export default function AssistantWindow() {
                 onNavigate={() => {
                   if (mode === "sheet") setOpen(false);
                 }}
-                onUndo={(stepId) => void controller.undo(stepId)}
+                onUndo={(stepId) => {
+                  void controller.undo(stepId);
+                  // The Undo button goes away once it has worked; keep keyboard focus in the window.
+                  inputRef.current?.focus();
+                }}
                 onOpenSettings={() => setView("settings")}
                 onRetry={() => controller.retryKept({ locale })}
-                onReview={(id, ids) => void controller.answerReview(id, ids)}
+                onReview={(id, ids) => {
+                  void controller.answerReview(id, ids);
+                  // The review card unmounts with its focused Add button.
+                  inputRef.current?.focus();
+                }}
                 onOpenTasks={() => setOpen(false)}
                 onAnswer={(id, accepted) => {
                   controller.answer(id, accepted);

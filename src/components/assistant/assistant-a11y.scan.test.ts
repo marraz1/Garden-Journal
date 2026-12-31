@@ -169,3 +169,25 @@ describe("the chat does not scroll sideways (AI-24)", () => {
     expect(w).toContain("max-w-full");
   });
 });
+
+describe("the shared Button inside the assistant (AI-24)", () => {
+  const css = readFileSync(join(__dirname, "../../app/globals.css"), "utf8");
+  it("gets a solid focus ring from an assistant-scoped rule, not a changed global Button", () => {
+    expect(css).toMatch(
+      /\[data-assistant-window\] \[data-slot="button"\]:focus-visible\s*\{[^}]*--tw-ring-color:\s*var\(--ring\)/,
+    );
+    const button = readFileSync(join(__dirname, "../ui/button.tsx"), "utf8");
+    expect(button).toContain("focus-visible:ring-ring/50"); // the global Button is untouched
+  });
+  it("every file that renders the shared Button runs inside the marked window", () => {
+    const users = files.filter((f) => /<Button\b/.test(f.source)).map((f) => f.name);
+    // The window host's loading panel and the settings/setup screens all carry the attribute above them.
+    expect(users.sort()).toEqual([
+      "assistant-settings.tsx",
+      "assistant-setup.tsx",
+      "assistant-window-host.tsx",
+    ]);
+    const host = files.find((f) => f.name === "assistant-window-host.tsx")!.source;
+    expect(host).toContain("ASSISTANT_WINDOW_ATTR");
+  });
+});

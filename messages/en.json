@@ -133,7 +133,10 @@
         "hint": "Open the conversation to see why."
       },
       "dismiss": "Dismiss the notice",
-      "declinedOnClose": "The window closed, so the change was declined. Nothing was saved."
+      "declined": {
+        "title": "Change declined",
+        "hint": "The window closed, so the change was declined. Nothing was saved."
+      }
     },
     "windowTitle": "Garden assistant",
     "windowNotConnected": "Not connected yet",
@@ -335,7 +338,9 @@
       "showing": "Showing {shown} of {total} tasks.",
       "showMore": "Show {count} more",
       "showingTicked": "Showing {shown} of {total} tasks. The others are ticked and counted too."
-    }
+    },
+    "replyLinks": "Links in this reply",
+    "replyLinkExternal": "(opens in a new tab)"
   },
   "agentDemo": {
     "link": "Try the AI demo"

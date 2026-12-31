@@ -133,7 +133,10 @@
         "hint": "Atidarykite pokalbį ir pažiūrėkite kodėl."
       },
       "dismiss": "Paslėpti pranešimą",
-      "declinedOnClose": "Langas užsidarė, todėl pakeitimas atmestas. Nieko neišsaugota."
+      "declined": {
+        "title": "Pakeitimas atmestas",
+        "hint": "Langas užsidarė, todėl pakeitimas atmestas. Nieko neišsaugota."
+      }
     },
     "windowTitle": "Sodo padėjėjas",
     "windowNotConnected": "Dar neprijungtas",
@@ -335,7 +338,9 @@
       "showing": "Rodoma {shown} iš {total} darbų.",
       "showMore": "Rodyti dar {count}",
       "showingTicked": "Rodoma {shown} iš {total} darbų. Likusieji irgi pažymėti ir įtraukti į skaičių."
-    }
+    },
+    "replyLinks": "Nuorodos šiame atsakyme",
+    "replyLinkExternal": "(atsidaro naujame skirtuke)"
   },
   "agentDemo": {
     "link": "Išbandykite DI demo"

@@ -247,6 +247,7 @@ export function AssistantProvider({
   );
   const dismissNotice = useCallback(() => {
     setNews((n) => (n.notice === null ? n : { ...n, notice: null }));
+    setDeclinedOnClose(false);
   }, []);
   const returnFocus = useCallback(() => {
     restoreFocus([buttonRef.current, openerRef.current]);

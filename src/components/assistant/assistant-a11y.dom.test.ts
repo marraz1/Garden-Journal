@@ -41,6 +41,8 @@ function render(snapshot: ChatSnapshot, locale: "en" | "lt" = "en") {
     );
   });
 }
+/** What is spoken: the zero-width beat that makes an identical line change is not text. */
+const spoken = () => announcer().textContent!.replace(/\u200b/g, "");
 const announcer = () => container.querySelector('[data-testid="assistant-announcer"]')!;
 const log = () => container.querySelector('[role="log"]')!;
 
@@ -73,17 +75,17 @@ describe("a finished reply is announced once", () => {
 
   it("history that is already there when the window opens is not read out", () => {
     render(snap([user("u1", "hi"), reply("a1", "Earlier answer")]));
-    expect(announcer().textContent).toBe("");
+    expect(spoken()).toBe("");
   });
 
   it("nothing is announced while the turn runs, then the answer once as plain text", () => {
     render(snap([]));
     render(snap([user("u1", "hi")], true));
-    expect(announcer().textContent).toBe("");
+    expect(spoken()).toBe("");
     render(
       snap([user("u1", "hi"), reply("a1", "Water the **tomatoes** and see [tasks](/tasks).")]),
     );
-    expect(announcer().textContent).toBe("Water the tomatoes and see tasks.");
+    expect(spoken()).toBe("Water the tomatoes and see tasks.");
     // Another render with the same message changes nothing (no second announcement).
     const node = announcer().firstChild;
     render(
@@ -98,7 +100,7 @@ describe("a finished reply is announced once", () => {
       snap([user("u1", "hi"), { id: "a1", role: "assistant", kind: "stopped", steps: [] }]),
       "lt",
     );
-    expect(announcer().textContent).toBe(lt.assistant.stopped);
+    expect(spoken()).toBe(lt.assistant.stopped);
     render(
       snap([
         user("u1", "hi"),
@@ -106,14 +108,14 @@ describe("a finished reply is announced once", () => {
       ]),
       "en",
     );
-    expect(announcer().textContent).toBe(en.assistant.chatError.keyRejected);
+    expect(spoken()).toBe(en.assistant.chatError.keyRejected);
   });
 
   it("a long reply is cut for the live region, not read in full", () => {
     render(snap([]));
     render(snap([user("u1", "hi"), reply("a1", "word ".repeat(400))]));
-    expect(announcer().textContent!.length).toBeLessThan(700);
-    expect(announcer().textContent).toMatch(/…$/);
+    expect(spoken().length).toBeLessThan(700);
+    expect(spoken()).toMatch(/…$/);
   });
 });
 
@@ -178,25 +180,102 @@ describe("a progress step is told in words, in both languages", () => {
 });
 
 describe("links in a reply", () => {
-  it("have a padded tap area and a visible focus ring", () => {
+  function show(text: string) {
     act(() => {
       root.render(
         createElement(NextIntlClientProvider, {
           locale: "en",
           messages: en,
-          children: createElement(MessageText, {
-            format: "reply",
-            text: "See [tasks](/tasks) or [docs](https://example.com/x).",
+          children: createElement(ConversationLog, {
+            snapshot: snap([user("u1", "hi"), reply("a1", text)]),
           }),
         }),
       );
     });
-    const links = [...container.querySelectorAll("a")];
-    expect(links).toHaveLength(2);
-    for (const a of links) {
-      expect(a.className).toContain("py-3.5");
+  }
+
+  it("inline links show a focus ring and stay inline", () => {
+    act(() => {
+      root.render(
+        createElement(NextIntlClientProvider, {
+          locale: "en",
+          messages: en,
+          children: createElement(MessageText, { format: "reply", text: "See [tasks](/tasks)." }),
+        }),
+      );
+    });
+    const a = container.querySelector("a")!;
+    expect(a.className).toContain("focus-visible:ring-2");
+    // Padding on an inline box overlaps the next line and gives no real target: not used.
+    expect(a.className).not.toMatch(/\bp[yb t]?-/);
+  });
+
+  it("every link is also offered as a full-width 44px row under the reply", () => {
+    show("See [tasks](/tasks) and [the guide](https://example.com/g). Again [tasks](/tasks).");
+    const rows = [...container.querySelectorAll('[data-testid="reply-links"] a')];
+    expect(rows.map((a) => a.textContent!.trim())).toEqual([
+      "tasks",
+      "the guide(opens in a new tab)",
+    ]);
+    for (const a of rows) {
+      expect(a.className).toContain("min-h-11");
+      expect(a.className).toContain("w-full");
       expect(a.className).toContain("focus-visible:ring-2");
     }
-    expect(links[1].getAttribute("rel")).toBe("noopener noreferrer");
+    expect(rows[1].getAttribute("rel")).toBe("noopener noreferrer");
+    expect(rows[1].getAttribute("target")).toBe("_blank");
+    expect(container.querySelector('[data-testid="reply-links"]')!.getAttribute("aria-label")).toBe(
+      en.assistant.replyLinks,
+    );
+  });
+
+  it("a reply without links has no list, and an unsafe address never becomes a row", () => {
+    show("Nothing to open. [bad](javascript:alert(1))");
+    expect(container.querySelector('[data-testid="reply-links"]')).toBeNull();
+  });
+});
+
+describe("repeated and undo announcements", () => {
+  it("two identical replies in a row are both announced (the text node changes)", () => {
+    render(snap([]));
+    render(snap([user("u1", "a"), reply("a1", "Done.")]));
+    const first = announcer().textContent;
+    render(snap([user("u1", "a"), reply("a1", "Done."), user("u2", "b"), reply("a2", "Done.")]));
+    expect(spoken()).toBe("Done.");
+    expect(announcer().textContent).not.toBe(first);
+  });
+
+  function withUndo(state: "available" | "done" | "failed" | "unavailable", undoError?: string) {
+    return snap([
+      user("u1", "x"),
+      {
+        id: "a1",
+        role: "assistant",
+        kind: "text",
+        text: "Marked it.",
+        steps: [{ id: "s1", tool: "complete_task", status: "done", undo: state, undoError }],
+      },
+    ]);
+  }
+
+  it("the result of Undo is spoken, and Undo already done at open is not", () => {
+    render(withUndo("done"));
+    expect(spoken()).toBe("");
+    render(withUndo("available"));
+    render(withUndo("done"));
+    expect(spoken()).toBe(en.assistant.undo.done);
+  });
+
+  it("a failed or refused Undo is spoken with its own sentence", () => {
+    render(withUndo("available"));
+    render(withUndo("failed"));
+    expect(spoken()).toBe(en.assistant.undo.failed);
+    render(withUndo("unavailable", "undoUnavailable"));
+    expect(spoken()).toBe(en.errors.undoUnavailable);
+  });
+
+  it("the Undo texts are not live regions of their own (one voice only)", () => {
+    render(withUndo("done"));
+    expect(container.querySelectorAll('[role="alert"], [role="status"]')).toHaveLength(1);
   });
 });

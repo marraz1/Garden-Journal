@@ -383,3 +383,29 @@ export function replyToPlainText(input: string, max = 600): string {
     .join(" ");
   return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
 }
+
+export interface ReplyLink {
+  label: string;
+  link: SafeLink;
+}
+
+/** The links of a reply, in order, one row per address (AI-24: they get their own 44px rows). */
+export function replyLinks(input: string, max = 5): ReplyLink[] {
+  const out: ReplyLink[] = [];
+  const seen = new Set<string>();
+  const walk = (nodes: Inline[]) => {
+    for (const n of nodes) {
+      if (n.type === "link") {
+        if (!seen.has(n.link.href) && out.length < max) {
+          seen.add(n.link.href);
+          out.push({ label: inlineToPlain(n.children).trim() || n.link.href, link: n.link });
+        }
+      } else if (n.type === "strong" || n.type === "em") walk(n.children);
+    }
+  };
+  for (const b of parseReply(input)) {
+    if (b.type === "list") b.items.forEach(walk);
+    else if (b.type !== "code") walk(b.children);
+  }
+  return out;
+}

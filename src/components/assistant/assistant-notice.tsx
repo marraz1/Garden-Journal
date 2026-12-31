@@ -21,7 +21,9 @@ import { useAssistant } from "./assistant-provider";
 export function AssistantNotice({ visible }: { visible: boolean }) {
   const t = useTranslations("assistant");
   const { open, setOpen, notice, dismissNotice, returnFocus, declinedOnClose } = useAssistant();
-  const shown = visible && !open && notice !== null;
+  // A card declined by closing the window is not news (no badge) but it is told, in words and visibly.
+  const kind = notice ?? (declinedOnClose ? "declined" : null);
+  const shown = visible && !open && kind !== null;
 
   return (
     <>
@@ -31,16 +33,14 @@ export function AssistantNotice({ visible }: { visible: boolean }) {
         className="sr-only"
         data-testid="assistant-notice-region"
       >
-        {shown
-          ? `${t(`notice.${notice}.title`)}. ${t(`notice.${notice}.hint`)}`
-          : declinedOnClose && !open
-            ? t("notice.declinedOnClose")
-            : null}
+        {!open && kind !== null && (visible || kind === "declined")
+          ? `${t(`notice.${kind}.title`)}. ${t(`notice.${kind}.hint`)}`
+          : null}
       </div>
       {shown && (
         <div
-          data-testid="assistant-notice"
-          data-kind={notice}
+          data-testid={kind === "declined" ? "assistant-declined" : "assistant-notice"}
+          data-kind={kind}
           className="fixed right-[4.75rem] bottom-[calc(var(--bottom-nav-h,4.75rem)+1rem)] z-40 flex min-h-14 w-[min(20rem,calc(100vw-6rem))] items-center rounded-[18px] border border-border bg-card text-card-foreground shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-2 md:right-[calc(1.5rem+3.5rem+0.75rem+var(--assistant-dock,0px))] md:bottom-6"
         >
           <button
@@ -51,10 +51,10 @@ export function AssistantNotice({ visible }: { visible: boolean }) {
           >
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="font-semibold [overflow-wrap:anywhere]">
-                {t(`notice.${notice}.title`)}
+                {t(`notice.${kind}.title`)}
               </span>
               <span className="[overflow-wrap:anywhere] text-muted-foreground">
-                {t(`notice.${notice}.hint`)}
+                {t(`notice.${kind}.hint`)}
               </span>
             </span>
             <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />

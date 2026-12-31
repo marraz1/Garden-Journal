@@ -49,10 +49,17 @@ function token(theme: Theme, name: string, opacity = 1): Colour {
   const c = oklch(THEMES[theme][name]);
   return { rgb: c.rgb, alpha: c.alpha * opacity };
 }
-/** `top` painted over an opaque `under`, in linear light. */
+const encode = (v: number) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+const decode = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+/**
+ * `top` painted over an opaque `under`. CSS blends in gamma-encoded sRGB (not in linear light), so
+ * both are encoded, mixed by alpha, and decoded again for the luminance step.
+ */
 function over(top: Colour, under: Colour): Colour {
   return {
-    rgb: top.rgb.map((v, i) => v * top.alpha + under.rgb[i] * (1 - top.alpha)) as Rgb,
+    rgb: top.rgb.map((v, i) =>
+      decode(encode(v) * top.alpha + encode(under.rgb[i]) * (1 - top.alpha)),
+    ) as Rgb,
     alpha: 1,
   };
 }

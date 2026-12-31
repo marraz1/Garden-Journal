@@ -47,12 +47,11 @@ export function MessageText({
 }
 
 /**
- * `py-3.5` pads the inline box by 14px above and below its text, which makes the clickable area about
- * 44px tall without changing the line height or the text flow (padding on an inline box takes no
- * layout space). The areas of links on neighbouring lines can overlap a little; the later link wins.
+ * Inline links stay inline: padding on an inline box overlaps the next line, so it cannot give a real
+ * 44px target. The tap targets are the "Links" rows under the reply (`ReplyLinks`, AI-24).
  */
 const LINK_CLASS =
-  "rounded-sm py-3.5 text-primary underline underline-offset-2 [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+  "rounded-sm text-primary underline underline-offset-2 [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 /** Concatenated visible text of inline nodes. */
 function textOf(nodes: Inline[]): string {
