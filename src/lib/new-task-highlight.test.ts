@@ -18,10 +18,10 @@ describe("new task highlight hand-over", () => {
     expect(takeNewTasks(2000, s)).toEqual(new Set());
   });
 
-  it("ignores a note older than ten minutes, and malformed or hostile content", () => {
+  it("ignores a note older than the TTL, and malformed or hostile content", () => {
     const s = memory();
     rememberNewTasks(["a"], 0, s);
-    expect(takeNewTasks(10 * 60 * 1000 + 1, s)).toEqual(new Set());
+    expect(takeNewTasks(30 * 1000 + 1, s)).toEqual(new Set());
     s.setItem("gj:new-tasks", "{not json");
     expect(takeNewTasks(5, s)).toEqual(new Set());
     s.setItem("gj:new-tasks", JSON.stringify({ at: 1, ids: ["ok", 5, { x: 1 }] }));

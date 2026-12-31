@@ -5,8 +5,9 @@ import type { CarePlanSuggestion, SuggestedTask } from "@/lib/care/app-plan";
 const h = vi.hoisted(() => ({
   suggest: vi.fn(),
   accept: vi.fn(),
+  garden: vi.fn(),
 }));
-vi.mock("@/actions/assistant", () => ({ getAssistantGardenState: vi.fn() }));
+vi.mock("@/actions/assistant", () => ({ getAssistantGardenState: h.garden }));
 vi.mock("@/actions/assistant-care-rules", () => ({ listCareRulesForAssistant: vi.fn() }));
 vi.mock("@/actions/tasks", () => ({ rescheduleTask: vi.fn() }));
 vi.mock("@/actions/assistant-tasks", () => ({
@@ -14,6 +15,8 @@ vi.mock("@/actions/assistant-tasks", () => ({
   completeTaskForAssistant: vi.fn(),
   undoCompleteTaskForAssistant: vi.fn(),
 }));
+vi.mock("@/actions/assistant-plants", () => ({ addPlantFromAssistant: vi.fn() }));
+vi.mock("@/actions/assistant-links", () => ({ openPageForAssistant: vi.fn() }));
 vi.mock("@/actions/care-plan", () => ({
   suggestCarePlan: h.suggest,
   acceptCarePlanReport: h.accept,
@@ -132,6 +135,8 @@ beforeEach(() => {
   saves = [];
   h.suggest.mockReset();
   h.accept.mockReset();
+  h.garden.mockReset();
+  h.garden.mockResolvedValue({ ok: true, data: {} });
   h.suggest.mockImplementation(async () => ({ ok: true, data: planNow() }));
   h.accept.mockImplementation(
     async (_g: string, sel: { planVersion: string; proposalIds: string[] }) => {
@@ -199,6 +204,8 @@ describe("the review card is the confirmation (AC: save only ticked, no double c
     expect(h.accept).not.toHaveBeenCalled();
     expect(last().saved).toBeUndefined();
     expect(toolResults()[0]).toMatchObject({ status: "cancelled" });
+    // the step reads "declined", not "failed" or "running"
+    expect(last().steps.find((x) => x.tool === "apply_care_plan")?.status).toBe("declined");
   });
 
   it("the generic Confirm path cannot approve a review card: only Add (answerReview) can", async () => {
@@ -463,5 +470,57 @@ describe("failures and stopping", () => {
     await sending;
     expect(saves).toHaveLength(1);
     expect(saves[0].proposalIds).toEqual([ids[0]]);
+  });
+});
+
+describe("guards in the confirm path (AI-20 QA)", () => {
+  const session = () => (chat as unknown as { session: unknown }).session;
+  const ask = (items: unknown[]) =>
+    (
+      chat as unknown as { askBeforeChange: (s: unknown, i: unknown[]) => Promise<boolean> }
+    ).askBeforeChange(session(), items);
+  const apply = { action: "website_apply_care_plan", arguments: {} };
+
+  it("a role that no longer allows saving is not asked: no card, and the save is refused", async () => {
+    // the role drops to viewer after the engine was built, while the turn is running
+    h.garden.mockImplementation(async () => {
+      role = "viewer";
+      return { ok: true, data: {} };
+    });
+    script({ tool: "get_garden_state" }, { tool: "apply_care_plan", args: {} }, { text: "x" });
+    await chat.send("plan", { locale: "en" });
+    expect(pending()).toBeNull();
+    expect(h.accept).not.toHaveBeenCalled();
+    expect(h.suggest).not.toHaveBeenCalled(); // not even the plan was built for the card
+    expect(toolResults().at(-1)!.result).toMatchObject({ ok: false, error: "viewOnly" });
+  });
+
+  it("a request that mixes the review with another action is refused outright", async () => {
+    // Reached directly: the engine asks about one call at a time, so this guard is defence in depth.
+    let verdict: boolean | null = null;
+    h.garden.mockImplementation(async () => {
+      verdict = await ask([apply, { action: "website_reschedule_task", arguments: {} }]);
+      return { ok: true, data: {} };
+    });
+    script({ tool: "get_garden_state" }, { text: "x" });
+    await chat.send("plan", { locale: "en" });
+    expect(verdict).toBe(false);
+    expect(pending()).toBeNull();
+    expect(h.suggest).not.toHaveBeenCalled();
+  });
+
+  it("an approval is spent by the save: a later call in the same turn has none", async () => {
+    script({ tool: "apply_care_plan", args: {} }, { text: "x" });
+    const sending = chat.send("plan", { locale: "en" });
+    await until(() => pending() !== null, "card");
+    const ids = pending()!.review!.plan.tasks.map((t) => t.proposalId);
+    await chat.answerReview(pending()!.id, [ids[0]]);
+    await sending;
+    const run = (chat as unknown as { run: unknown }).run;
+    expect(run).toBeNull();
+    // The handler called without an approval saves nothing, whatever ran before.
+    const out = await ASSISTANT_HANDLERS.apply_care_plan.execute({}, { gardenId: "garden-1" });
+    expect(out).toEqual({ ok: false, error: "reviewRequired" });
+    expect(saves).toHaveLength(1);
   });
 });

@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ExternalLink, ListChecks } from "lucide-react";
+import type { CarePlanFilters } from "@/lib/validation";
 import { Checkbox } from "@/components/ui/checkbox";
 import Link from "next/link";
 import type { CarePlanSuggestion, SuggestedTask } from "@/lib/care/app-plan";
 import { formatCareDate } from "@/lib/care/format";
 import {
+  LIST_PAGE,
   emptyReason,
+  showsYear,
   taskListPath,
   type PlanReview,
   type SavedPlan,
@@ -25,13 +28,17 @@ function safeHref(url: string): string | null {
   return /^https:\/\/[^\s]+$/.test(url) ? url : null;
 }
 
-function EmptyPlan({ plan }: { plan: CarePlanSuggestion }) {
+function EmptyPlan({ plan, filters }: { plan: CarePlanSuggestion; filters?: CarePlanFilters }) {
   const t = useTranslations("assistant.plan");
-  const reason = emptyReason(plan);
+  const reason = emptyReason(plan, filters);
   if (!reason) return null;
   return (
     <p data-testid="plan-empty" data-reason={reason} className="text-base">
-      {reason === "noPlants" ? t("emptyNoPlants") : t("emptyNothing")}
+      {reason === "noPlants"
+        ? t("emptyNoPlants")
+        : reason === "filtered"
+          ? t("emptyFiltered")
+          : t("emptyNothing")}
     </p>
   );
 }
@@ -40,15 +47,18 @@ function EmptyPlan({ plan }: { plan: CarePlanSuggestion }) {
  * One proposed task: what to do, when, for which plant, and where the rule comes from. A spraying
  * task also shows the label notice that the server attached (never a product or a dose).
  */
-function PlanRow({
+const PlanRow = memo(function PlanRow({
   task,
   checked,
-  onChange,
+  onToggle,
+  withYear,
 }: {
   task: SuggestedTask;
   /** `null`: no checkbox (a viewer, or a plan only being shown). */
   checked: boolean | null;
-  onChange?: (on: boolean) => void;
+  /** Must be stable (`useCallback`): rows are memoised, so a tick re-renders only its own row. */
+  onToggle?: (proposalId: string, on: boolean) => void;
+  withYear: boolean;
 }) {
   const t = useTranslations("assistant.plan");
   const locale = useLocale();
@@ -57,7 +67,7 @@ function PlanRow({
     <span className="flex min-w-0 flex-1 flex-col">
       <span className="text-base font-medium [overflow-wrap:anywhere]">{task.title}</span>
       <span className="text-base [overflow-wrap:anywhere] text-muted-foreground">
-        <time dateTime={task.dueDate}>{formatCareDate(task.dueDate, locale)}</time>
+        <time dateTime={task.dueDate}>{formatCareDate(task.dueDate, locale, withYear)}</time>
         {" · "}
         {task.plantLabel}
       </span>
@@ -76,7 +86,7 @@ function PlanRow({
           <Checkbox
             className="mt-1"
             checked={checked}
-            onCheckedChange={(v) => onChange?.(v === true)}
+            onCheckedChange={(v) => onToggle?.(task.proposalId, v === true)}
             aria-label={t("selectTask", { title: task.title })}
           />
           {body}
@@ -110,12 +120,79 @@ function PlanRow({
       )}
     </li>
   );
+});
+
+/**
+ * The rows of a plan, a page at a time. A plan can have thousands of rows and every row has a
+ * checkbox, a link and a notice, so drawing them all freezes the page. The first `LIST_PAGE` are
+ * drawn and "Show more" adds more; the tasks not drawn yet are still counted, ticked and saved.
+ */
+function PlanRows({
+  tasks,
+  ticked,
+  onToggle,
+  withYear,
+  className,
+}: {
+  tasks: readonly SuggestedTask[];
+  /** `null`: read-only rows. */
+  ticked: ReadonlySet<string> | null;
+  onToggle?: (proposalId: string, on: boolean) => void;
+  withYear: boolean;
+  className?: string;
+}) {
+  const t = useTranslations("assistant.plan");
+  const [limit, setLimit] = useState(LIST_PAGE);
+  const visible = tasks.slice(0, limit);
+  return (
+    <>
+      <ul aria-label={t("listLabel")} className={className}>
+        {visible.map((task) => (
+          <PlanRow
+            key={task.proposalId}
+            task={task}
+            checked={ticked ? ticked.has(task.proposalId) : null}
+            onToggle={onToggle}
+            withYear={withYear}
+          />
+        ))}
+      </ul>
+      {tasks.length > visible.length && (
+        <div className="flex flex-col gap-1 px-3.5">
+          <p data-testid="plan-showing" className="text-base text-muted-foreground">
+            {t(ticked ? "showingTicked" : "showing", {
+              shown: visible.length,
+              total: tasks.length,
+            })}
+          </p>
+          <button
+            type="button"
+            data-testid="plan-more"
+            onClick={() => setLimit((n) => n + LIST_PAGE * 2)}
+            className={cn(BUTTON, "flex-none border border-border bg-background hover:bg-muted")}
+          >
+            {t("showMore", { count: Math.min(LIST_PAGE * 2, tasks.length - visible.length) })}
+          </button>
+        </div>
+      )}
+    </>
+  );
 }
 
 /** The plan as a read-only list: for a viewer, and for a plan that is empty. No checkboxes, no button. */
-export function PlanList({ plan }: { plan: CarePlanSuggestion }) {
+export function PlanList({
+  plan,
+  filters,
+}: {
+  plan: CarePlanSuggestion;
+  filters?: CarePlanFilters;
+}) {
   const t = useTranslations("assistant.plan");
   const headingId = useId();
+  const withYear = showsYear(
+    plan.tasks.map((x) => x.dueDate),
+    plan.today,
+  );
   return (
     <section
       aria-labelledby={headingId}
@@ -127,18 +204,16 @@ export function PlanList({ plan }: { plan: CarePlanSuggestion }) {
       </h3>
       {plan.tasks.length === 0 ? (
         <div className="px-3.5">
-          <EmptyPlan plan={plan} />
+          <EmptyPlan plan={plan} filters={filters} />
         </div>
       ) : (
         <>
-          <ul
-            aria-label={t("listLabel")}
+          <PlanRows
+            tasks={plan.tasks}
+            ticked={null}
+            withYear={withYear}
             className="flex max-h-[45dvh] min-w-0 flex-col divide-y divide-border overflow-y-auto"
-          >
-            {plan.tasks.map((task) => (
-              <PlanRow key={task.proposalId} task={task} checked={null} />
-            ))}
-          </ul>
+          />
           <p className="px-3.5 text-base text-muted-foreground">{t("viewerNote")}</p>
         </>
       )}
@@ -173,7 +248,15 @@ export function CarePlanReviewCard({
   const { plan } = review;
   const all = useMemo(() => plan.tasks.map((x) => x.proposalId), [plan]);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set(review.keep ?? all));
-  const count = all.filter((i) => ticked.has(i)).length;
+  const count = useMemo(() => all.reduce((n, i) => (ticked.has(i) ? n + 1 : n), 0), [all, ticked]);
+  const withYear = useMemo(
+    () =>
+      showsYear(
+        plan.tasks.map((x) => x.dueDate),
+        plan.today,
+      ),
+    [plan],
+  );
   const empty = plan.tasks.length === 0;
   const busy = review.checking;
 
@@ -185,14 +268,14 @@ export function CarePlanReviewCard({
     if (!active || active === document.body || inWindow) card.focus();
   }, [id]);
 
-  function toggle(proposalId: string, on: boolean) {
+  const toggle = useCallback((proposalId: string, on: boolean) => {
     setTicked((prev) => {
       const next = new Set(prev);
       if (on) next.add(proposalId);
       else next.delete(proposalId);
       return next;
     });
-  }
+  }, []);
 
   return (
     <div
@@ -225,26 +308,20 @@ export function CarePlanReviewCard({
 
       {empty ? (
         <div className="px-4">
-          <EmptyPlan plan={plan} />
+          <EmptyPlan plan={plan} filters={review.filters} />
         </div>
       ) : (
         <>
           <p id={hintId} className="px-4 text-base text-muted-foreground">
             {t("intro")}
           </p>
-          <ul
-            aria-label={t("listLabel")}
+          <PlanRows
+            tasks={plan.tasks}
+            ticked={ticked}
+            onToggle={toggle}
+            withYear={withYear}
             className="flex max-h-[45dvh] min-w-0 flex-col divide-y divide-border overflow-y-auto border-y border-border"
-          >
-            {plan.tasks.map((task) => (
-              <PlanRow
-                key={task.proposalId}
-                task={task}
-                checked={ticked.has(task.proposalId)}
-                onChange={(on) => toggle(task.proposalId, on)}
-              />
-            ))}
-          </ul>
+          />
         </>
       )}
 
@@ -300,6 +377,10 @@ export function SavedPlanBlock({
   const t = useTranslations("assistant.plan");
   const locale = useLocale();
   const headingId = useId();
+  const withYear = showsYear(
+    saved.rows.map((r) => r.dueDate),
+    saved.today,
+  );
   return (
     <section
       aria-labelledby={headingId}
@@ -318,7 +399,7 @@ export function SavedPlanBlock({
             <li key={row.taskId} className="flex min-w-0 flex-col px-3.5 py-2">
               <span className="text-base font-medium [overflow-wrap:anywhere]">{row.title}</span>
               <span className="text-base [overflow-wrap:anywhere] text-muted-foreground">
-                <time dateTime={row.dueDate}>{formatCareDate(row.dueDate, locale)}</time>
+                <time dateTime={row.dueDate}>{formatCareDate(row.dueDate, locale, withYear)}</time>
                 {" · "}
                 {row.plantLabel}
               </span>

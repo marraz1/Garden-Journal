@@ -46,15 +46,29 @@ export interface PlanView {
   filters: CarePlanFilters | undefined;
 }
 
-/** Why a plan has no rows. `noPlants`: no plant of the garden has care rules. */
-export function emptyReason(plan: CarePlanSuggestion): "noPlants" | "nothingToDo" | null {
+export type EmptyReason = "noPlants" | "filtered" | "nothingToDo";
+
+/**
+ * Why a plan has no rows. `noPlants`: no plant of the garden has care rules. `filtered`: there are
+ * such plants, but the plants or task types that were asked for match nothing. `nothingToDo`: the
+ * period itself has nothing due (windows passed, or the tasks are already in the list).
+ */
+export function emptyReason(
+  plan: CarePlanSuggestion,
+  filters?: CarePlanFilters,
+): EmptyReason | null {
   if (plan.tasks.length > 0) return null;
-  return plan.matchedPlants === 0 ? "noPlants" : "nothingToDo";
+  if (plan.matchedPlants === 0) return "noPlants";
+  return filters?.plantIds || filters?.taskTypes ? "filtered" : "nothingToDo";
 }
 
 /** The plan as the model reads it: counts, the reason when empty, and a bounded list. */
-export function modelPlanSummary(plan: CarePlanSuggestion, canSave: boolean) {
-  const reason = emptyReason(plan);
+export function modelPlanSummary(
+  plan: CarePlanSuggestion,
+  canSave: boolean,
+  filters?: CarePlanFilters,
+) {
+  const reason = emptyReason(plan, filters);
   const shown = plan.tasks.slice(0, MODEL_PLAN_ROWS);
   return {
     taskCount: plan.tasks.length,
@@ -93,6 +107,8 @@ export interface SavedRow {
 }
 
 export interface SavedPlan {
+  /** The garden's today (yyyy-MM-dd), so the list can show the year of dates outside this year. */
+  today?: string;
   created: number;
   /** Selected tasks that were already in the garden's task list. */
   alreadyAdded: number;
@@ -117,7 +133,26 @@ export interface SaveDeps {
   >;
 }
 
-const emptySaved = (): SavedPlan => ({ created: 0, alreadyAdded: 0, notSaved: 0, rows: [] });
+const emptySaved = (today?: string): SavedPlan => ({
+  ...(today ? { today } : {}),
+  created: 0,
+  alreadyAdded: 0,
+  notSaved: 0,
+  rows: [],
+});
+
+/**
+ * True when dates in this list should carry their year: they span more than one calendar year, or
+ * the year is not the garden's current one. A bare "1 Mar" is then ambiguous.
+ */
+export function showsYear(dates: readonly string[], today?: string): boolean {
+  const years = new Set(dates.map((d) => d.slice(0, 4)));
+  if (today) years.add(today.slice(0, 4));
+  return years.size > 1;
+}
+
+/** Rows a review list draws at first, and how many each "Show more" adds. The rest are still counted and saved. */
+export const LIST_PAGE = 50;
 
 /**
  * Saves the ticked proposals, at most `ACCEPT_CHUNK` per server call, losing none of them.
@@ -139,7 +174,7 @@ export async function saveSelection(
   if (ids.some((id) => !shown.has(id)))
     return { ok: false, error: "selectionInvalid", saved: emptySaved() };
 
-  const saved = emptySaved();
+  const saved = emptySaved(input.plan.today);
   const chunks = chunkIds(ids);
 
   for (let i = 0; i < chunks.length; i++) {
@@ -204,8 +239,10 @@ export function modelSavedSummary(saved: SavedPlan, taskListPath: string) {
     notSaved: saved.notSaved,
     tasks: shown.map((r) => ({ dueDate: r.dueDate, title: r.title, plant: r.plantLabel })),
     omitted: saved.rows.length - shown.length,
-    taskListPath,
-    note: "The tasks are saved. The app shows the list of saved tasks and a link to the task list under your reply, so do not list them again. Say in one or two short sentences how many were saved (and how many were not, if notSaved is above 0). Ask nothing that needs a yes.",
+    ...(saved.rows.length > 0 ? { taskListPath } : {}),
+    note:
+      "The tasks are saved. The app shows the list of saved tasks and a link to the task list under your reply, so do not list them again. Say in one or two short sentences how many were saved (and how many were not, if notSaved is above 0). Ask nothing that needs a yes." +
+      (saved.rows.length === 0 ? " Nothing new was added, so give no link to the task list." : ""),
   };
 }
 

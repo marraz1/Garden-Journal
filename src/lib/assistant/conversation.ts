@@ -990,7 +990,9 @@ export class ConversationController {
 /** Adds what a second save in the same turn did to what the first one did. */
 function mergeSaved(a: SavedPlan | null, b: SavedPlan): SavedPlan {
   if (!a) return b;
+  const today = a.today ?? b.today;
   return {
+    ...(today ? { today } : {}),
     created: a.created + b.created,
     alreadyAdded: a.alreadyAdded + b.alreadyAdded,
     notSaved: a.notSaved + b.notSaved,

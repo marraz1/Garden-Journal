@@ -314,7 +314,11 @@
       "savedAlready": "{count, plural, one {# task was already in your list.} other {# tasks were already in your list.}}",
       "savedNot": "Not saved: {count, plural, one {# task} other {# tasks}}. The plan changed or a step failed.",
       "showInTasks": "Show in tasks",
-      "savedNone": "Nothing new was saved."
+      "savedNone": "Nothing new was saved.",
+      "emptyFiltered": "Nothing matches the plants or task types you asked for. Try another plant or task type, or a longer period.",
+      "showing": "Showing {shown} of {total} tasks.",
+      "showMore": "Show {count} more",
+      "showingTicked": "Showing {shown} of {total} tasks. The others are ticked and counted too."
     }
   },
   "agentDemo": {

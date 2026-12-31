@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /* eslint-disable react/no-children-prop */
-import { act, createElement } from "react";
+import { act, createElement, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -48,19 +48,23 @@ const task = (id: string): Task => ({
 let container: HTMLDivElement;
 let root: Root;
 
-async function mount() {
+async function mount(strict = false) {
+  const wrap = (n: ReturnType<typeof createElement>) =>
+    strict ? createElement(StrictMode, null, n) : n;
   await act(async () =>
     root.render(
-      createElement(NextIntlClientProvider, {
-        locale: "en",
-        messages: en,
-        children: createElement(TasksView, {
-          gardenId: "g1",
-          tasks: [task("a"), task("b"), task("c")],
-          today: "2027-01-15",
-          canEdit: true,
+      wrap(
+        createElement(NextIntlClientProvider, {
+          locale: "en",
+          messages: en,
+          children: createElement(TasksView, {
+            gardenId: "g1",
+            tasks: [task("a"), task("b"), task("c")],
+            today: "2027-01-15",
+            canEdit: true,
+          }),
         }),
-      }),
+      ),
     ),
   );
 }
@@ -104,8 +108,8 @@ describe("new tasks in the task list", () => {
   it("highlights nothing when the list is opened any other way, and only once", async () => {
     await mount();
     expect(container.querySelectorAll("[data-highlight]")).toHaveLength(0);
-    rememberNewTasks(["a"]);
     await act(async () => root.unmount());
+    rememberNewTasks(["a"]); // stored while no list is open (navigating from another page)
     root = createRoot(container);
     await mount();
     expect(row("a").dataset.highlight).toBe("true");
@@ -113,5 +117,50 @@ describe("new tasks in the task list", () => {
     root = createRoot(container);
     await mount();
     expect(container.querySelectorAll("[data-highlight]")).toHaveLength(0);
+  });
+
+  it("highlights at once when the user is already on the list (the link does not remount it)", async () => {
+    await mount();
+    expect(container.querySelectorAll("[data-highlight]")).toHaveLength(0);
+    await act(async () => rememberNewTasks(["b"]));
+    expect(row("b").dataset.highlight).toBe("true");
+    expect(row("a").dataset.highlight).toBeUndefined();
+    await act(async () => {
+      vi.advanceTimersByTime(HIGHLIGHT_MS + 50);
+    });
+    expect(row("b").dataset.highlight).toBeUndefined();
+    // consumed once: a remount does not highlight it again
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await mount();
+    expect(container.querySelectorAll("[data-highlight]")).toHaveLength(0);
+  });
+
+  it("the highlight fades under StrictMode's repeated effects too", async () => {
+    rememberNewTasks(["a"]);
+    await mount(true);
+    expect(row("a").dataset.highlight).toBe("true");
+    await act(async () => {
+      vi.advanceTimersByTime(HIGHLIGHT_MS + 50);
+    });
+    expect(row("a").dataset.highlight).toBeUndefined();
+  });
+
+  it("a second batch while the first is showing restarts the fade", async () => {
+    await mount();
+    await act(async () => rememberNewTasks(["a"]));
+    await act(async () => {
+      vi.advanceTimersByTime(HIGHLIGHT_MS - 1000);
+    });
+    await act(async () => rememberNewTasks(["c"]));
+    expect(row("c").dataset.highlight).toBe("true");
+    await act(async () => {
+      vi.advanceTimersByTime(HIGHLIGHT_MS - 500);
+    });
+    expect(row("c").dataset.highlight).toBe("true");
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(row("c").dataset.highlight).toBeUndefined();
   });
 });

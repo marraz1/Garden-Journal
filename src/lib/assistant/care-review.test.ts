@@ -9,6 +9,7 @@ import {
   modelPlanSummary,
   modelSavedSummary,
   saveSelection,
+  showsYear,
   taskListPath,
   type SaveDeps,
 } from "./care-review";
@@ -295,5 +296,99 @@ describe("saveSelection", () => {
       proposalIds: [id],
       filters,
     });
+  });
+});
+
+describe("later-chunk retry (AI-20 QA)", () => {
+  it("a plan version that moves between the re-read and the save of a later chunk is retried", async () => {
+    const shown = plan(150);
+    const server = fakeServer(shown);
+    let suggestCalls = 0;
+    const suggest = server.deps.suggest;
+    server.deps.suggest = async (f) => {
+      const r = await suggest(f);
+      suggestCalls++;
+      if (suggestCalls === 1) server.bump(); // the version we just read is already old when we save
+      return r;
+    };
+    const out = await saveSelection(
+      { plan: shown, filters: undefined, ids: shown.tasks.map((t) => t.proposalId) },
+      server.deps,
+    );
+    expect(out.ok).toBe(true);
+    expect(out.saved.created).toBe(150);
+    // chunk 1, chunk 2 refused as stale, chunk 2 again with the re-read version
+    expect(server.acceptCalls.map((c) => c.proposalIds.length)).toEqual([100, 50, 50]);
+    expect(suggestCalls).toBe(2);
+  });
+
+  it("saves nothing when even the first chunk is already stale", async () => {
+    const shown = plan(150);
+    const server = fakeServer(shown);
+    const suggest = server.deps.suggest;
+    server.deps.suggest = async (f) => {
+      const r = await suggest(f);
+      server.bump(); // always stale by the time we save
+      return r;
+    };
+    const out = await saveSelection(
+      { plan: shown, filters: undefined, ids: shown.tasks.map((t) => t.proposalId) },
+      server.deps,
+    );
+    // the first chunk used the reviewed version (no re-read), so it is stale too: nothing saved
+    expect(out).toMatchObject({ ok: false, error: "planStale" });
+    expect(out.saved.created + out.saved.notSaved).toBe(150);
+  });
+
+  it("a later chunk that stays stale stops after two retries, keeping the first chunk", async () => {
+    const shown = plan(150);
+    const server = fakeServer(shown);
+    let suggestCalls = 0;
+    const suggest = server.deps.suggest;
+    server.deps.suggest = async (f) => {
+      const r = await suggest(f);
+      suggestCalls++;
+      server.bump();
+      return r;
+    };
+    // chunk 1 uses the version the user reviewed, which is still current
+    const out = await saveSelection(
+      { plan: shown, filters: undefined, ids: shown.tasks.map((t) => t.proposalId) },
+      server.deps,
+    );
+    expect(out).toMatchObject({ ok: false, error: "planStale" });
+    expect(out.saved.created).toBe(100);
+    expect(out.saved.notSaved).toBe(50);
+    expect(suggestCalls).toBe(3); // the first look and two retries
+  });
+});
+
+describe("empty reasons with filters, years and links (AI-20 QA)", () => {
+  it("a filter that matches nothing is its own reason, never 'nothing to do in that period'", () => {
+    expect(emptyReason(plan(0, "v", 3), { plantIds: ["p9"] })).toBe("filtered");
+    expect(emptyReason(plan(0, "v", 3), { taskTypes: ["pruning"] })).toBe("filtered");
+    // a period alone is not a plant or task type filter
+    expect(emptyReason(plan(0, "v", 3), { from: "2027-03-01", to: "2027-03-31" })).toBe(
+      "nothingToDo",
+    );
+    // no plants beats everything
+    expect(emptyReason(plan(0, "v", 0), { plantIds: ["p9"] })).toBe("noPlants");
+    expect(modelPlanSummary(plan(0, "v", 3), true, { taskTypes: ["pruning"] }).empty).toBe(
+      "filtered",
+    );
+  });
+
+  it("shows the year when dates span years or differ from the garden's year", () => {
+    expect(showsYear(["2027-03-01", "2027-09-01"], "2027-01-15")).toBe(false);
+    expect(showsYear(["2027-12-01", "2028-03-01"], "2027-01-15")).toBe(true);
+    expect(showsYear(["2028-03-01"], "2027-01-15")).toBe(true);
+    expect(showsYear(["2028-03-01"])).toBe(false);
+  });
+
+  it("no link is offered to the model when nothing new was added", () => {
+    const only = { created: 0, alreadyAdded: 3, notSaved: 0, rows: [] };
+    const s = modelSavedSummary(only, "/tasks");
+    expect(s).not.toHaveProperty("taskListPath");
+    expect(s.note).toMatch(/no link/);
   });
 });

@@ -11,9 +11,23 @@ import type { PlanReview, SavedPlan } from "@/lib/assistant/care-review";
 import { takeNewTasks } from "@/lib/new-task-highlight";
 import type { ChatSnapshot } from "@/lib/assistant/conversation";
 import { ConversationLog } from "./assistant-conversation";
+import { LIST_PAGE } from "@/lib/assistant/care-review";
 import { CarePlanReviewCard, PlanList, SavedPlanBlock } from "./care-plan-review";
 
 /** AI-20: the review card, the read-only list and the saved block, in both languages. */
+
+// Counts how often a row is drawn: a row calls formatCareDate once per render.
+const fmt = vi.hoisted(() => ({ calls: 0 }));
+vi.mock("@/lib/care/format", async (orig) => {
+  const real = await orig<typeof import("@/lib/care/format")>();
+  return {
+    ...real,
+    formatCareDate: (...a: Parameters<typeof real.formatCareDate>) => {
+      fmt.calls++;
+      return real.formatCareDate(...a);
+    },
+  };
+});
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -424,5 +438,119 @@ describe("in the conversation", () => {
     expect(q('[data-testid="plan-view"]')).not.toBeNull();
     expect(q('[data-testid="plan-saved"]')).not.toBeNull();
     expect(boxes()).toHaveLength(0);
+  });
+});
+
+describe("a huge plan stays usable (AI-20 QA)", () => {
+  it("draws a bounded number of rows, counts and saves all of them", () => {
+    const onAdd = vi.fn();
+    card(plan(6000), {}, "en", { onAdd });
+    expect(qa('[data-testid="plan-row"]')).toHaveLength(LIST_PAGE);
+    expect(add().textContent).toBe("Add 6,000 tasks");
+    expect(q('[data-testid="plan-showing"]')!.textContent).toContain("Showing 50 of 6000");
+    click(add());
+    expect(onAdd.mock.calls[0][0]).toHaveLength(6000);
+    expect(new Set(onAdd.mock.calls[0][0]).size).toBe(6000);
+  });
+
+  it("Show more adds a page at a time and keeps a 44px target; the tick state of hidden rows is kept", () => {
+    card(plan(300));
+    expect(q('[data-testid="plan-more"]')!.className).toContain("min-h-11");
+    click(boxes()[0]);
+    expect(add().textContent).toBe("Add 299 tasks");
+    click(q('[data-testid="plan-more"]')!);
+    expect(qa('[data-testid="plan-row"]')).toHaveLength(LIST_PAGE + LIST_PAGE * 2);
+    expect(boxes()[0].getAttribute("aria-checked")).toBe("false");
+    expect(boxes()[LIST_PAGE].getAttribute("aria-checked")).toBe("true");
+    click(q('[data-testid="plan-more"]')!);
+    click(q('[data-testid="plan-more"]')!);
+    expect(qa('[data-testid="plan-row"]')).toHaveLength(300);
+    expect(q('[data-testid="plan-more"]')).toBeNull();
+    expect(add().textContent).toBe("Add 299 tasks");
+  });
+
+  it("a tick re-draws only its own row, not every row", () => {
+    card(plan(300));
+    click(q('[data-testid="plan-more"]')!);
+    click(q('[data-testid="plan-more"]')!);
+    const rows = qa('[data-testid="plan-row"]').length;
+    expect(rows).toBeGreaterThan(200);
+    fmt.calls = 0;
+    click(boxes()[5]);
+    expect(add().textContent).toBe("Add 299 tasks");
+    expect(fmt.calls).toBeLessThanOrEqual(2);
+    expect(fmt.calls).toBeLessThan(rows / 10);
+  });
+
+  it("the read-only list is paged too", () => {
+    show(createElement(PlanList, { plan: plan(500) }));
+    expect(qa('[data-testid="plan-row"]')).toHaveLength(LIST_PAGE);
+    expect(q('[data-testid="plan-showing"]')!.textContent).toBe("Showing 50 of 500 tasks.");
+    expect(boxes()).toHaveLength(0);
+  });
+
+  it("a plan that fits one page has no Show more", () => {
+    card(plan(LIST_PAGE));
+    expect(q('[data-testid="plan-more"]')).toBeNull();
+  });
+});
+
+describe("empty reason for a filter, and years (AI-20 QA)", () => {
+  it("a plant or task type filter that matches nothing says so", () => {
+    show(createElement(PlanList, { plan: plan(0, 3), filters: { taskTypes: ["pruning"] } }));
+    expect(q('[data-testid="plan-empty"]')!.dataset.reason).toBe("filtered");
+    expect(q('[data-testid="plan-empty"]')!.textContent).toMatch(
+      /Nothing matches the plants or task types/,
+    );
+    show(createElement(PlanList, { plan: plan(0, 3), filters: { taskTypes: ["pruning"] } }), "lt");
+    expect(q('[data-testid="plan-empty"]')!.textContent).toMatch(/Nieko nerasta pagal nurodytus/);
+    show(createElement(PlanList, { plan: plan(0, 3) }));
+    expect(q('[data-testid="plan-empty"]')!.dataset.reason).toBe("nothingToDo");
+  });
+
+  it("the review card explains it too", () => {
+    card(plan(0, 3), { filters: { plantIds: ["p9"] } });
+    expect(q('[data-testid="plan-empty"]')!.dataset.reason).toBe("filtered");
+  });
+
+  it("dates carry the year when the plan spans years, and not otherwise", () => {
+    const p = plan(2);
+    p.tasks[1] = task(1, { dueDate: "2028-03-01" });
+    card(p);
+    const rows = qa('[data-testid="plan-row"]');
+    expect(rows[0].textContent).toContain("2027");
+    expect(rows[1].textContent).toContain("2028");
+    card(plan(2));
+    expect(qa('[data-testid="plan-row"]')[0].textContent).not.toContain("2027");
+  });
+
+  it("a plan for next year shows the year even when all of it is in one year", () => {
+    const p = plan(1);
+    p.tasks[0] = task(0, { dueDate: "2028-03-01" });
+    card(p);
+    expect(qa('[data-testid="plan-row"]')[0].textContent).toContain("2028");
+  });
+
+  it("the saved list shows the year for dates outside the garden's year", () => {
+    show(
+      createElement(SavedPlanBlock, {
+        saved: {
+          today: "2027-01-15",
+          created: 1,
+          alreadyAdded: 0,
+          notSaved: 0,
+          rows: [
+            {
+              taskId: "t1",
+              proposalId: "p1",
+              title: "Prune",
+              dueDate: "2028-03-01",
+              plantLabel: "Apple",
+            },
+          ],
+        },
+      }),
+    );
+    expect(q('[data-testid="plan-saved"] li')!.textContent).toContain("2028");
   });
 });

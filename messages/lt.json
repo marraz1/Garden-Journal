@@ -314,7 +314,11 @@
       "savedAlready": "{count, plural, one {# darbas jau buvo jūsų sąraše.} few {# darbai jau buvo jūsų sąraše.} other {# darbų jau buvo jūsų sąraše.}}",
       "savedNot": "Neįrašyta darbų: {count}. Planas pasikeitė arba žingsnis nepavyko.",
       "showInTasks": "Rodyti darbuose",
-      "savedNone": "Nieko naujo neįrašiau."
+      "savedNone": "Nieko naujo neįrašiau.",
+      "emptyFiltered": "Nieko nerasta pagal nurodytus augalus ar darbų rūšis. Pabandykite kitą augalą, darbo rūšį ar ilgesnį laikotarpį.",
+      "showing": "Rodoma {shown} iš {total} darbų.",
+      "showMore": "Rodyti dar {count}",
+      "showingTicked": "Rodoma {shown} iš {total} darbų. Likusieji irgi pažymėti ir įtraukti į skaičių."
     }
   },
   "agentDemo": {

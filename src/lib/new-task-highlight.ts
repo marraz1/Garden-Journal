@@ -1,13 +1,18 @@
 /**
  * Hands the ids of tasks the assistant just saved from the chat to the task list, so the list can
  * highlight them for a moment (AI-20, R4.6). Browser only: sessionStorage, never sent anywhere.
+ * An open task list listens for `NEW_TASKS_EVENT`, so following the link while already on the list
+ * highlights at once.
  *
  * The chat writes the ids when the user follows the "Show in tasks" link; the task list reads them
- * once on mount and clears them. A note older than `TTL_MS` is ignored, so a link followed long
- * ago (or a stale tab) never highlights unrelated rows.
+ * once on mount and clears them. A note older than `TTL_MS` is ignored, so a link whose navigation
+ * never happened never highlights rows later.
  */
 const KEY = "gj:new-tasks";
-const TTL_MS = 10 * 60 * 1000;
+/** Short on purpose: the ids are taken the moment the list sees them, so an old note is stale. */
+const TTL_MS = 30 * 1000;
+/** Fired on `window` when new ids were stored, so a task list that is already open can react. */
+export const NEW_TASKS_EVENT = "gj:new-tasks";
 /** How long the list keeps the highlight. */
 export const HIGHLIGHT_MS = 6000;
 
@@ -25,6 +30,7 @@ export function rememberNewTasks(ids: readonly string[], now = Date.now(), s = s
   if (!s || ids.length === 0) return;
   try {
     s.setItem(KEY, JSON.stringify({ at: now, ids: ids.slice(0, 1000) }));
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(NEW_TASKS_EVENT));
   } catch {
     // quota or blocked: ignore
   }

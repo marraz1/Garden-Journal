@@ -249,7 +249,7 @@ function AssistantMessage({
         />
       )}
       {message.plans?.map((view, i) => (
-        <PlanList key={i} plan={view.plan} />
+        <PlanList key={i} plan={view.plan} filters={view.filters} />
       ))}
       {message.saved && <SavedPlanBlock saved={message.saved} onOpenTasks={onOpenTasks} />}
     </div>

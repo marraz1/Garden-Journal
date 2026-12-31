@@ -143,7 +143,14 @@ export const ASSISTANT_HANDLERS: Record<string, AssistantToolHandler> = {
       const result = await suggestCarePlan(ctx.gardenId, ctx.locale, filters);
       if (!result.ok) return result;
       ctx.onPlan?.(result.data, filters as CarePlanFilters | undefined);
-      return { ok: true, data: modelPlanSummary(result.data, ctx.canEdit === true) };
+      return {
+        ok: true,
+        data: modelPlanSummary(
+          result.data,
+          ctx.canEdit === true,
+          filters as CarePlanFilters | undefined,
+        ),
+      };
     },
   },
   apply_care_plan: {
