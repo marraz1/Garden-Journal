@@ -91,3 +91,33 @@ describe("sendEmail", () => {
     expect(await sendEmail(msg)).toBe(false);
   });
 });
+
+describe("sendEmail failure logging", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("logs no recipient address when Resend returns an error", async () => {
+    vi.stubEnv("RESEND_API_KEY", "test-key-not-real");
+    send.mockResolvedValue({
+      error: {
+        name: "validation_error",
+        statusCode: 422,
+        message: "The to address victim@example.com is invalid",
+      },
+    });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const sent = await sendEmail({
+      to: "victim@example.com",
+      subject: "s",
+      html: "h",
+      text: "t",
+    });
+    expect(sent).toBe(false);
+    const logged = JSON.stringify(spy.mock.calls);
+    expect(logged).toContain("validation_error");
+    expect(logged).toContain("422");
+    expect(logged).not.toContain("victim@example.com");
+  });
+});

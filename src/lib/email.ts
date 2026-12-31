@@ -62,7 +62,11 @@ export async function sendEmail({
     const resend = new Resend(apiKey);
     const { error } = await resend.emails.send({ from, to, subject, html, text });
     if (error) {
-      console.error("[email] send failed", error);
+      // Resend's message can echo the recipient; log only name and status.
+      console.error(
+        "[email] send failed",
+        `name=${error.name} status=${error.statusCode ?? "n/a"}`,
+      );
       return false;
     }
     return true;

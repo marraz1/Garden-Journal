@@ -9,7 +9,7 @@
  *   RUN_DB_TESTS=1 node --env-file=.env.local ./node_modules/vitest/vitest.mjs run src/actions/auth-invite-race.db.test.ts
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { eq, like } from "drizzle-orm";
+import { and, eq, like } from "drizzle-orm";
 
 const h = vi.hoisted(() => ({ current: "" }));
 vi.mock("server-only", () => ({}));
@@ -144,5 +144,39 @@ describe.skipIf(!enabled)("invite + reset redemption races (dev branch)", () => 
     ]);
     expect(results.filter((r) => r.ok)).toHaveLength(1);
     expect(results.find((r) => !r.ok)).toMatchObject({ error: "resetLinkInvalid" });
+  }, 60_000);
+
+  it("rejects a lone expired reset token and leaves the password unchanged", async () => {
+    const raw = `${TAG}-expired-token`;
+    const uid = userIds[6];
+    await db.update(S.users).set({ passwordHash: "orig-hash" }).where(eq(S.users.id, uid));
+    await db.insert(S.passwordResetTokens).values({
+      userId: uid,
+      tokenHash: hashResetToken(raw),
+      expiresAt: new Date(Date.now() - 60_000),
+    });
+    const r = await reset({ token: raw, password: "Correct-Horse-Battery-9" });
+    expect(r).toMatchObject({ ok: false, error: "resetLinkInvalid" });
+    const [u] = await db.select().from(S.users).where(eq(S.users.id, uid));
+    expect(u.passwordHash).toBe("orig-hash");
+  }, 60_000);
+
+  it("admits one membership when the same user redeems 6 times in parallel", async () => {
+    const token = await makeInvite({ maxUses: 2 });
+    const uid = userIds[7];
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () => {
+        h.current = uid;
+        return redeem(token);
+      }),
+    );
+    expect(results.every((r) => r.ok)).toBe(true);
+    const members = await db
+      .select()
+      .from(S.gardenMembers)
+      .where(and(eq(S.gardenMembers.gardenId, gardenId), eq(S.gardenMembers.userId, uid)));
+    expect(members).toHaveLength(1);
+    const [inv] = await db.select().from(S.gardenInvites).where(eq(S.gardenInvites.token, token));
+    expect(inv.useCount).toBe(1);
   }, 60_000);
 });
