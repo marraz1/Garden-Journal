@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { describeRecurrence, isValidRule, nextDueDate } from "./recurrence";
+import {
+  describeRecurrence,
+  isValidRule,
+  monthlyAnchorDay,
+  nextDueDate,
+  type RecurrenceRule,
+} from "./recurrence";
 
 describe("nextDueDate", () => {
   it("advances daily rules by the interval", () => {
@@ -125,5 +131,82 @@ describe("nextOccurrenceValues", () => {
       dueDate: "2026-05-02",
       seriesId: "t1",
     });
+  });
+});
+
+describe("monthly recurrence keeps the original day anchor (#259)", () => {
+  const monthly = { freq: "monthly", interval: 1 } as const;
+
+  /** Walks a series the way completeTask does, passing the anchor derived from the series start. */
+  function walk(start: string, steps: number, rule: RecurrenceRule = monthly) {
+    const out = [start];
+    for (let i = 0; i < steps; i++) {
+      const cur = out[out.length - 1];
+      out.push(nextDueDate(rule, cur, null, monthlyAnchorDay(cur, start))!);
+    }
+    return out;
+  }
+
+  it("31 Jan -> 28 Feb -> 31 Mar -> 30 Apr -> 31 May (no drift)", () => {
+    expect(walk("2026-01-31", 4)).toEqual([
+      "2026-01-31",
+      "2026-02-28",
+      "2026-03-31",
+      "2026-04-30",
+      "2026-05-31",
+    ]);
+  });
+
+  it("a leap year gives 29 Feb and returns to the 31st in March", () => {
+    expect(walk("2028-01-31", 2)).toEqual(["2028-01-31", "2028-02-29", "2028-03-31"]);
+  });
+
+  it("an anchor of 30 or 29 clamps only where the month is shorter", () => {
+    expect(walk("2026-01-30", 2)).toEqual(["2026-01-30", "2026-02-28", "2026-03-30"]);
+    expect(walk("2026-01-29", 2)).toEqual(["2026-01-29", "2026-02-28", "2026-03-29"]);
+    expect(walk("2028-01-29", 2)).toEqual(["2028-01-29", "2028-02-29", "2028-03-29"]);
+  });
+
+  it("every 12 months from 29 Feb lands on 28 Feb in common years and 29 Feb in leap years", () => {
+    const yearly = { freq: "monthly", interval: 12 } as const;
+    expect(walk("2028-02-29", 4, yearly)).toEqual([
+      "2028-02-29",
+      "2029-02-28",
+      "2030-02-28",
+      "2031-02-28",
+      "2032-02-29",
+    ]);
+  });
+
+  it("an interval of 2 keeps the anchor across skipped months", () => {
+    const bi = { freq: "monthly", interval: 2 } as const;
+    expect(walk("2026-01-31", 3, bi)).toEqual([
+      "2026-01-31",
+      "2026-03-31",
+      "2026-05-31",
+      "2026-07-31",
+    ]);
+  });
+
+  it("a day-of-month still works without an anchor (plain clamp, the old behaviour)", () => {
+    expect(nextDueDate(monthly, "2026-01-15")).toBe("2026-02-15");
+  });
+
+  it("a moved occurrence recurs from its own new day, not the series start", () => {
+    // Series started on the 31st, this occurrence was moved to 10 Mar: the anchor must not drag it back.
+    expect(monthlyAnchorDay("2026-03-10", "2026-01-31")).toBeUndefined();
+    expect(
+      nextDueDate(monthly, "2026-03-10", null, monthlyAnchorDay("2026-03-10", "2026-01-31")),
+    ).toBe("2026-04-10");
+  });
+
+  it("an occurrence on the clamped day of a short month is on the anchor", () => {
+    expect(monthlyAnchorDay("2026-02-28", "2026-01-31")).toBe(31);
+    expect(monthlyAnchorDay("2026-03-31", "2026-01-31")).toBe(31);
+    expect(monthlyAnchorDay("2026-03-31", null)).toBeUndefined();
+  });
+
+  it("endsAt still stops the series", () => {
+    expect(nextDueDate(monthly, "2026-01-31", "2026-02-27", 31)).toBeNull();
   });
 });

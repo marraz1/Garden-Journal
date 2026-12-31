@@ -1,5 +1,13 @@
 import type { TaskType } from "@/db/schema";
-import { addDays, addMonths, format, isAfter, parseISO } from "date-fns";
+import {
+  addDays,
+  addMonths,
+  format,
+  getDaysInMonth,
+  isAfter,
+  parseISO,
+  startOfMonth,
+} from "date-fns";
 
 export type RecurrenceFreq = "daily" | "weekly" | "monthly";
 
@@ -39,13 +47,35 @@ export function isValidRule(rule: RecurrenceRule | null | undefined): rule is Re
 }
 
 /**
+ * The day of the month a monthly series is anchored to, or undefined when the
+ * occurrence `current` does not sit on it. There is no stored anchor column, so
+ * it is the day of the series' first occurrence (`seriesFirst`). It only counts
+ * while `current` is where the series would naturally be (the anchor day, or the
+ * last day of a month too short for it); an occurrence the user moved elsewhere
+ * recurs from its own day instead (AI-16).
+ */
+export function monthlyAnchorDay(
+  current: Date | string,
+  seriesFirst: Date | string | null | undefined,
+): number | undefined {
+  if (!seriesFirst) return undefined;
+  const cur = toDate(current);
+  const anchor = toDate(seriesFirst).getDate();
+  if (cur.getDate() !== Math.min(anchor, getDaysInMonth(cur))) return undefined;
+  return anchor;
+}
+
+/**
  * The next due date strictly after `from`, or null when the rule is invalid or
- * the series has passed `endsAt`.
+ * the series has passed `endsAt`. `anchorDay` (monthly only, see
+ * `monthlyAnchorDay`) keeps a series started on the 31st from drifting down to
+ * the 28th after a short month.
  */
 export function nextDueDate(
   rule: RecurrenceRule | null | undefined,
   from: Date | string,
   endsAt?: Date | string | null,
+  anchorDay?: number,
 ): string | null {
   if (!isValidRule(rule)) return null;
 
@@ -77,8 +107,10 @@ export function nextDueDate(
     }
 
     case "monthly":
-      // date-fns clamps overflowing days: 31 Jan + 1 month = 28/29 Feb.
-      next = addMonths(current, rule.interval);
+      // Clamp to the last day of a short month, but keep aiming at the anchor day so
+      // 31 Jan -> 28 Feb -> 31 Mar rather than 28 Mar.
+      next = addMonths(startOfMonth(current), rule.interval);
+      next.setDate(Math.min(anchorDay ?? current.getDate(), getDaysInMonth(next)));
       break;
   }
 

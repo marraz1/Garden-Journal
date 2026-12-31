@@ -11,6 +11,8 @@ const h = vi.hoisted(() => ({
   inserted: [] as unknown[],
   updated: [] as unknown[],
   deleted: 0,
+  /** The conditional completion update finds the row no longer open. */
+  lostRace: false,
   linksOk: true,
   /** The `where` predicate of every select, to prove the garden scoping is in the query. */
   wheres: [] as unknown[],
@@ -33,8 +35,8 @@ vi.mock("@/lib/object-link", () => ({
     return h.linksOk;
   },
 }));
-vi.mock("@/db", () => ({
-  db: {
+vi.mock("@/db", () => {
+  const db = {
     select: () => ({
       from: () => ({
         where: (w: unknown) => {
@@ -52,7 +54,13 @@ vi.mock("@/db", () => ({
     update: () => ({
       set: (v: unknown) => {
         h.updated.push(v);
-        return { where: async () => undefined };
+        // Awaitable (reopen) and `.returning()` (the conditional completion update) alike.
+        return {
+          where: () => ({
+            then: (res: (v: undefined) => void) => res(undefined),
+            returning: async () => (h.lostRace ? [] : [{ id: "t1" }]),
+          }),
+        };
       },
     }),
     delete: () => ({
@@ -60,8 +68,10 @@ vi.mock("@/db", () => ({
         h.deleted += 1;
       },
     }),
-  },
-}));
+    transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(db),
+  };
+  return { db };
+});
 
 import { PgDialect } from "drizzle-orm/pg-core";
 import { AuthError, ForbiddenError } from "@/lib/guards";
@@ -102,6 +112,7 @@ beforeEach(() => {
   h.inserted = [];
   h.updated = [];
   h.deleted = 0;
+  h.lostRace = false;
   h.linksOk = true;
   h.guard.mockReset();
   h.guard.mockResolvedValue({ user: { id: "u1" }, role: "editor" });
@@ -204,6 +215,14 @@ describe("createTaskForAssistant", () => {
 });
 
 describe("completeTaskForAssistant", () => {
+  it("a caller that loses the completion race is told the task was already done (#259)", async () => {
+    h.selects = [[weekly], [weekly]];
+    h.lostRace = true;
+    const r = await completeTaskForAssistant("g1", { taskId: "t1" });
+    expect(r).toMatchObject({ ok: true, data: { alreadyDone: true, next: null } });
+    expect(h.inserted).toEqual([]);
+  });
+
   it("marks the task done and reports no next occurrence for a one-off", async () => {
     h.selects = [[task], [task]];
     const r = await completeTaskForAssistant("g1", { taskId: "t1" });

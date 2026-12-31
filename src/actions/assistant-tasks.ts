@@ -129,7 +129,9 @@ export async function completeTaskForAssistant(
 
     const done = await completeTask(task.id);
     if (!done.ok) return done;
-    const { spawnedId, nextDate } = done.data;
+    const { spawnedId, nextDate, alreadyDone } = done.data;
+    // Lost a race with another completion: the task is done, but not by this call.
+    if (alreadyDone) return ok({ ...summary, alreadyDone: true, next: null });
     return ok({
       ...summary,
       alreadyDone: false,

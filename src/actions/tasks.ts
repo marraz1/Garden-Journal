@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, ne, or } from "drizzle-orm";
 import { format, isValid, parseISO } from "date-fns";
 import { z } from "zod";
 import { db } from "@/db";
@@ -10,7 +10,7 @@ import { requireGardenAccess } from "@/lib/guards";
 import { objectInGarden, taskLinksInGarden } from "@/lib/object-link";
 import { taskSchema } from "@/lib/validation";
 import { CARE_SERIES_PREFIX } from "@/lib/care/series";
-import { nextDueDate, nextOccurrenceValues } from "@/lib/recurrence";
+import { monthlyAnchorDay, nextDueDate, nextOccurrenceValues } from "@/lib/recurrence";
 import { fail, ok, withAction, type ActionResult } from "@/lib/action-result";
 
 function revalidateTaskViews() {
@@ -140,32 +140,55 @@ export async function updateTask(taskId: string, input: unknown): Promise<Action
  */
 export async function completeTask(
   taskId: string,
-): Promise<ActionResult<{ spawnedId: string | null; nextDate: string | null }>> {
+): Promise<
+  ActionResult<{ spawnedId: string | null; nextDate: string | null; alreadyDone: boolean }>
+> {
   return withAction(async () => {
     const task = await loadTask(taskId);
     if (!task) return fail("notFound");
     const { user } = await requireGardenAccess(task.gardenId, "editContent");
 
-    if (task.status === "done") return ok({ spawnedId: null, nextDate: null });
+    if (task.status === "done") return ok({ spawnedId: null, nextDate: null, alreadyDone: true });
 
-    await db
-      .update(tasks)
-      .set({ status: "done", completedAt: new Date(), completedBy: user.id })
-      .where(eq(tasks.id, taskId));
+    // The status flip and the next occurrence commit together, and the flip only succeeds on a
+    // row that is still open: of two parallel completions exactly one gets a row back and spawns.
+    const outcome = await db.transaction(async (tx) => {
+      const flipped = await tx
+        .update(tasks)
+        .set({ status: "done", completedAt: new Date(), completedBy: user.id })
+        .where(and(eq(tasks.id, taskId), eq(tasks.status, "open")))
+        .returning({ id: tasks.id });
+      // Lost the race (another completion got there first): report it, spawn nothing.
+      if (flipped.length === 0) return { spawnedId: null, nextDate: null, alreadyDone: true };
 
-    let spawnedId: string | null = null;
-    const next = nextDueDate(task.recurrence, task.dueDate, task.recurrenceEndsAt);
+      // Limit: there is no stored anchor, so it is the series' earliest remaining due date. If
+      // that first row has been deleted the anchor becomes the earliest surviving one (e.g. a
+      // series that clamped to the 28th stays on the 28th). Fixing that needs a column.
+      let anchorDay: number | undefined;
+      if (task.recurrence?.freq === "monthly") {
+        const sid = task.seriesId ?? task.id;
+        const [first] = await tx
+          .select({ dueDate: tasks.dueDate })
+          .from(tasks)
+          .where(
+            and(eq(tasks.gardenId, task.gardenId), or(eq(tasks.seriesId, sid), eq(tasks.id, sid))),
+          )
+          .orderBy(asc(tasks.dueDate))
+          .limit(1);
+        anchorDay = monthlyAnchorDay(task.dueDate, first?.dueDate);
+      }
 
-    if (next) {
-      const [spawned] = await db
+      const next = nextDueDate(task.recurrence, task.dueDate, task.recurrenceEndsAt, anchorDay);
+      if (!next) return { spawnedId: null, nextDate: null, alreadyDone: false };
+      const [spawned] = await tx
         .insert(tasks)
         .values(nextOccurrenceValues(task, next))
         .returning({ id: tasks.id });
-      spawnedId = spawned.id;
-    }
+      return { spawnedId: spawned.id, nextDate: next, alreadyDone: false };
+    });
 
     revalidateTaskViews();
-    return ok({ spawnedId, nextDate: next });
+    return ok(outcome);
   });
 }
 
@@ -182,11 +205,16 @@ export async function reopenTask(taskId: string, spawnedId?: string): Promise<Ac
       .where(eq(tasks.id, taskId));
 
     if (spawnedId) {
-      await db
-        .delete(tasks)
-        .where(
-          and(eq(tasks.id, spawnedId), eq(tasks.gardenId, task.gardenId), eq(tasks.status, "open")),
-        );
+      await db.delete(tasks).where(
+        and(
+          eq(tasks.id, spawnedId),
+          eq(tasks.gardenId, task.gardenId),
+          eq(tasks.status, "open"),
+          // Only an occurrence of this same series; never another task that happens to be open.
+          eq(tasks.seriesId, task.seriesId ?? task.id),
+          ne(tasks.id, taskId),
+        ),
+      );
     }
 
     revalidateTaskViews();

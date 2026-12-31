@@ -6094,6 +6094,14 @@ function isValid(date2) {
   return !(!isDate(date2) && typeof date2 !== "number" || isNaN(+toDate(date2)));
 }
 
+// node_modules/date-fns/startOfMonth.js
+function startOfMonth(date2, options) {
+  const _date2 = toDate(date2, options?.in);
+  _date2.setDate(1);
+  _date2.setHours(0, 0, 0, 0);
+  return _date2;
+}
+
 // node_modules/date-fns/startOfYear.js
 function startOfYear(date2, options) {
   const date_ = toDate(date2, options?.in);
@@ -7524,6 +7532,17 @@ function cleanEscapedString(input) {
   return matched[1].replace(doubleQuoteRegExp, "'");
 }
 
+// node_modules/date-fns/getDaysInMonth.js
+function getDaysInMonth(date2, options) {
+  const _date2 = toDate(date2, options?.in);
+  const year = _date2.getFullYear();
+  const monthIndex = _date2.getMonth();
+  const lastDayOfMonth = constructFrom(_date2, 0);
+  lastDayOfMonth.setFullYear(year, monthIndex + 1, 0);
+  lastDayOfMonth.setHours(0, 0, 0, 0);
+  return lastDayOfMonth.getDate();
+}
+
 // node_modules/date-fns/isAfter.js
 function isAfter(date2, dateToCompare) {
   return +toDate(date2) > +toDate(dateToCompare);
@@ -7721,7 +7740,7 @@ function isValidRule(rule) {
   }
   return ["daily", "weekly", "monthly"].includes(rule.freq);
 }
-function nextDueDate(rule, from, endsAt) {
+function nextDueDate(rule, from, endsAt, anchorDay) {
   if (!isValidRule(rule)) return null;
   const current = toDate2(from);
   let next;
@@ -7747,7 +7766,8 @@ function nextDueDate(rule, from, endsAt) {
       break;
     }
     case "monthly":
-      next = addMonths(current, rule.interval);
+      next = addMonths(startOfMonth(current), rule.interval);
+      next.setDate(Math.min(anchorDay ?? current.getDate(), getDaysInMonth(next)));
       break;
   }
   if (endsAt && isAfter(next, toDate2(endsAt))) return null;
