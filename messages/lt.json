@@ -120,7 +120,10 @@
     "hintDismiss": "Paslėpti užuominą",
     "openWithNews": "Atidaryti sodo padėjėją. Kažkas jūsų laukia.",
     "notice": {
-      "reply": { "title": "Atsakymas paruoštas", "hint": "Atidarykite pokalbį ir perskaitykite." },
+      "reply": {
+        "title": "Atsakymas paruoštas",
+        "hint": "Atidarykite pokalbį ir perskaitykite."
+      },
       "confirm": {
         "title": "Laukiama jūsų patvirtinimo",
         "hint": "Niekas neišsaugoma, kol nepatvirtinsite."
@@ -129,7 +132,8 @@
         "title": "Padėjėjas negalėjo baigti",
         "hint": "Atidarykite pokalbį ir pažiūrėkite kodėl."
       },
-      "dismiss": "Paslėpti pranešimą"
+      "dismiss": "Paslėpti pranešimą",
+      "declinedOnClose": "Langas užsidarė, todėl pakeitimas atmestas. Nieko neišsaugota."
     },
     "windowTitle": "Sodo padėjėjas",
     "windowNotConnected": "Dar neprijungtas",
@@ -137,7 +141,6 @@
     "newChat": "Naujas pokalbis",
     "windowSettings": "Padėjėjo nustatymai",
     "windowClose": "Uždaryti",
-    "comingSoon": "Bus pasiekiama vėliau",
     "messageList": "Pokalbis su sodo padėjėju",
     "welcome": "Labas! Aš sodo padėjėjas. Čia galėsite klausti apie savo sodą ir prašyti suplanuoti darbus.",
     "suggest": {
@@ -188,13 +191,13 @@
           "running": "Išsaugau darbą…",
           "done": "Išsaugojau darbą",
           "failed": "Nepavyko išsaugoti darbo",
-          "stopped": "Sustota išsaugant darbą"
+          "stopped": "Sustabdyta išsaugant darbą"
         },
         "complete_task": {
           "running": "Pažymiu darbą atliktu…",
           "done": "Pažymėjau darbą atliktu",
           "failed": "Nepavyko pažymėti darbo atliktu",
-          "stopped": "Sustota žymint darbą atliktu"
+          "stopped": "Sustabdyta žymint darbą atliktu"
         },
         "reschedule_task": {
           "running": "Perkeliu darbą…",
@@ -254,7 +257,7 @@
     "dock": "Prisegti asistentą prie šono",
     "undock": "Grąžinti į mažą langą",
     "confirm": {
-      "titleMany": "{count, plural, one {Atlikti šį pakeitimą?} few {Atlikti šiuos # pakeitimus?} other {Atlikti šiuos # pakeitimų?}}",
+      "titleMany": "{count, plural, =1 {Atlikti šį pakeitimą?} one {Atlikti šiuos # pakeitimą?} few {Atlikti šiuos # pakeitimus?} other {Atlikti šiuos # pakeitimų?}}",
       "detailsLabel": "Pakeitimo informacija",
       "forcedNote": "Keli įrašai išsaugomi iš karto, todėl padėjėjas visada paklausia.",
       "hint": "Atsakykite mygtukais. Rašymas pokalbyje nepatvirtina.",

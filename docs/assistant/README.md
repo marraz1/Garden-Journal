@@ -81,7 +81,7 @@ Saving tools use effect `irreversible` because only that effect makes the engine
 - **Grid plan (V1 garden).** The old grid plan has no `?add=` hand-off. For a garden without a boundary, `open_page` with `addKind` returns the plain plan path, `canMarkOnPlan: false` and a note; the model tells the user to add the object from the plan's own add menu instead of promising a ready-to-mark plan.
 - **Card values.** A plant's `status` is shown in the app language (`assistant.confirm.value.status.*`); an unknown value is shown as typed.
 - **Tests.** `assistant-plants.test.ts` asserts the catalogue query (whole name, folded, `escapeLike`) through `PgDialect`; `assistant-plants.db.test.ts` runs it on the dev branch (`RUN_DB_TESTS=1`, synthetic catalogue rows only).
-- **Known limits (AI-17).** (1) On a phone, following a link while a confirmation card is open closes the sheet and so declines the card without a message. (2) Inline links in replies are about 21 px tall, below the 44 px target. (3) Only a whole catalogue name links: a singular form of a name (for example "pomidoras" when the entry is "Pomidorai") stays free-form.
+- **Known limits (AI-17).** (1) On a phone, following a link while a confirmation card is open closes the sheet and so declines the card (a screen reader is told by the notice region; see `accessibility.md`). (2) Inline links in replies carry `py-3.5`, so the tap area is about 44 px without changing the text flow (AI-24); `assistant.notice.declinedOnClose` is announced when a link or close declines a card. (3) Only a whole catalogue name links: a singular form of a name (for example "pomidoras" when the entry is "Pomidorai") stays free-form.
 
 ## Roles and asking before a change (AI-14, #340)
 

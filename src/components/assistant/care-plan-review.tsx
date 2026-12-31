@@ -21,7 +21,7 @@ import { ASSISTANT_WINDOW_ATTR } from "@/lib/assistant-button";
 import { cn } from "@/lib/utils";
 
 const BUTTON =
-  "inline-flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-[14px] px-4 text-base font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
+  "inline-flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-[14px] px-4 text-base font-medium transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
 
 /** Only https addresses become links; the sources come from our own rule files, but a link is never trusted blindly. */
 function safeHref(url: string): string | null {
@@ -105,7 +105,7 @@ const PlanRow = memo(function PlanRow({
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="mb-1 flex min-h-11 items-center gap-1.5 text-base text-primary underline-offset-4 hover:underline"
+          className="mb-1 flex min-h-11 items-center gap-1.5 rounded-lg text-base text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <ExternalLink className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 [overflow-wrap:anywhere]">
@@ -146,7 +146,16 @@ function PlanRows({
   const visible = tasks.slice(0, limit);
   return (
     <>
-      <ul aria-label={t("listLabel")} className={className}>
+      <ul
+        aria-label={t("listLabel")}
+        // Read-only rows may hold nothing focusable, and this list scrolls: give a keyboard user a stop.
+        tabIndex={ticked ? undefined : 0}
+        className={cn(
+          className,
+          !ticked &&
+            "rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        )}
+      >
         {visible.map((task) => (
           <PlanRow
             key={task.proposalId}
@@ -343,7 +352,7 @@ export function CarePlanReviewCard({
             onClick={() => onAdd(all.filter((i) => ticked.has(i)))}
             className={cn(
               BUTTON,
-              "bg-primary text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50",
+              "bg-primary text-primary-foreground hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50",
             )}
           >
             {busy ? t("checking") : t("add", { count })}
@@ -393,7 +402,9 @@ export function SavedPlanBlock({
       {saved.rows.length > 0 && (
         <ul
           aria-label={t("savedLabel")}
-          className="flex max-h-[40dvh] min-w-0 flex-col divide-y divide-border overflow-y-auto"
+          // A scrolling list with nothing to focus: without a tab stop a keyboard user cannot scroll it.
+          tabIndex={0}
+          className="flex max-h-[40dvh] min-w-0 flex-col divide-y divide-border overflow-y-auto rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           {saved.rows.map((row) => (
             <li key={row.taskId} className="flex min-w-0 flex-col px-3.5 py-2">

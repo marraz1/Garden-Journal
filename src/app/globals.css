@@ -33,6 +33,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-text: var(--destructive-text);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -108,6 +109,8 @@
   --accent: oklch(0.94 0.018 92);
   --accent-foreground: oklch(0.28 0.02 110);
   --destructive: oklch(0.55 0.19 27);
+  /* Error text on the muted assistant bubble (AI-24): same as --destructive here, lighter in dark. */
+  --destructive-text: oklch(0.55 0.19 27);
   --border: oklch(0.895 0.012 92);
   --input: oklch(0.895 0.012 92);
   --ring: oklch(0.49 0.078 148);
@@ -178,6 +181,7 @@
   --accent: oklch(0.315 0.016 110);
   --accent-foreground: oklch(0.955 0.008 92);
   --destructive: oklch(0.68 0.17 25);
+  --destructive-text: oklch(0.72 0.16 25);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 16%);
   --ring: oklch(0.65 0.08 148);

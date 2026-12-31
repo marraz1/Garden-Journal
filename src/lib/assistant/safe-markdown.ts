@@ -353,3 +353,33 @@ export function parseReply(input: string): Block[] {
   }
   return blocks;
 }
+
+function inlineToPlain(nodes: Inline[]): string {
+  return nodes
+    .map((n) =>
+      n.type === "text" || n.type === "code"
+        ? n.text
+        : n.type === "br"
+          ? " "
+          : inlineToPlain(n.children),
+    )
+    .join("");
+}
+
+/**
+ * A reply as plain sentences for the live region (AI-24): no markdown marks, link labels kept,
+ * blocks and list items separated by a space so a screen reader does not run them together.
+ * Capped, because a live region is not the place to read a very long answer in full.
+ */
+export function replyToPlainText(input: string, max = 600): string {
+  const parts = parseReply(input).flatMap((b) =>
+    b.type === "list"
+      ? b.items.map((item) => inlineToPlain(item))
+      : [b.type === "code" ? b.text : inlineToPlain(b.children)],
+  );
+  const text = parts
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join(" ");
+  return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
+}

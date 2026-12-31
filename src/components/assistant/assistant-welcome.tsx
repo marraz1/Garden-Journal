@@ -41,13 +41,22 @@ export function AssistantWelcome({
         className={`${BUBBLE} flex w-[88%] flex-col gap-2`}
       >
         <span className="sr-only">{t("suggest.loading")}</span>
-        <span aria-hidden className="h-4 w-full animate-pulse rounded bg-foreground/10" />
-        <span aria-hidden className="h-4 w-2/3 animate-pulse rounded bg-foreground/10" />
         <span
           aria-hidden
-          className="mt-1 h-11 w-full animate-pulse rounded-full bg-foreground/10"
+          className="h-4 w-full rounded bg-foreground/10 motion-safe:animate-pulse"
         />
-        <span aria-hidden className="h-11 w-full animate-pulse rounded-full bg-foreground/10" />
+        <span
+          aria-hidden
+          className="h-4 w-2/3 rounded bg-foreground/10 motion-safe:animate-pulse"
+        />
+        <span
+          aria-hidden
+          className="mt-1 h-11 w-full rounded-full bg-foreground/10 motion-safe:animate-pulse"
+        />
+        <span
+          aria-hidden
+          className="h-11 w-full rounded-full bg-foreground/10 motion-safe:animate-pulse"
+        />
       </div>
     );
   }
@@ -82,7 +91,7 @@ export function AssistantWelcome({
                   type="button"
                   disabled={busy}
                   onClick={() => onPick(text)}
-                  className="min-h-11 rounded-[22px] border border-primary/40 bg-card px-4 py-2 text-left text-base leading-6 [overflow-wrap:anywhere] text-foreground transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none disabled:opacity-50"
+                  className="min-h-11 rounded-[22px] border border-primary/40 bg-card px-4 py-2 text-left text-base leading-6 [overflow-wrap:anywhere] text-foreground transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
                 >
                   {text}
                 </button>

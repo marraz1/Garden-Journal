@@ -13,10 +13,14 @@ import { useAssistant } from "./assistant-provider";
  * which is what makes it announced. Nothing here takes focus. The card holds the same words as
  * real controls, so a keyboard user can still reach it; it sits outside the region so the words
  * are read once, not twice.
+ *
+ * The same region also says so when closing the window declined a confirmation card (a link
+ * followed on the phone sheet, Esc, the close button): nothing was saved, and the window that
+ * held the card is gone.
  */
 export function AssistantNotice({ visible }: { visible: boolean }) {
   const t = useTranslations("assistant");
-  const { open, setOpen, notice, dismissNotice, returnFocus } = useAssistant();
+  const { open, setOpen, notice, dismissNotice, returnFocus, declinedOnClose } = useAssistant();
   const shown = visible && !open && notice !== null;
 
   return (
@@ -27,7 +31,11 @@ export function AssistantNotice({ visible }: { visible: boolean }) {
         className="sr-only"
         data-testid="assistant-notice-region"
       >
-        {shown && `${t(`notice.${notice}.title`)}. ${t(`notice.${notice}.hint`)}`}
+        {shown
+          ? `${t(`notice.${notice}.title`)}. ${t(`notice.${notice}.hint`)}`
+          : declinedOnClose && !open
+            ? t("notice.declinedOnClose")
+            : null}
       </div>
       {shown && (
         <div

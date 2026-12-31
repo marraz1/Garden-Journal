@@ -207,7 +207,7 @@ export function AssistantSettings({
           onClick={onBack}
           aria-label={t("back")}
           data-testid="assistant-settings-back"
-          className="flex size-11 shrink-0 items-center justify-center rounded-[14px] text-foreground hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="flex size-11 shrink-0 items-center justify-center rounded-[14px] text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <ArrowLeft className="size-5" aria-hidden />
         </button>
@@ -297,7 +297,7 @@ export function AssistantSettings({
                   onClick={() => setShowKey((v) => !v)}
                   aria-label={showKey ? te("hideKey") : te("showKey")}
                   aria-pressed={showKey}
-                  className="absolute top-0 right-0 flex size-11 items-center justify-center text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="absolute top-0 right-0 flex size-11 items-center justify-center text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   {showKey ? (
                     <EyeOff className="size-5" aria-hidden />
@@ -405,7 +405,7 @@ export function AssistantSettings({
           <p
             role="alert"
             data-testid="assistant-settings-error"
-            className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-destructive"
+            className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-destructive-text"
           >
             {errorText}
           </p>
@@ -524,7 +524,7 @@ export function AssistantSettings({
               variant="outline"
               size="touch"
               onClick={() => setConfirming(true)}
-              className="w-full text-destructive"
+              className="w-full text-destructive-text"
             >
               {t("delete")}
             </Button>

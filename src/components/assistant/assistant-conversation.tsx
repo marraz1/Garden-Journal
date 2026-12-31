@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Check, CircleAlert, Minus, Undo2 } from "lucide-react";
 import type {
@@ -11,6 +11,7 @@ import type {
   UndoState,
 } from "@/lib/assistant/conversation";
 import { offersSettings } from "@/lib/assistant/chat-errors";
+import { replyToPlainText } from "@/lib/assistant/safe-markdown";
 import { cn } from "@/lib/utils";
 import { CarePlanReviewCard, PlanList, SavedPlanBlock } from "./care-plan-review";
 import { ConfirmationCard } from "./confirmation-card";
@@ -133,7 +134,7 @@ function UndoControl({
   if (state === "unavailable") {
     // The refusal's own sentence, and no button: trying again can never work.
     return (
-      <span className="ml-auto text-base text-destructive" role="alert">
+      <span className="ml-auto text-base text-destructive-text" role="alert">
         {error && te.has(error as never) ? te(error as never) : t("undo.failed")}
       </span>
     );
@@ -148,7 +149,7 @@ function UndoControl({
   return (
     <>
       {state === "failed" && (
-        <span className="ml-auto text-base text-destructive" role="alert">
+        <span className="ml-auto text-base text-destructive-text" role="alert">
           {t("undo.failed")}
         </span>
       )}
@@ -256,6 +257,42 @@ function AssistantMessage({
   );
 }
 
+/**
+ * Says a finished reply once (AI-24). The log itself is not live: a live container would read every
+ * step and every change inside it as it happens. This region is the only live one, and it changes
+ * once per reply, when the turn is over: text, a stop, or an error. History present when the window
+ * opens is never read out. A confirmation card is not announced here: it takes focus itself.
+ */
+function ReplyAnnouncer({ messages, busy }: { messages: readonly ChatMessage[]; busy: boolean }) {
+  const t = useTranslations("assistant");
+  const last = messages.at(-1);
+  const announced = useRef<string | null>(last?.id ?? null);
+  const [line, setLine] = useState("");
+  useEffect(() => {
+    if (busy || !last || last.role !== "assistant" || announced.current === last.id) return;
+    announced.current = last.id;
+    // Inside an effect on purpose: the line is written after the turn ended, never while it streams.
+    setLine(
+      last.kind === "text"
+        ? replyToPlainText(last.text)
+        : last.kind === "stopped"
+          ? t("stopped")
+          : t(`chatError.${last.error}`),
+    );
+  }, [busy, last, t]);
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      className="sr-only"
+      data-testid="assistant-announcer"
+    >
+      {line}
+    </div>
+  );
+}
+
 /** The scrolling conversation: welcome line, messages, and the working card while a turn runs. */
 export function ConversationLog({
   snapshot,
@@ -300,63 +337,71 @@ export function ConversationLog({
   }, [messages.length, steps, busy, pending]);
 
   return (
-    <div
-      role="log"
-      aria-label={t("messageList")}
-      // Capture phase: next/link calls preventDefault when it navigates in the app, so by the time a
-      // bubbling handler runs the click can no longer be told apart from a cancelled one.
-      onClickCapture={(e) => {
-        if (!onNavigate || e.button !== 0) return;
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        const a = (e.target as Element).closest?.("a[href]");
-        // Only the in-app links (no target): an external one opens in a new tab and leaves the page as is.
-        if (a && a.getAttribute("href")?.startsWith("/") && !a.hasAttribute("target")) onNavigate();
-      }}
-      className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto p-4"
-    >
-      {welcome ?? <p className={cn(BUBBLE_ASSISTANT, "text-base")}>{t("welcome")}</p>}
-      {messages.map((m) =>
-        m.role === "user" ? (
+    <>
+      <ReplyAnnouncer messages={messages} busy={busy} />
+      <div
+        role="log"
+        aria-label={t("messageList")}
+        // Not live: the announcer above says a finished reply once. A log is live by default, and it
+        // would read the steps and every change of the working card as they happen.
+        aria-live="off"
+        aria-busy={busy}
+        // Capture phase: next/link calls preventDefault when it navigates in the app, so by the time a
+        // bubbling handler runs the click can no longer be told apart from a cancelled one.
+        onClickCapture={(e) => {
+          if (!onNavigate || e.button !== 0) return;
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          const a = (e.target as Element).closest?.("a[href]");
+          // Only the in-app links (no target): an external one opens in a new tab and leaves the page as is.
+          if (a && a.getAttribute("href")?.startsWith("/") && !a.hasAttribute("target"))
+            onNavigate();
+        }}
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto p-4"
+      >
+        {welcome ?? <p className={cn(BUBBLE_ASSISTANT, "text-base")}>{t("welcome")}</p>}
+        {messages.map((m) =>
+          m.role === "user" ? (
+            <div
+              key={m.id}
+              data-testid="user-message"
+              className="max-w-[84%] min-w-0 self-end rounded-[18px_18px_6px_18px] bg-primary px-3.5 py-2.5 text-base text-primary-foreground"
+            >
+              <span className="sr-only">{t("authorUser")}</span>
+              <MessageText text={m.text} />
+            </div>
+          ) : (
+            <AssistantMessage
+              key={m.id}
+              message={m}
+              onUndo={onUndo}
+              onOpenSettings={onOpenSettings}
+              onRetry={onRetry}
+              onOpenTasks={onOpenTasks}
+            />
+          ),
+        )}
+        {busy && (
           <div
-            key={m.id}
-            data-testid="user-message"
-            className="max-w-[84%] min-w-0 self-end rounded-[18px_18px_6px_18px] bg-primary px-3.5 py-2.5 text-base text-primary-foreground"
+            data-testid="assistant-working"
+            className="flex min-w-0 flex-col gap-1 self-stretch rounded-[6px_18px_18px_18px] border border-border bg-card px-4 py-3"
           >
-            <span className="sr-only">{t("authorUser")}</span>
-            <MessageText text={m.text} />
+            <ProgressSteps steps={steps} thinking={!toolRunning && !pending} />
           </div>
-        ) : (
-          <AssistantMessage
-            key={m.id}
-            message={m}
-            onUndo={onUndo}
-            onOpenSettings={onOpenSettings}
-            onRetry={onRetry}
-            onOpenTasks={onOpenTasks}
+        )}
+        {pending && onAnswer && pending.review && (
+          <CarePlanReviewCard
+            key={pending.id}
+            id={pending.id}
+            review={pending.review}
+            onAdd={(ids) => onReview?.(pending.id, ids)}
+            onDecline={() => onAnswer(pending.id, false)}
           />
-        ),
-      )}
-      {busy && (
-        <div
-          data-testid="assistant-working"
-          className="flex min-w-0 flex-col gap-1 self-stretch rounded-[6px_18px_18px_18px] border border-border bg-card px-4 py-3"
-        >
-          <ProgressSteps steps={steps} thinking={!toolRunning && !pending} />
-        </div>
-      )}
-      {pending && onAnswer && pending.review && (
-        <CarePlanReviewCard
-          key={pending.id}
-          id={pending.id}
-          review={pending.review}
-          onAdd={(ids) => onReview?.(pending.id, ids)}
-          onDecline={() => onAnswer(pending.id, false)}
-        />
-      )}
-      {pending && onAnswer && !pending.review && (
-        <ConfirmationCard key={pending.id} pending={pending} onAnswer={onAnswer} />
-      )}
-      <div ref={endRef} aria-hidden />
-    </div>
+        )}
+        {pending && onAnswer && !pending.review && (
+          <ConfirmationCard key={pending.id} pending={pending} onAnswer={onAnswer} />
+        )}
+        <div ref={endRef} aria-hidden />
+      </div>
+    </>
   );
 }

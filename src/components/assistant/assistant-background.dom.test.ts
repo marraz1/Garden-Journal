@@ -387,6 +387,11 @@ describe("a change waiting behind a closed window (AI-14 and AI-21)", () => {
     await until(() => provider.modelCalls.length === 2, "second model call");
     expect(create.execute).not.toHaveBeenCalled();
     expect(provider.modelCalls[1].body).toMatch(/declined/i);
+    // AI-24: the window that held the card is gone, so the always-mounted region says what happened.
+    expect(region().textContent).toContain("Nothing was saved");
+    act(() => q("assistant-button")!.click());
+    await until(() => windowOpen(), "window reopened");
+    expect(region().textContent).toBe("");
   });
 
   it("a close request while the window is already closed does not decline a waiting card", async () => {

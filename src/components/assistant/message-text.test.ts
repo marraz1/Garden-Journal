@@ -185,7 +185,7 @@ describe("MessageText reply: formatting (AC-2)", () => {
         "Štai ką **reikia** padaryti:\n\n1. Palaistyti *pomidorus*\n2. Patikrinti `lysvę 2`\n3. Žr. [gidą](/tasks)\n\n- Obuolys\n- Kriaušė",
       ),
     ).toMatchInlineSnapshot(
-      `"<div class="flex min-w-0 flex-col gap-2 [overflow-wrap:anywhere]"><p>Štai ką <strong>reikia</strong> padaryti:</p><ol class="flex flex-col gap-1 pl-6 list-decimal"><li>Palaistyti <em>pomidorus</em></li><li>Patikrinti <code class="rounded bg-background/60 px-1 py-0.5 font-mono">lysvę 2</code></li><li>Žr. <a class="text-primary underline underline-offset-2 [overflow-wrap:anywhere]" href="/tasks">gidą</a></li></ol><ul class="flex flex-col gap-1 pl-6 list-disc"><li>Obuolys</li><li>Kriaušė</li></ul></div>"`,
+      `"<div class="flex min-w-0 flex-col gap-2 [overflow-wrap:anywhere]"><p>Štai ką <strong>reikia</strong> padaryti:</p><ol class="flex flex-col gap-1 pl-6 list-decimal"><li>Palaistyti <em>pomidorus</em></li><li>Patikrinti <code class="rounded bg-background/60 px-1 py-0.5 font-mono">lysvę 2</code></li><li>Žr. <a class="rounded-sm py-3.5 text-primary underline underline-offset-2 [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" href="/tasks">gidą</a></li></ol><ul class="flex flex-col gap-1 pl-6 list-disc"><li>Obuolys</li><li>Kriaušė</li></ul></div>"`,
     );
   });
 
@@ -195,7 +195,7 @@ describe("MessageText reply: formatting (AC-2)", () => {
         "## Plan\nWater the **tomatoes** today.\nThen read https://example.com/guide.\n\n* one\n* two\n  more",
       ),
     ).toMatchInlineSnapshot(
-      `"<div class="flex min-w-0 flex-col gap-2 [overflow-wrap:anywhere]"><p class="font-semibold">Plan</p><p>Water the <strong>tomatoes</strong> today.<br/>Then read <a href="https://example.com/guide" target="_blank" rel="noopener noreferrer" class="text-primary underline underline-offset-2 [overflow-wrap:anywhere]">https://example.com/guide</a>.</p><ul class="flex flex-col gap-1 pl-6 list-disc"><li>one</li><li>two<br/>more</li></ul></div>"`,
+      `"<div class="flex min-w-0 flex-col gap-2 [overflow-wrap:anywhere]"><p class="font-semibold">Plan</p><p>Water the <strong>tomatoes</strong> today.<br/>Then read <a href="https://example.com/guide" target="_blank" rel="noopener noreferrer" class="rounded-sm py-3.5 text-primary underline underline-offset-2 [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">https://example.com/guide</a>.</p><ul class="flex flex-col gap-1 pl-6 list-disc"><li>one</li><li>two<br/>more</li></ul></div>"`,
     );
   });
 

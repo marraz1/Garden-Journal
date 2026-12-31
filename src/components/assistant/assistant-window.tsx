@@ -3,7 +3,6 @@
 import {
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -41,7 +40,7 @@ import { useIsDesktop, useSheetBox } from "./use-assistant-viewport";
 const MAX_BOX_HEIGHT = 132;
 
 const HEADER_BUTTON =
-  "flex size-11 shrink-0 items-center justify-center rounded-[14px] text-primary-foreground transition-colors hover:bg-primary-foreground/15 focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-0 focus-visible:outline-none";
+  "flex size-11 shrink-0 items-center justify-center rounded-[14px] text-primary-foreground transition-colors motion-reduce:transition-none hover:bg-primary-foreground/15 focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-0 focus-visible:outline-none";
 
 /**
  * The assistant window shell (AI-03, R1.3 to R1.5). Loaded lazily by
@@ -70,7 +69,6 @@ export default function AssistantWindow() {
     getRole,
   } = useAssistant();
   const setup = useAiSetup();
-  const soonId = useId();
   const isDesktop = useIsDesktop();
   const mode = assistantWindowMode(isDesktop, docked);
   const nonModal = mode !== "sheet";
@@ -166,7 +164,7 @@ export default function AssistantWindow() {
     <DialogPrimitive.Root open={open} onOpenChange={setOpen} modal={!nonModal}>
       <DialogPrimitive.Portal>
         {mode === "sheet" && (
-          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/30 duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
+          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/30 duration-200 motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0" />
         )}
         <DialogPrimitive.Content
           ref={contentRef}
@@ -207,17 +205,14 @@ export default function AssistantWindow() {
           }}
           className={cn(
             "fixed z-50 flex flex-col overflow-hidden bg-background text-base text-foreground shadow-2xl outline-none",
-            "duration-200 data-open:animate-in data-closed:animate-out",
+            "duration-200 motion-safe:data-open:animate-in motion-safe:data-closed:animate-out",
             mode === "sheet"
-              ? "inset-x-0 bottom-0 h-[calc(100dvh-1.5rem)] rounded-t-[25px] border-t border-border data-open:slide-in-from-bottom data-closed:slide-out-to-bottom"
+              ? "inset-x-0 bottom-0 h-[calc(100dvh-1.5rem)] rounded-t-[25px] border-t border-border motion-safe:data-open:slide-in-from-bottom motion-safe:data-closed:slide-out-to-bottom"
               : mode === "docked"
-                ? "top-0 right-0 bottom-0 w-[420px] max-w-full rounded-none border-l border-border data-open:slide-in-from-right data-closed:slide-out-to-right"
-                : "right-6 bottom-24 h-[640px] max-h-[calc(100dvh-7rem)] w-[400px] max-w-[calc(100vw-3rem)] rounded-[25px] border border-border data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-closed:fade-out-0 data-closed:slide-out-to-bottom-4",
+                ? "top-0 right-0 bottom-0 w-[420px] max-w-full rounded-none border-l border-border motion-safe:data-open:slide-in-from-right motion-safe:data-closed:slide-out-to-right"
+                : "right-6 bottom-24 h-[640px] max-h-[calc(100dvh-7rem)] w-[400px] max-w-[calc(100vw-3rem)] rounded-[25px] border border-border motion-safe:data-open:fade-in-0 motion-safe:data-open:slide-in-from-bottom-4 motion-safe:data-closed:fade-out-0 motion-safe:data-closed:slide-out-to-bottom-4",
           )}
         >
-          <span id={soonId} className="sr-only">
-            {t("comingSoon")}
-          </span>
           {/* With the dock toggle there are five 44px buttons: the avatar goes (floating web) and the text wraps rather than truncates, so title and subtitle stay readable in both languages. */}
           <header className="flex min-h-16 shrink-0 items-center gap-1.5 bg-primary py-1 pr-1.5 pl-4 text-primary-foreground">
             <span
@@ -274,7 +269,7 @@ export default function AssistantWindow() {
                 title={docked ? t("undock") : t("dock")}
                 data-testid="assistant-dock-toggle"
                 onClick={() => setDocked(!docked)}
-                className={cn(HEADER_BUTTON, docked && "bg-primary-foreground/20")}
+                className={cn(HEADER_BUTTON, docked && "bg-primary-foreground/15")}
               >
                 {docked ? (
                   <PictureInPicture2 className="size-5" aria-hidden />
@@ -343,7 +338,7 @@ export default function AssistantWindow() {
                     e.preventDefault();
                     submit();
                   }}
-                  className="flex items-end gap-1 rounded-[18px] border border-border bg-background p-1"
+                  className="flex items-end gap-1 rounded-[18px] border border-border bg-background p-1 focus-within:ring-2 focus-within:ring-ring"
                 >
                   <textarea
                     ref={inputRef}
@@ -375,7 +370,7 @@ export default function AssistantWindow() {
                     title={busy ? t("stop") : t("send")}
                     data-testid={busy ? "assistant-stop" : "assistant-send"}
                     className={cn(
-                      "flex size-11 shrink-0 items-center justify-center rounded-[14px] transition-colors disabled:opacity-50",
+                      "flex size-11 shrink-0 items-center justify-center rounded-[14px] transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none",
                       busy ? "bg-foreground text-background" : "bg-primary text-primary-foreground",
                     )}
                   >
